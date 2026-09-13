@@ -118,6 +118,55 @@ class TestTransitionTask(IntegrationTestCase):
 		self.assertEqual(entry.project, task.project)
 		self.assertEqual(entry.client_decision, "Pending")
 
+	def test_approve_from_submitted_for_review_auto_promotes_through_owner_review(self):
+		task = self._make_task(cycle_status="Submitted for Review")
+
+		result = transition_task(task.name, "UAT Queued")
+
+		self.assertEqual(result, "UAT Queued")
+		task.reload()
+		self.assertEqual(task.cycle_status, "UAT Queued")
+
+		logs = frappe.get_all(
+			"Task Cycle Log",
+			filters={"task": task.name},
+			fields=["from_status", "to_status"],
+			order_by="timestamp asc",
+		)
+		self.assertEqual(len(logs), 2)
+		self.assertEqual(
+			(logs[0]["from_status"], logs[0]["to_status"]), ("Submitted for Review", "Owner Review")
+		)
+		self.assertEqual((logs[1]["from_status"], logs[1]["to_status"]), ("Owner Review", "UAT Queued"))
+
+		uat_entries = frappe.get_all(
+			"Client UAT Queue", filters={"task": task.name, "client_decision": "Pending"}
+		)
+		self.assertEqual(len(uat_entries), 1)
+
+	def test_reject_from_submitted_for_review_auto_promotes_through_owner_review(self):
+		task = self._make_task(cycle_status="Submitted for Review")
+
+		result = transition_task(task.name, "Owner Rejected", reason="Needs more detail")
+
+		self.assertEqual(result, "In Progress")
+		task.reload()
+		self.assertEqual(task.cycle_status, "In Progress")
+		self.assertEqual(task.bounce_count, 1)
+
+		logs = frappe.get_all(
+			"Task Cycle Log",
+			filters={"task": task.name},
+			fields=["from_status", "to_status"],
+			order_by="timestamp asc",
+		)
+		self.assertEqual(len(logs), 3)
+		self.assertEqual(
+			(logs[0]["from_status"], logs[0]["to_status"]), ("Submitted for Review", "Owner Review")
+		)
+		self.assertEqual((logs[1]["from_status"], logs[1]["to_status"]), ("Owner Review", "Owner Rejected"))
+		self.assertEqual((logs[2]["from_status"], logs[2]["to_status"]), ("Owner Rejected", "In Progress"))
+
 	def test_uat_queued_does_not_create_duplicate_entries(self):
 		task = self._make_task(cycle_status="Owner Review")
 

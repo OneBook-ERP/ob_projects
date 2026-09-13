@@ -17,11 +17,21 @@ def transition_task(task_name, to_status, reason=None):
 
 	task = frappe.get_doc("Task", task_name)
 	current_status = task.cycle_status
+	actor_role = "Project Owner" if frappe.session.user == task.project_owner else "Team Member"
+
+	# Owner Queue surfaces both "Submitted for Review" and "Owner Review" tasks (see
+	# get_owner_queue), but Approve/Reject are only legal moves from "Owner Review". A task
+	# still at "Submitted for Review" hasn't formally entered owner review yet. Rather than
+	# require a separate "Start Review" click, auto-promote it through that hop transparently
+	# and log it as its own Cycle Log row, so the owner's Approve/Reject click reads as one
+	# seamless action while the audit trail still shows both hops.
+	if current_status == "Submitted for Review" and to_status in ("UAT Queued", "Owner Rejected"):
+		_log_transition(task_name, current_status, "Owner Review", actor_role, None)
+		current_status = "Owner Review"
+
 	legal_next = ADJACENCY.get(current_status, [])
 	if to_status not in legal_next:
 		frappe.throw(f"Cannot transition from {current_status} to {to_status}")
-
-	actor_role = "Project Owner" if frappe.session.user == task.project_owner else "Team Member"
 
 	if to_status == "UAT Queued":
 		# Note: This transition only checks Task write permission, not that the caller is the task's
