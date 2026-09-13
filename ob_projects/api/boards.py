@@ -129,3 +129,41 @@ def get_cycle_log(task_name):
 		fields=["name", "from_status", "to_status", "actor", "actor_role", "reason", "timestamp"],
 		order_by="timestamp asc",
 	)
+
+
+@frappe.whitelist()
+def get_home_summary(user=None):
+	user = user or frappe.session.user
+	if user != frappe.session.user and "System Manager" not in frappe.get_roles():
+		frappe.throw("Not permitted", frappe.PermissionError)
+
+	today = frappe.utils.today()
+	task_names = frappe.get_all(
+		"ToDo",
+		filters={"reference_type": "Task", "allocated_to": user, "status": "Open"},
+		pluck="reference_name",
+	)
+	if not task_names:
+		return {"due_today": 0, "overdue": 0, "completed_today": 0, "completion_pct": 0}
+
+	due_today = frappe.db.count(
+		"Task",
+		filters={"name": ["in", task_names], "planned_date": today, "cycle_status": ["!=", "Closed"]},
+	)
+	overdue = frappe.db.count(
+		"Task",
+		filters={"name": ["in", task_names], "planned_date": ["<", today], "cycle_status": ["!=", "Closed"]},
+	)
+	completed_today = frappe.db.count(
+		"Task",
+		filters={"name": ["in", task_names], "planned_date": today, "cycle_status": "Closed"},
+	)
+	total_today = due_today + completed_today
+	completion_pct = round((completed_today / total_today) * 100, 1) if total_today else 0
+
+	return {
+		"due_today": due_today,
+		"overdue": overdue,
+		"completed_today": completed_today,
+		"completion_pct": completion_pct,
+	}

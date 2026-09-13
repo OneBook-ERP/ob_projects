@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -368,3 +368,36 @@ class TestBoardAPIs(IntegrationTestCase):
 		finally:
 			# Always switch back to the original user to avoid leaking state
 			frappe.set_user(original_user)
+
+	def test_home_summary_counts_and_completion_pct(self):
+		project = frappe.get_doc(doctype="Project", project_name="Home Summary Test Project").insert()
+		today = frappe.utils.today()
+		yesterday = frappe.utils.add_days(today, -1)
+
+		from frappe.desk.form.assign_to import add as assign_to
+
+		due_task = frappe.get_doc(
+			doctype="Task", subject="Due Today", project=project.name, planned_date=today
+		).insert()
+		assign_to({"doctype": "Task", "name": due_task.name, "assign_to": [frappe.session.user]})
+
+		done_task = frappe.get_doc(
+			doctype="Task",
+			subject="Done Today",
+			project=project.name,
+			planned_date=today,
+			cycle_status="Closed",
+		).insert()
+		assign_to({"doctype": "Task", "name": done_task.name, "assign_to": [frappe.session.user]})
+
+		overdue_task = frappe.get_doc(
+			doctype="Task", subject="Overdue", project=project.name, planned_date=yesterday
+		).insert()
+		assign_to({"doctype": "Task", "name": overdue_task.name, "assign_to": [frappe.session.user]})
+
+		result = get_home_summary(user=frappe.session.user)
+
+		self.assertEqual(result["due_today"], 1)
+		self.assertEqual(result["completed_today"], 1)
+		self.assertEqual(result["overdue"], 1)
+		self.assertEqual(result["completion_pct"], 50.0)
