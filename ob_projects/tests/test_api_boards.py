@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -287,6 +287,69 @@ class TestBoardAPIs(IntegrationTestCase):
 			# Verify that calling get_uat_queue raises PermissionError
 			self.assertRaises(
 				frappe.PermissionError, get_uat_queue, customer=customer.name
+			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)
+
+	def test_cycle_log_ordered_oldest_first(self):
+		project = frappe.get_doc(
+			doctype="Project", project_name="Cycle Log Test Project"
+		).insert()
+		task = frappe.get_doc(
+			doctype="Task", subject="Cycle Log Test Task", project=project.name
+		).insert()
+
+		first = frappe.get_doc(
+			doctype="Task Cycle Log",
+			task=task.name,
+			to_status="Assigned",
+			actor=frappe.session.user,
+			actor_role="Team Member",
+			timestamp="2026-01-01 09:00:00",
+		).insert()
+		second = frappe.get_doc(
+			doctype="Task Cycle Log",
+			task=task.name,
+			from_status="Assigned",
+			to_status="In Progress",
+			actor=frappe.session.user,
+			actor_role="Team Member",
+			timestamp="2026-01-01 10:00:00",
+		).insert()
+
+		result = get_cycle_log(task_name=task.name)
+
+		self.assertEqual([row["name"] for row in result], [first.name, second.name])
+
+	def test_cycle_log_raises_permission_error_when_user_lacks_read_permission(self):
+		# Create a task
+		project = frappe.get_doc(
+			doctype="Project", project_name="Cycle Log Permission Test Project"
+		).insert()
+		task = frappe.get_doc(
+			doctype="Task", subject="Cycle Log Permission Test Task", project=project.name
+		).insert()
+
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_cycle_log_user@example.com",
+				"first_name": "Test",
+				"last_name": "CycleLog",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no read permission on the task)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_cycle_log raises PermissionError
+			self.assertRaises(
+				frappe.PermissionError, get_cycle_log, task_name=task.name
 			)
 		finally:
 			# Always switch back to the original user to avoid leaking state

@@ -96,3 +96,16 @@ def get_uat_queue(customer):
 		fields=["name", "project", "task", "client_decision"],
 		order_by="creation asc",
 	)
+
+
+@frappe.whitelist()
+def get_cycle_log(task_name):
+	if not frappe.has_permission("Task", "read", task_name):
+		frappe.throw("Not permitted", frappe.PermissionError)
+
+	return frappe.get_all(
+		"Task Cycle Log",
+		filters={"task": task_name},
+		fields=["name", "from_status", "to_status", "actor", "actor_role", "reason", "timestamp"],
+		order_by="timestamp asc",
+	)
