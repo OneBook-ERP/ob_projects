@@ -187,6 +187,9 @@ def get_my_day(date):
 	)
 
 
+KNOWN_STAGES = ["Onboarding", "Kickoff", "In Delivery", "UAT", "Go-Live", "Closed"]
+
+
 @frappe.whitelist()
 def get_delivery_pipeline():
 	if not frappe.has_permission("Project", "read"):
@@ -198,7 +201,10 @@ def get_delivery_pipeline():
 		order_by="modified desc",
 	)
 
-	pipeline = {stage: [] for stage in ["Onboarding", "Kickoff", "In Delivery", "UAT", "Go-Live", "Closed"]}
+	pipeline = {stage: [] for stage in KNOWN_STAGES}
 	for project in projects:
-		pipeline.setdefault(project["delivery_stage"], []).append(project)
+		stage = project["delivery_stage"]
+		if stage not in KNOWN_STAGES:
+			continue
+		pipeline[stage].append(project)
 	return pipeline

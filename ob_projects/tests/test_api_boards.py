@@ -447,3 +447,31 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertIn(onboarding_project.name, onboarding_names)
 		self.assertIn(delivery_project.name, delivery_names)
 		self.assertNotIn(delivery_project.name, onboarding_names)
+
+	def test_delivery_pipeline_skips_unknown_stages(self):
+		from ob_projects.api.boards import KNOWN_STAGES
+
+		# Create a project with a valid stage
+		valid_project = frappe.get_doc(
+			doctype="Project", project_name="Valid Stage Project", delivery_stage="Onboarding"
+		).insert()
+
+		# Create a project with an empty string stage (bypassing field default)
+		invalid_project = frappe.get_doc(
+			doctype="Project", project_name="Invalid Stage Project", delivery_stage="Onboarding"
+		).insert()
+		frappe.db.set_value("Project", invalid_project.name, "delivery_stage", "")
+
+		result = get_delivery_pipeline()
+
+		# Verify all expected keys are present
+		self.assertEqual(set(result.keys()), set(KNOWN_STAGES))
+
+		# Verify the project with invalid stage does not appear anywhere
+		for stage_projects in result.values():
+			names = [p["name"] for p in stage_projects]
+			self.assertNotIn(invalid_project.name, names)
+
+		# Verify the project with valid stage does appear
+		onboarding_names = [p["name"] for p in result["Onboarding"]]
+		self.assertIn(valid_project.name, onboarding_names)
