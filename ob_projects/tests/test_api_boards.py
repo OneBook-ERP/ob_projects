@@ -38,3 +38,33 @@ class TestBoardAPIs(IntegrationTestCase):
 			doctype="Customer", customer_name="No Project Customer", customer_type="Company"
 		).insert()
 		self.assertEqual(get_client_board(customer=customer.name), [])
+
+	def test_raises_permission_error_when_user_lacks_read_permission(self):
+		# Create a customer
+		customer = frappe.get_doc(
+			doctype="Customer", customer_name="Permission Test Customer", customer_type="Company"
+		).insert()
+
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_no_permission@example.com",
+				"first_name": "Test",
+				"last_name": "NoPermission",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no read permission on the customer)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_client_board raises PermissionError
+			self.assertRaises(
+				frappe.PermissionError, get_client_board, customer=customer.name
+			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)
