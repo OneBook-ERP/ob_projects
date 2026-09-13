@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -186,3 +186,34 @@ class TestBoardAPIs(IntegrationTestCase):
 		finally:
 			# Always switch back to the original user to avoid leaking state
 			frappe.set_user(original_user)
+
+	def test_uat_queue_only_shows_pending_entries(self):
+		customer = frappe.get_doc(
+			doctype="Customer", customer_name="UAT Queue Test Customer", customer_type="Company"
+		).insert()
+		project = frappe.get_doc(
+			doctype="Project", project_name="UAT Queue Test Project", customer=customer.name
+		).insert()
+		task = frappe.get_doc(
+			doctype="Task", subject="UAT Queue Test Task", project=project.name
+		).insert()
+
+		pending_entry = frappe.get_doc(
+			doctype="Client UAT Queue",
+			project=project.name,
+			customer=customer.name,
+			task=task.name,
+		).insert()
+		approved_entry = frappe.get_doc(
+			doctype="Client UAT Queue",
+			project=project.name,
+			customer=customer.name,
+			task=task.name,
+			client_decision="Approved",
+		).insert()
+
+		result = get_uat_queue(customer=customer.name)
+		names = [row["name"] for row in result]
+
+		self.assertIn(pending_entry.name, names)
+		self.assertNotIn(approved_entry.name, names)

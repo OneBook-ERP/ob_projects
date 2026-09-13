@@ -83,3 +83,16 @@ def get_owner_queue(project_owner=None):
 		],
 		order_by="bounce_count desc, modified asc",
 	)
+
+
+@frappe.whitelist()
+def get_uat_queue(customer):
+	if not frappe.has_permission("Customer", "read", customer):
+		frappe.throw("Not permitted", frappe.PermissionError)
+
+	return frappe.get_all(
+		"Client UAT Queue",
+		filters={"customer": customer, "client_decision": "Pending"},
+		fields=["name", "project", "task", "client_decision"],
+		order_by="creation asc",
+	)
