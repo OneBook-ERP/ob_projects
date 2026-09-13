@@ -10,7 +10,7 @@ ADJACENCY = {
 }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def transition_task(task_name, to_status, reason=None):
 	if not frappe.has_permission("Task", "write", task_name):
 		frappe.throw("Not permitted", frappe.PermissionError)
