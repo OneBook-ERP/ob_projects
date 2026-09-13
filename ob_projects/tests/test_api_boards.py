@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board
+from ob_projects.api.boards import get_client_board, get_resource_board
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -68,3 +68,24 @@ class TestBoardAPIs(IntegrationTestCase):
 		finally:
 			# Always switch back to the original user to avoid leaking state
 			frappe.set_user(original_user)
+
+	def test_returns_only_tasks_assigned_to_user(self):
+		from frappe.desk.form.assign_to import add as assign_to
+
+		project = frappe.get_doc(
+			doctype="Project", project_name="Resource Board Test Project"
+		).insert()
+		task = frappe.get_doc(
+			doctype="Task", subject="Resource Board Test Task", project=project.name
+		).insert()
+		unassigned_task = frappe.get_doc(
+			doctype="Task", subject="Unassigned Resource Task", project=project.name
+		).insert()
+
+		assign_to({"doctype": "Task", "name": task.name, "assign_to": [frappe.session.user]})
+
+		result = get_resource_board(user=frappe.session.user)
+		names = [row["name"] for row in result]
+
+		self.assertIn(task.name, names)
+		self.assertNotIn(unassigned_task.name, names)

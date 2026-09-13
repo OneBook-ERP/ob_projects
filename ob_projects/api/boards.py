@@ -27,3 +27,32 @@ def get_client_board(customer):
 		],
 		order_by="modified desc",
 	)
+
+
+@frappe.whitelist()
+def get_resource_board(user=None):
+	user = user or frappe.session.user
+
+	task_names = frappe.get_all(
+		"ToDo",
+		filters={"reference_type": "Task", "allocated_to": user, "status": "Open"},
+		pluck="reference_name",
+	)
+	if not task_names:
+		return []
+
+	return frappe.get_all(
+		"Task",
+		filters={"name": ["in", task_names]},
+		fields=[
+			"name",
+			"subject",
+			"project",
+			"cycle_status",
+			"bounce_count",
+			"exp_end_date",
+			"task_type",
+			"planned_date",
+		],
+		order_by="planned_date asc, exp_end_date asc",
+	)
