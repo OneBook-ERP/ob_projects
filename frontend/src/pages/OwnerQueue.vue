@@ -20,11 +20,10 @@
 				</div>
 			</div>
 			<div v-if="rejectingTask === task.name" class="mt-3 flex gap-2">
-				<input
+				<TextInput
 					v-model="rejectReason"
-					type="text"
+					class="flex-1"
 					placeholder="Reason for rejection (required)"
-					class="flex-1 rounded border border-outline-gray-2 p-2 text-sm"
 				/>
 				<Button
 					label="Confirm Reject"
@@ -40,7 +39,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { Button, useCall } from 'frappe-ui'
+import { Button, TextInput, useCall } from 'frappe-ui'
 
 const queue = useCall({
 	url: '/api/v2/method/ob_projects.api.boards.get_owner_queue',
