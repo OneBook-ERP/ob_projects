@@ -187,6 +187,33 @@ def get_my_day(date):
 	)
 
 
+@frappe.whitelist()
+def get_standup_radar(user=None, date=None):
+	user = user or frappe.session.user
+	if user != frappe.session.user and "System Manager" not in frappe.get_roles():
+		frappe.throw("Not permitted", frappe.PermissionError)
+
+	date = date or frappe.utils.today()
+	task_names = frappe.get_all(
+		"ToDo",
+		filters={"reference_type": "Task", "allocated_to": user, "status": "Open"},
+		pluck="reference_name",
+	)
+	if not task_names:
+		return []
+
+	return frappe.get_all(
+		"Task",
+		filters={
+			"name": ["in", task_names],
+			"planned_date": ["<=", date],
+			"cycle_status": ["not in", ["Closed", "Client Approved"]],
+		},
+		fields=["name", "subject", "project", "cycle_status", "bounce_count", "planned_date"],
+		order_by="bounce_count desc, planned_date asc",
+	)
+
+
 KNOWN_STAGES = ["Onboarding", "Kickoff", "In Delivery", "UAT", "Go-Live", "Closed"]
 
 

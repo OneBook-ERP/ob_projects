@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_my_day, get_delivery_pipeline
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_my_day, get_delivery_pipeline, get_standup_radar
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -475,3 +475,43 @@ class TestBoardAPIs(IntegrationTestCase):
 		# Verify the project with valid stage does appear
 		onboarding_names = [p["name"] for p in result["Onboarding"]]
 		self.assertIn(valid_project.name, onboarding_names)
+
+	def test_standup_radar_sorts_bounced_tasks_first(self):
+		project = frappe.get_doc(doctype="Project", project_name="Standup Test Project").insert()
+		today = frappe.utils.today()
+
+		from frappe.desk.form.assign_to import add as assign_to
+
+		low_bounce_task = frappe.get_doc(
+			doctype="Task",
+			subject="Low Bounce",
+			project=project.name,
+			planned_date=today,
+			bounce_count=0,
+		).insert()
+		assign_to({"doctype": "Task", "name": low_bounce_task.name, "assign_to": [frappe.session.user]})
+
+		high_bounce_task = frappe.get_doc(
+			doctype="Task",
+			subject="High Bounce",
+			project=project.name,
+			planned_date=today,
+			bounce_count=3,
+		).insert()
+		assign_to({"doctype": "Task", "name": high_bounce_task.name, "assign_to": [frappe.session.user]})
+
+		closed_task = frappe.get_doc(
+			doctype="Task",
+			subject="Closed",
+			project=project.name,
+			planned_date=today,
+			cycle_status="Closed",
+		).insert()
+		assign_to({"doctype": "Task", "name": closed_task.name, "assign_to": [frappe.session.user]})
+
+		result = get_standup_radar(user=frappe.session.user, date=today)
+		names = [row["name"] for row in result]
+
+		self.assertEqual(names[0], high_bounce_task.name)
+		self.assertIn(low_bounce_task.name, names)
+		self.assertNotIn(closed_task.name, names)
