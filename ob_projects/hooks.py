@@ -67,6 +67,11 @@ app_license = "mit"
 # Generators
 # ----------
 
+website_route_rules = [
+	{"from_route": "/ob-projects/<path:app_path>", "to_route": "ob-projects"},
+	{"from_route": "/ob-projects", "to_route": "ob-projects"},
+]
+
 # automatically create page for each record of this doctype
 # website_generators = ["Web Page"]
 
