@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_my_day
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_my_day, get_delivery_pipeline
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -429,3 +429,21 @@ class TestBoardAPIs(IntegrationTestCase):
 
 		self.assertIn(today_task.name, names)
 		self.assertNotIn(tomorrow_task.name, names)
+
+	def test_delivery_pipeline_groups_projects_by_stage(self):
+		onboarding_project = frappe.get_doc(
+			doctype="Project", project_name="Pipeline Onboarding Project", delivery_stage="Onboarding"
+		).insert()
+		delivery_project = frappe.get_doc(
+			doctype="Project", project_name="Pipeline Delivery Project", delivery_stage="In Delivery"
+		).insert()
+
+		result = get_delivery_pipeline()
+
+		self.assertIn("Onboarding", result)
+		self.assertIn("In Delivery", result)
+		onboarding_names = [p["name"] for p in result["Onboarding"]]
+		delivery_names = [p["name"] for p in result["In Delivery"]]
+		self.assertIn(onboarding_project.name, onboarding_names)
+		self.assertIn(delivery_project.name, delivery_names)
+		self.assertNotIn(delivery_project.name, onboarding_names)

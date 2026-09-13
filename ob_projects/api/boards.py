@@ -185,3 +185,20 @@ def get_my_day(date):
 		fields=["name", "subject", "project", "cycle_status", "planned_start", "planned_end"],
 		order_by="planned_start asc",
 	)
+
+
+@frappe.whitelist()
+def get_delivery_pipeline():
+	if not frappe.has_permission("Project", "read"):
+		frappe.throw("Not permitted", frappe.PermissionError)
+
+	projects = frappe.get_all(
+		"Project",
+		fields=["name", "project_name", "customer", "delivery_stage"],
+		order_by="modified desc",
+	)
+
+	pipeline = {stage: [] for stage in ["Onboarding", "Kickoff", "In Delivery", "UAT", "Go-Live", "Closed"]}
+	for project in projects:
+		pipeline.setdefault(project["delivery_stage"], []).append(project)
+	return pipeline
