@@ -63,6 +63,8 @@ def get_resource_board(user=None):
 @frappe.whitelist()
 def get_owner_queue(project_owner=None):
 	project_owner = project_owner or frappe.session.user
+	if project_owner != frappe.session.user and "System Manager" not in frappe.get_roles():
+		frappe.throw("Not permitted", frappe.PermissionError)
 
 	return frappe.get_all(
 		"Task",
