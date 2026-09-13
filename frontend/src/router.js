@@ -23,6 +23,7 @@ const internalRoutes = [
 			{ path: 'owner-queue', name: 'OwnerQueue', component: OwnerQueue },
 			{ path: 'pipeline', name: 'Pipeline', component: Pipeline },
 			{ path: 'standup', name: 'Standup', component: Standup },
+			{ path: '/:pathMatch(.*)*', redirect: '/' },
 		],
 	},
 ]
@@ -34,6 +35,7 @@ const clientRoutes = [
 		children: [
 			{ path: '', name: 'ClientTasks', component: ClientTasks },
 			{ path: 'uat', name: 'ClientUAT', component: ClientUAT },
+			{ path: '/:pathMatch(.*)*', redirect: '/' },
 		],
 	},
 ]

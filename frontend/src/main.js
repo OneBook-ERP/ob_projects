@@ -11,6 +11,12 @@ async function bootstrap() {
 		immediate: false,
 	})
 	await roleCheck.fetch()
+	if (roleCheck.error) {
+		console.error(
+			'ob_projects: failed to fetch role check, falling back to the client shell:',
+			roleCheck.error,
+		)
+	}
 	const isInternal = Boolean(roleCheck.data?.is_internal)
 
 	const app = createApp(App)

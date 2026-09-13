@@ -12,7 +12,7 @@
 						:route="item.route"
 						variant="ghost"
 						theme="gray"
-						class="w-full justify-start"
+						class="w-full !justify-start"
 					/>
 				</nav>
 			</div>
