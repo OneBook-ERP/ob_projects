@@ -408,9 +408,163 @@ git commit -m "feat: add router, role-based shells, and placeholder pages for al
 
 ---
 
+### Task 3: Wire frappe-ui's Tailwind preset and rebuild shells with real frappe-ui components
+
+**Why this task exists:** Tasks 1-2 shipped a working scaffold, but the live browser check (run by the controller after Task 2) found that neither layout actually uses a `frappe-ui` component — both are raw Tailwind `<div>`/`<a>` markup. Worse, Task 1's Tailwind v4 migration (`@import "tailwindcss";`, no `tailwind.config.js`) dropped the only mechanism that could ever load `frappe-ui`'s own design tokens, so even adding `<Button>`/`<Avatar>` right now would render them unstyled — `frappe-ui`'s components use custom utility classes (`text-ink-gray-8`, `bg-surface-gray-2`, `border-outline-gray-2`, etc.) that only exist via `frappe-ui`'s own Tailwind preset (`frappe-ui/tailwind`, a v3-style preset — this installed `frappe-ui` version, 0.1.278, still declares `"tailwindcss": "^3.2.7"` as its own dependency and its `src/style.css` still uses `@tailwind base/components/utilities;`). Tailwind v4 has an official compatibility bridge for exactly this — the `@config` directive — which is what this task wires in.
+
+**Files:**
+- Create: `frontend/tailwind.config.js`
+- Modify: `frontend/src/index.css`
+- Modify: `frontend/src/layouts/InternalLayout.vue`
+- Modify: `frontend/src/layouts/ClientLayout.vue`
+
+**Interfaces:**
+- Consumes: `frappe-ui/tailwind` (the preset export, confirmed present at `node_modules/frappe-ui/tailwind/index.js`), `@tailwindcss/forms` (0.5.11, installed) and `@tailwindcss/typography` (0.5.20, installed) which the preset itself depends on — already present in `node_modules`, no new installs needed. Consumes `Button`, `Avatar` from the `frappe-ui` package (verified exports at `frontend/node_modules/frappe-ui/src/index.ts`).
+- Produces: both layouts visually styled with real `frappe-ui` design tokens — this is the acceptance bar, not just a clean build (see Step 6, the lesson from Task 1's Tailwind fix round: a clean `yarn build` does not prove the styling actually works).
+
+- [ ] **Step 1: Re-create `tailwind.config.js`, wired to the frappe-ui preset**
+
+```javascript
+import frappeUIPreset from 'frappe-ui/tailwind'
+
+/** @type {import('tailwindcss').Config} */
+export default {
+	presets: [frappeUIPreset],
+	content: [
+		'./index.html',
+		'./src/**/*.{vue,js,ts,jsx,tsx}',
+		'./node_modules/frappe-ui/src/**/*.{vue,js,ts}',
+	],
+}
+```
+
+The third `content` entry is load-bearing: `frappe-ui`'s own component files (e.g. `Button.vue`) live under `node_modules/frappe-ui/src/`, and Tailwind only generates CSS for class names it can actually find in a scanned file. Without this entry, `Button`'s `text-ink-gray-8`/`bg-surface-gray-2`/etc. classes never get generated, and the button renders with no visible styling at all — a silent failure that looks identical to a successful build.
+
+- [ ] **Step 2: Load the config from `index.css` via Tailwind v4's compatibility bridge**
+
+Replace the entire contents of `frontend/src/index.css`:
+
+```css
+@import "tailwindcss";
+@config "../tailwind.config.js";
+```
+
+(Order matters — `@import` first, then `@config`, per Tailwind v4's documented legacy-config bridge.)
+
+- [ ] **Step 3: Rebuild `InternalLayout.vue` using real frappe-ui components**
+
+```vue
+<template>
+	<div class="flex h-screen">
+		<aside class="flex w-56 shrink-0 flex-col justify-between border-r border-outline-gray-2 p-4">
+			<div>
+				<div class="mb-6 text-lg font-semibold text-ink-gray-9">OB Projects</div>
+				<nav class="flex flex-col gap-1">
+					<Button
+						v-for="item in navItems"
+						:key="item.route"
+						:label="item.label"
+						:iconLeft="item.icon"
+						:route="item.route"
+						variant="ghost"
+						theme="gray"
+						class="w-full justify-start"
+					/>
+				</nav>
+			</div>
+			<Avatar label="U" size="md" />
+		</aside>
+		<main class="flex-1 overflow-auto">
+			<router-view />
+		</main>
+	</div>
+</template>
+
+<script setup>
+import { Button, Avatar } from 'frappe-ui'
+
+const navItems = [
+	{ label: 'Home', icon: 'home', route: '/' },
+	{ label: 'My Day', icon: 'calendar', route: '/my-day' },
+	{ label: 'My Tasks', icon: 'check-square', route: '/my-tasks' },
+	{ label: 'Clients', icon: 'users', route: '/clients' },
+	{ label: 'Owner Queue', icon: 'check-circle', route: '/owner-queue' },
+	{ label: 'Pipeline', icon: 'trending-up', route: '/pipeline' },
+	{ label: 'Standup', icon: 'activity', route: '/standup' },
+]
+</script>
+```
+
+All 7 icon names (`home`, `calendar`, `check-square`, `users`, `check-circle`, `trending-up`, `activity`) are confirmed present in the installed `feather-icons` package — `Button`'s `iconLeft` prop renders them via its internal `FeatherIcon` sub-component when given a plain string name (verified in `Button.vue`/`FeatherIcon.vue` source). `Button`'s `route` prop navigates via `vue-router`'s `router.push` internally (verified in `Button.vue`'s `handleClick`) — no manual `@click` handler needed.
+
+**If `class="w-full justify-start"` doesn't actually left-align the label** (Button's internal flex layout may center content by default — verify visually in Step 6, don't assume): do NOT reach for a `!` prefix override (e.g. `!justify-start`) — that is Tailwind v3 syntax. Tailwind v4 moved the important-modifier to a suffix (e.g. `justify-start!`). If an override is genuinely needed, use the v4 suffix form.
+
+- [ ] **Step 4: Rebuild `ClientLayout.vue` using real frappe-ui components**
+
+```vue
+<template>
+	<div class="flex h-screen flex-col">
+		<header class="flex items-center gap-4 border-b border-outline-gray-2 p-4">
+			<div class="font-semibold text-ink-gray-9">OB Projects</div>
+			<nav class="flex gap-2">
+				<Button
+					v-for="item in navItems"
+					:key="item.route"
+					:label="item.label"
+					:iconLeft="item.icon"
+					:route="item.route"
+					variant="ghost"
+					theme="gray"
+				/>
+			</nav>
+		</header>
+		<main class="flex-1 overflow-auto">
+			<router-view />
+		</main>
+	</div>
+</template>
+
+<script setup>
+import { Button } from 'frappe-ui'
+
+const navItems = [
+	{ label: 'My Tasks', icon: 'check-square', route: '/' },
+	{ label: 'UAT Approvals', icon: 'clipboard', route: '/uat' },
+]
+</script>
+```
+
+- [ ] **Step 5: Verify the build**
+
+```bash
+cd /workspace/development/project-bench/apps/ob_projects/frontend
+yarn build
+```
+
+Expected: exits 0, no errors. Check the generated CSS file size in the output (`../ob_projects/public/frontend/assets/*.css`) — it should be noticeably larger than Task 1's post-fix baseline (6.06 kB), since it now also contains `frappe-ui`'s design-token utilities and the `forms`/`typography` plugin output. A CSS file the same size as before is a sign the preset isn't actually being picked up, even if the build exits 0.
+
+- [ ] **Step 6: Live browser verification (this step cannot be replaced by the build check above)**
+
+Run `bench --site project.localhost clear-cache`, then load `http://project.localhost:8002/ob-projects` in a real browser (as a user with no Employee record, for the client shell) and separately as a user with an Employee record linked (for the internal shell — create one temporarily via `bench console` if none exists, delete it afterward). Confirm, by actually looking at the rendered page:
+- Nav items render as visibly styled buttons (rounded corners, hover-appropriate background, an icon to the left of each label) — not unstyled text links.
+- The internal shell's `Avatar` renders as a circular badge with "U" inside it.
+- No visible layout breakage (icons not rendering as broken squares, no obviously unstyled/black-and-white flash-of-unstyled-content look).
+
+This is a genuine visual check, not a grep or build-exit-code check — the whole reason this task exists is that both of those passed on Tasks 1-2 while the actual visual/styling problem (raw markup, and later, a preset that couldn't possibly be loaded) went undetected.
+
+- [ ] **Step 7: Commit**
+
+```bash
+cd /workspace/development/project-bench/apps/ob_projects
+git add frontend/tailwind.config.js frontend/src/index.css frontend/src/layouts/InternalLayout.vue frontend/src/layouts/ClientLayout.vue
+git commit -m "feat: wire frappe-ui Tailwind preset, rebuild shells with real frappe-ui components"
+```
+
+---
+
 ## Plan self-review notes
 
-- **Spec coverage:** all 9 screens from the UI design spec's screen inventory (section 6) have a route, a page file, and land in the correct shell (7 internal, 2 client). Both shells (sidebar internal / minimal-topbar client) match the spec's section 3 exactly. `frontendRoute` matches the spec's `/ob-projects` decision.
-- **Explicitly out of scope:** no board/task data wiring (no `useList`/`useDoc` calls against `Task`, no calls to the backend Phase 1 read APIs) — that is a follow-up plan once this scaffold and the backend read APIs are both in place. No `TaskDetailDrawer`, no Kanban columns, no My Day calendar — those are later phases per the PRD's own rollout order.
+- **Spec coverage:** all 9 screens from the UI design spec's screen inventory (section 6) have a route, a page file, and land in the correct shell (7 internal, 2 client). Both shells (sidebar internal / minimal-topbar client) match the spec's section 3 exactly, and (as of Task 3) actually render with `frappe-ui` components rather than raw markup — matching the project's original stated intent to build on Frappe UI. `frontendRoute` matches the spec's `/ob-projects` decision.
+- **Explicitly out of scope:** no board/task data wiring (no `useList`/`useDoc` calls against `Task`, no calls to the backend Phase 1 read APIs) — that is a follow-up plan once this scaffold and the backend read APIs are both in place. No `TaskDetailDrawer`, no Kanban columns, no My Day calendar — those are later phases per the PRD's own rollout order. `Avatar`'s `label="U"` is a static placeholder, not the real logged-in user's initials — wiring that up means extending `get_role()` (or a new endpoint) to return the user's name, which is data-wiring, not scaffolding, and belongs to a later phase along with everything else in the "out of scope" list above.
 - **Cross-plan file overlap:** `ob_projects/api/__init__.py` may be created by either this plan's Task 2 or the concurrent backend Phase 1 plan's Task 6, whichever implementer runs first — Task 2's Step 1 explicitly checks before creating it, and Step 10's commit only stages it if this task's implementer actually created it.
-- **Final step not in this plan:** a live browser check of both shells (internal sidebar navigation, client top-bar navigation) happens once, after both tasks are reviewed clean, run directly by the controller — not delegated to a task or subagent, per this project's convention that UI changes get verified in a real browser before being called done.
+- **Final step:** Task 3's Step 6 IS the live browser check for this plan (it supersedes the earlier plan of a separate controller-run check after Task 2, since Task 2's own review is what surfaced the need for Task 3 in the first place) — run directly by the controller, not delegated further.
