@@ -89,3 +89,39 @@ class TestBoardAPIs(IntegrationTestCase):
 
 		self.assertIn(task.name, names)
 		self.assertNotIn(unassigned_task.name, names)
+
+	def test_raises_permission_error_when_accessing_another_users_board(self):
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_resource_board_user@example.com",
+				"first_name": "Test",
+				"last_name": "ResourceBoard",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		# Create another user whose board we'll try to access
+		other_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_other_user@example.com",
+				"first_name": "Other",
+				"last_name": "User",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no System Manager role)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_resource_board with another user's email raises PermissionError
+			self.assertRaises(
+				frappe.PermissionError, get_resource_board, user=other_user.email
+			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)

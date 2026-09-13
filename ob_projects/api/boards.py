@@ -32,6 +32,8 @@ def get_client_board(customer):
 @frappe.whitelist()
 def get_resource_board(user=None):
 	user = user or frappe.session.user
+	if user != frappe.session.user and "System Manager" not in frappe.get_roles():
+		frappe.throw("Not permitted", frappe.PermissionError)
 
 	task_names = frappe.get_all(
 		"ToDo",
