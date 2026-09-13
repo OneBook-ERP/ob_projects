@@ -58,3 +58,26 @@ def get_resource_board(user=None):
 		],
 		order_by="planned_date asc, exp_end_date asc",
 	)
+
+
+@frappe.whitelist()
+def get_owner_queue(project_owner=None):
+	project_owner = project_owner or frappe.session.user
+
+	return frappe.get_all(
+		"Task",
+		filters={
+			"project_owner": project_owner,
+			"cycle_status": ["in", ["Submitted for Review", "Owner Review"]],
+		},
+		fields=[
+			"name",
+			"subject",
+			"project",
+			"cycle_status",
+			"bounce_count",
+			"last_rejection_reason",
+			"exp_end_date",
+		],
+		order_by="bounce_count desc, modified asc",
+	)

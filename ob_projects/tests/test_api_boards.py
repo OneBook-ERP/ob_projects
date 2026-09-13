@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -125,3 +125,28 @@ class TestBoardAPIs(IntegrationTestCase):
 		finally:
 			# Always switch back to the original user to avoid leaking state
 			frappe.set_user(original_user)
+
+	def test_owner_queue_only_shows_pending_review_states(self):
+		project = frappe.get_doc(
+			doctype="Project", project_name="Owner Queue Test Project"
+		).insert()
+		pending_task = frappe.get_doc(
+			doctype="Task",
+			subject="Owner Queue Pending Task",
+			project=project.name,
+			project_owner=frappe.session.user,
+			cycle_status="Submitted for Review",
+		).insert()
+		closed_task = frappe.get_doc(
+			doctype="Task",
+			subject="Owner Queue Closed Task",
+			project=project.name,
+			project_owner=frappe.session.user,
+			cycle_status="Closed",
+		).insert()
+
+		result = get_owner_queue(project_owner=frappe.session.user)
+		names = [row["name"] for row in result]
+
+		self.assertIn(pending_task.name, names)
+		self.assertNotIn(closed_task.name, names)
