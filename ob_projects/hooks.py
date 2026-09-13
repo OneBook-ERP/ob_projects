@@ -91,7 +91,7 @@ website_route_rules = [
 # ------------
 
 # before_install = "ob_projects.install.before_install"
-# after_install = "ob_projects.install.after_install"
+after_install = "ob_projects.install.after_install"
 
 # Uninstallation
 # ------------
