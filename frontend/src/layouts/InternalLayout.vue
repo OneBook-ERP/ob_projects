@@ -1,23 +1,25 @@
 <template>
 	<div class="flex h-screen">
-		<aside class="flex w-56 shrink-0 flex-col justify-between border-r border-outline-gray-2 p-4">
-			<div>
-				<div class="mb-6 text-lg font-semibold text-ink-gray-9">OB Projects</div>
-				<nav class="flex flex-col gap-1">
-					<Button
-						v-for="item in navItems"
-						:key="item.route"
-						:label="item.label"
-						:iconLeft="item.icon"
-						:route="item.route"
-						variant="ghost"
-						theme="gray"
-						class="w-full !justify-start"
-					/>
-				</nav>
-			</div>
-			<Avatar label="U" size="md" />
-		</aside>
+		<Sidebar
+			:header="{ title: 'OB Projects' }"
+			:sections="[{ label: '', items: navItems }]"
+		>
+			<template #sidebar-item="{ item, isCollapsed }">
+				<SidebarItem
+					:label="item.label"
+					:to="item.to"
+					:isActive="item.isActive"
+					:isCollapsed="isCollapsed"
+				>
+					<template #icon>
+						<FeatherIcon :name="item.icon" class="size-4 text-ink-gray-6" />
+					</template>
+				</SidebarItem>
+			</template>
+			<template #footer-items>
+				<Avatar label="U" size="md" class="mx-2" />
+			</template>
+		</Sidebar>
 		<main class="flex-1 overflow-auto">
 			<router-view />
 		</main>
@@ -25,15 +27,23 @@
 </template>
 
 <script setup>
-import { Button, Avatar } from 'frappe-ui'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { Sidebar, SidebarItem, Avatar, FeatherIcon } from 'frappe-ui'
 
-const navItems = [
-	{ label: 'Home', icon: 'home', route: '/' },
-	{ label: 'My Day', icon: 'calendar', route: '/my-day' },
-	{ label: 'My Tasks', icon: 'check-square', route: '/my-tasks' },
-	{ label: 'Clients', icon: 'users', route: '/clients' },
-	{ label: 'Owner Queue', icon: 'check-circle', route: '/owner-queue' },
-	{ label: 'Pipeline', icon: 'trending-up', route: '/pipeline' },
-	{ label: 'Standup', icon: 'activity', route: '/standup' },
+const route = useRoute()
+
+const navItemDefs = [
+	{ label: 'Home', icon: 'home', to: '/' },
+	{ label: 'My Day', icon: 'calendar', to: '/my-day' },
+	{ label: 'My Tasks', icon: 'check-square', to: '/my-tasks' },
+	{ label: 'Clients', icon: 'users', to: '/clients' },
+	{ label: 'Owner Queue', icon: 'check-circle', to: '/owner-queue' },
+	{ label: 'Pipeline', icon: 'trending-up', to: '/pipeline' },
+	{ label: 'Standup', icon: 'activity', to: '/standup' },
 ]
+
+const navItems = computed(() =>
+	navItemDefs.map((item) => ({ ...item, isActive: route.path === item.to }))
+)
 </script>
