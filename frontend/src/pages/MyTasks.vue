@@ -1,10 +1,20 @@
 <template>
-	<div class="p-6">
-		<h1 class="text-xl font-semibold">{{ title }}</h1>
-		<p class="text-gray-500">Coming soon.</p>
+	<div class="flex gap-4 overflow-x-auto p-6">
+		<KanbanColumn v-for="group in groups" :key="group.title" :title="group.title" :tasks="group.tasks" />
 	</div>
 </template>
 
 <script setup>
-const title = 'My Tasks'
+import { computed } from 'vue'
+import { useCall } from 'frappe-ui'
+import KanbanColumn from '../components/KanbanColumn.vue'
+import { groupTasksByStatus } from '../utils/kanban'
+
+const board = useCall({
+	url: '/api/v2/method/ob_projects.api.boards.get_resource_board',
+	method: 'GET',
+	immediate: true,
+})
+
+const groups = computed(() => groupTasksByStatus(board.data || []))
 </script>
