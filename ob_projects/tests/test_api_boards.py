@@ -217,3 +217,77 @@ class TestBoardAPIs(IntegrationTestCase):
 
 		self.assertIn(pending_entry.name, names)
 		self.assertNotIn(approved_entry.name, names)
+
+	def test_uat_queue_scopes_by_customer(self):
+		customer = frappe.get_doc(
+			doctype="Customer", customer_name="UAT Queue Scope Test Customer", customer_type="Company"
+		).insert()
+		other_customer = frappe.get_doc(
+			doctype="Customer", customer_name="Other UAT Queue Customer", customer_type="Company"
+		).insert()
+
+		project = frappe.get_doc(
+			doctype="Project", project_name="UAT Queue Scope Test Project", customer=customer.name
+		).insert()
+		other_project = frappe.get_doc(
+			doctype="Project", project_name="Other UAT Queue Project", customer=other_customer.name
+		).insert()
+
+		task = frappe.get_doc(
+			doctype="Task", subject="UAT Queue Scope Test Task", project=project.name
+		).insert()
+		other_task = frappe.get_doc(
+			doctype="Task", subject="Other UAT Queue Task", project=other_project.name
+		).insert()
+
+		# Pending entry for the customer we're querying
+		customer_pending = frappe.get_doc(
+			doctype="Client UAT Queue",
+			project=project.name,
+			customer=customer.name,
+			task=task.name,
+		).insert()
+
+		# Pending entry for another customer (should not appear in results)
+		other_customer_pending = frappe.get_doc(
+			doctype="Client UAT Queue",
+			project=other_project.name,
+			customer=other_customer.name,
+			task=other_task.name,
+		).insert()
+
+		result = get_uat_queue(customer=customer.name)
+		names = [row["name"] for row in result]
+
+		self.assertIn(customer_pending.name, names)
+		self.assertNotIn(other_customer_pending.name, names)
+
+	def test_uat_queue_raises_permission_error_without_customer_read_permission(self):
+		# Create a customer
+		customer = frappe.get_doc(
+			doctype="Customer", customer_name="UAT Queue Permission Test Customer", customer_type="Company"
+		).insert()
+
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_uat_queue_user@example.com",
+				"first_name": "Test",
+				"last_name": "UATQueue",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no read permission on the customer)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_uat_queue raises PermissionError
+			self.assertRaises(
+				frappe.PermissionError, get_uat_queue, customer=customer.name
+			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)
