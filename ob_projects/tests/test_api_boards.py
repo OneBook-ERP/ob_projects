@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_my_day
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -401,3 +401,31 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertEqual(result["completed_today"], 1)
 		self.assertEqual(result["overdue"], 1)
 		self.assertEqual(result["completion_pct"], 50.0)
+
+	def test_my_day_returns_only_todays_assigned_tasks(self):
+		project = frappe.get_doc(doctype="Project", project_name="My Day Test Project").insert()
+		today = frappe.utils.today()
+		tomorrow = frappe.utils.add_days(today, 1)
+
+		from frappe.desk.form.assign_to import add as assign_to
+
+		today_task = frappe.get_doc(
+			doctype="Task",
+			subject="Today Task",
+			project=project.name,
+			planned_date=today,
+			planned_start=f"{today} 09:00:00",
+			planned_end=f"{today} 10:00:00",
+		).insert()
+		assign_to({"doctype": "Task", "name": today_task.name, "assign_to": [frappe.session.user]})
+
+		tomorrow_task = frappe.get_doc(
+			doctype="Task", subject="Tomorrow Task", project=project.name, planned_date=tomorrow
+		).insert()
+		assign_to({"doctype": "Task", "name": tomorrow_task.name, "assign_to": [frappe.session.user]})
+
+		result = get_my_day(date=today)
+		names = [row["name"] for row in result]
+
+		self.assertIn(today_task.name, names)
+		self.assertNotIn(tomorrow_task.name, names)

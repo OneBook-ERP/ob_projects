@@ -167,3 +167,21 @@ def get_home_summary(user=None):
 		"completed_today": completed_today,
 		"completion_pct": completion_pct,
 	}
+
+
+@frappe.whitelist()
+def get_my_day(date):
+	task_names = frappe.get_all(
+		"ToDo",
+		filters={"reference_type": "Task", "allocated_to": frappe.session.user, "status": "Open"},
+		pluck="reference_name",
+	)
+	if not task_names:
+		return []
+
+	return frappe.get_all(
+		"Task",
+		filters={"name": ["in", task_names], "planned_date": date},
+		fields=["name", "subject", "project", "cycle_status", "planned_start", "planned_end"],
+		order_by="planned_start asc",
+	)
