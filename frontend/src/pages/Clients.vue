@@ -3,7 +3,7 @@
 		<select
 			v-model="selectedCustomer"
 			class="mb-4 rounded border border-outline-gray-2 p-2 text-sm"
-			@change="board.fetch({ customer: selectedCustomer })"
+			@change="board.submit({ customer: selectedCustomer })"
 		>
 			<option value="" disabled>Select a customer</option>
 			<option v-for="customer in customers.data || []" :key="customer.name" :value="customer.name">
