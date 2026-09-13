@@ -3,6 +3,18 @@ from frappe.tests import IntegrationTestCase
 
 
 class TestCustomFields(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		# Ensure a default company exists for tests that create Projects
+		if not frappe.db.exists("Company", "_Test Company"):
+			frappe.get_doc({
+				"doctype": "Company",
+				"company_name": "_Test Company",
+				"abbr": "TC",
+				"default_currency": "USD"
+			}).insert(ignore_permissions=True)
+
 	def test_task_custom_fields_exist(self):
 		meta = frappe.get_meta("Task")
 		for fieldname in (

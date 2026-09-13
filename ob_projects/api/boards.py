@@ -90,12 +90,32 @@ def get_uat_queue(customer):
 	if not frappe.has_permission("Customer", "read", customer):
 		frappe.throw("Not permitted", frappe.PermissionError)
 
-	return frappe.get_all(
+	uat_queue_rows = frappe.get_all(
 		"Client UAT Queue",
 		filters={"customer": customer, "client_decision": "Pending"},
-		fields=["name", "project", "task", "client_decision"],
+		fields=["name", "project", "task", "client_decision", "creation"],
 		order_by="creation asc",
 	)
+
+	if not uat_queue_rows:
+		return []
+
+	# Fetch task subjects to include in response
+	task_names = [row["task"] for row in uat_queue_rows]
+	task_subjects = frappe.get_all(
+		"Task",
+		filters={"name": ["in", task_names]},
+		fields=["name", "subject"],
+	)
+
+	# Create a map of task name to subject
+	subject_map = {task["name"]: task["subject"] for task in task_subjects}
+
+	# Merge subjects back into the rows
+	for row in uat_queue_rows:
+		row["subject"] = subject_map.get(row["task"], "")
+
+	return uat_queue_rows
 
 
 @frappe.whitelist()

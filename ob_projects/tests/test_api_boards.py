@@ -5,6 +5,18 @@ from ob_projects.api.boards import get_client_board, get_resource_board, get_own
 
 
 class TestBoardAPIs(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		# Ensure a default company exists for tests that create Projects
+		if not frappe.db.exists("Company", "_Test Company"):
+			frappe.get_doc({
+				"doctype": "Company",
+				"company_name": "_Test Company",
+				"abbr": "TC",
+				"default_currency": "USD"
+			}).insert(ignore_permissions=True)
+
 	def test_returns_tasks_for_customers_projects_only(self):
 		customer = frappe.get_doc(
 			doctype="Customer", customer_name="Board Test Customer", customer_type="Company"
@@ -128,20 +140,18 @@ class TestBoardAPIs(IntegrationTestCase):
 
 	def test_owner_queue_only_shows_pending_review_states(self):
 		project = frappe.get_doc(
-			doctype="Project", project_name="Owner Queue Test Project"
+			doctype="Project", project_name="Owner Queue Test Project", project_owner=frappe.session.user
 		).insert()
 		pending_task = frappe.get_doc(
 			doctype="Task",
 			subject="Owner Queue Pending Task",
 			project=project.name,
-			project_owner=frappe.session.user,
 			cycle_status="Submitted for Review",
 		).insert()
 		closed_task = frappe.get_doc(
 			doctype="Task",
 			subject="Owner Queue Closed Task",
 			project=project.name,
-			project_owner=frappe.session.user,
 			cycle_status="Closed",
 		).insert()
 
@@ -217,6 +227,10 @@ class TestBoardAPIs(IntegrationTestCase):
 
 		self.assertIn(pending_entry.name, names)
 		self.assertNotIn(approved_entry.name, names)
+
+		# Verify subject is included in the response
+		pending_row = [row for row in result if row["name"] == pending_entry.name][0]
+		self.assertEqual(pending_row["subject"], "UAT Queue Test Task")
 
 	def test_uat_queue_scopes_by_customer(self):
 		customer = frappe.get_doc(

@@ -7,6 +7,8 @@ def get_custom_fields():
 				"fieldtype": "Link",
 				"options": "User",
 				"insert_after": "description",
+				"fetch_from": "project.project_owner",
+				"read_only": 1,
 			},
 			{
 				"fieldname": "cycle_status",
