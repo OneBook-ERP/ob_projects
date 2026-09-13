@@ -515,3 +515,39 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertEqual(names[0], high_bounce_task.name)
 		self.assertIn(low_bounce_task.name, names)
 		self.assertNotIn(closed_task.name, names)
+
+	def test_raises_permission_error_when_accessing_another_users_standup_radar(self):
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_standup_radar_user@example.com",
+				"first_name": "Test",
+				"last_name": "StandupRadar",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		# Create another user whose radar we'll try to access
+		other_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_other_standup_user@example.com",
+				"first_name": "Other",
+				"last_name": "StandupUser",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no System Manager role)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_standup_radar with another user's email raises PermissionError
+			self.assertRaises(
+				frappe.PermissionError, get_standup_radar, user=other_user.email
+			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)
