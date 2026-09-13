@@ -7,8 +7,12 @@ from ob_projects.api.lifecycle import transition_task
 class TestTransitionTask(IntegrationTestCase):
 	def _make_task(self, project_owner=None, **kwargs):
 		project_name = f"Lifecycle Test Project {frappe.generate_hash(length=8)}"
+		customer_name = f"Lifecycle Test Customer {frappe.generate_hash(length=8)}"
+		customer = frappe.get_doc(
+			doctype="Customer", customer_name=customer_name, customer_type="Company"
+		).insert()
 		project = frappe.get_doc(
-			doctype="Project", project_name=project_name, project_owner=project_owner
+			doctype="Project", project_name=project_name, project_owner=project_owner, customer=customer.name
 		).insert()
 		defaults = dict(doctype="Task", subject="Lifecycle Test Task", project=project.name)
 		defaults.update(kwargs)
@@ -97,3 +101,39 @@ class TestTransitionTask(IntegrationTestCase):
 		self.assertEqual(len(logs), 2)
 		self.assertEqual(logs[0]["actor_role"], "Project Owner")
 		self.assertEqual(logs[1]["actor_role"], "Project Owner")
+
+	def test_uat_queued_creates_client_uat_queue_entry(self):
+		task = self._make_task(cycle_status="Owner Review")
+
+		transition_task(task.name, "UAT Queued")
+
+		# Verify Client UAT Queue entry was created
+		uat_entries = frappe.get_all(
+			"Client UAT Queue",
+			filters={"task": task.name, "client_decision": "Pending"},
+		)
+		self.assertEqual(len(uat_entries), 1)
+		entry = frappe.get_doc("Client UAT Queue", uat_entries[0].name)
+		self.assertEqual(entry.task, task.name)
+		self.assertEqual(entry.project, task.project)
+		self.assertEqual(entry.client_decision, "Pending")
+
+	def test_uat_queued_does_not_create_duplicate_entries(self):
+		task = self._make_task(cycle_status="Owner Review")
+
+		# First transition to UAT Queued
+		transition_task(task.name, "UAT Queued")
+
+		# Manually move task back to Owner Review to test duplicate guard
+		task = frappe.get_doc("Task", task.name)
+		task.cycle_status = "Owner Review"
+		task.save(ignore_permissions=True)
+
+		# Transition again - should not create duplicate
+		transition_task(task.name, "UAT Queued")
+
+		uat_entries = frappe.get_all(
+			"Client UAT Queue",
+			filters={"task": task.name, "client_decision": "Pending"},
+		)
+		self.assertEqual(len(uat_entries), 1)

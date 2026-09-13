@@ -8,6 +8,10 @@ def respond_to_uat(name, client_decision, client_comment=None):
 		frappe.throw("client_decision must be 'Approved' or 'Rejected'")
 
 	entry = frappe.get_doc("Client UAT Queue", name)
+	# Note: This permission check is broader than "actual client users" — several internal roles
+	# (Sales/Stock/Accounts User/Manager) also satisfy a Customer read-permission check.
+	# This endpoint does not yet restrict UAT sign-off to actual client users specifically.
+	# This is a known authorization gap deferred to Phase 3.
 	if not frappe.has_permission("Customer", "read", entry.customer):
 		frappe.throw("Not permitted", frappe.PermissionError)
 

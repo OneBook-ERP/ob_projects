@@ -449,7 +449,7 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertNotIn(delivery_project.name, onboarding_names)
 
 	def test_delivery_pipeline_skips_unknown_stages(self):
-		from ob_projects.api.boards import KNOWN_STAGES
+		from ob_projects.api.boards import _known_delivery_stages
 
 		# Create a project with a valid stage
 		valid_project = frappe.get_doc(
@@ -465,7 +465,8 @@ class TestBoardAPIs(IntegrationTestCase):
 		result = get_delivery_pipeline()
 
 		# Verify all expected keys are present
-		self.assertEqual(set(result.keys()), set(KNOWN_STAGES))
+		known_stages = _known_delivery_stages()
+		self.assertEqual(set(result.keys()), set(known_stages))
 
 		# Verify the project with invalid stage does not appear anywhere
 		for stage_projects in result.values():
@@ -548,6 +549,65 @@ class TestBoardAPIs(IntegrationTestCase):
 			self.assertRaises(
 				frappe.PermissionError, get_standup_radar, user=other_user.email
 			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)
+
+	def test_raises_permission_error_when_accessing_another_users_home_summary(self):
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_home_summary_user@example.com",
+				"first_name": "Test",
+				"last_name": "HomeSummary",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		# Create another user whose summary we'll try to access
+		other_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_other_home_user@example.com",
+				"first_name": "Other",
+				"last_name": "HomeUser",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no System Manager role)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_home_summary with another user's email raises PermissionError
+			self.assertRaises(
+				frappe.PermissionError, get_home_summary, user=other_user.email
+			)
+		finally:
+			# Always switch back to the original user to avoid leaking state
+			frappe.set_user(original_user)
+
+	def test_delivery_pipeline_raises_permission_error_without_project_read(self):
+		# Create a test user with no roles (minimal permissions)
+		test_user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": "test_delivery_pipeline_user@example.com",
+				"first_name": "Test",
+				"last_name": "DeliveryPipeline",
+				"user_type": "Website User",
+			}
+		).insert(ignore_permissions=True)
+
+		original_user = frappe.session.user
+		try:
+			# Switch to the test user (who has no Project read permission)
+			frappe.set_user(test_user.email)
+
+			# Verify that calling get_delivery_pipeline raises PermissionError
+			self.assertRaises(frappe.PermissionError, get_delivery_pipeline)
 		finally:
 			# Always switch back to the original user to avoid leaking state
 			frappe.set_user(original_user)

@@ -46,3 +46,21 @@ class TestScheduling(IntegrationTestCase):
 			)
 		finally:
 			frappe.set_user(original_user)
+
+	def test_schedule_task_raises_validation_error_on_invalid_datetime(self):
+		task = self._make_task()
+		self.assertRaises(
+			frappe.ValidationError, schedule_task, task.name, "", "2026-02-01 10:00:00"
+		)
+
+	def test_schedule_task_raises_validation_error_on_empty_datetime(self):
+		task = self._make_task()
+		self.assertRaises(
+			frappe.ValidationError, schedule_task, task.name, "0000-00-00 00:00:00", "2026-02-01 10:00:00"
+		)
+
+	def test_schedule_task_raises_validation_error_on_malformed_datetime(self):
+		task = self._make_task()
+		self.assertRaises(
+			frappe.ValidationError, schedule_task, task.name, "not-a-date", "2026-02-01 10:00:00"
+		)

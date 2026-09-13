@@ -23,6 +23,20 @@ def transition_task(task_name, to_status, reason=None):
 
 	actor_role = "Project Owner" if frappe.session.user == task.project_owner else "Team Member"
 
+	if to_status == "UAT Queued":
+		# Note: This transition only checks Task write permission, not that the caller is the task's
+		# project_owner. Any team member with write access can currently self-approve past owner review.
+		# This is a known authorization gap deferred to Phase 3.
+		# Guard against duplicate: only create if no Pending entry exists for this task
+		if not frappe.db.exists("Client UAT Queue", {"task": task_name, "client_decision": "Pending"}):
+			customer = frappe.db.get_value("Project", task.project, "customer")
+			frappe.get_doc(
+				doctype="Client UAT Queue",
+				project=task.project,
+				customer=customer,
+				task=task_name,
+			).insert(ignore_permissions=True)
+
 	if to_status == "Owner Rejected":
 		if not reason:
 			frappe.throw("A reason is required to reject a task")
