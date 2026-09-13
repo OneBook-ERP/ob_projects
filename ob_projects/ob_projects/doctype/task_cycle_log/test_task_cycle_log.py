@@ -1,48 +1,27 @@
 import frappe
-import unittest
+from frappe.tests import IntegrationTestCase
+from frappe.utils import random_string
+
+# Skip auto-generation of test records for Task and User since they have complex test suites
+IGNORE_TEST_RECORD_DEPENDENCIES = ["Task", "User"]
 
 
-class TestTaskCycleLog(unittest.TestCase):
+class TestTaskCycleLog(IntegrationTestCase):
 	def test_create_cycle_log_entry(self):
-		# Find or create test project and task - use frappe.db methods to avoid complex validation
-		project_name = "TCL Test Project"
-		task_name = "TCL Test Task"
+		# Get a test company using global default or fallback to _Test Company
+		company = frappe.defaults.get_global_default("company") or "_Test Company"
 
-		# Check if project exists, if not, try to create it minimally
-		if not frappe.db.exists("Project", project_name):
-			# Get a company or create one
-			company = frappe.db.get_value("Company")
-			if not company:
-				# Create a minimal company
-				frappe.get_doc({
-					"doctype": "Company",
-					"company_name": "Test Company Ltd.",
-					"country": "United States",
-					"default_currency": "USD"
-				}).db_insert()
-				company = "Test Company Ltd."
+		# Use unique names to avoid conflicts with previous test runs
+		unique_suffix = random_string(6)
+		project_name = f"TCL Test Project {unique_suffix}"
+		task_subject = f"TCL Test Task {unique_suffix}"
 
-			frappe.get_doc({
-				"doctype": "Project",
-				"name": project_name,
-				"project_name": project_name,
-				"company": company,
-				"status": "Open"
-			}).db_insert()
-
-		project = frappe.get_doc("Project", project_name)
-
-		# Check if task exists, if not create it
-		if not frappe.db.exists("Task", task_name):
-			frappe.get_doc({
-				"doctype": "Task",
-				"name": task_name,
-				"subject": task_name,
-				"project": project.name,
-				"status": "Open"
-			}).db_insert()
-
-		task = frappe.get_doc("Task", task_name)
+		project = frappe.get_doc(
+			doctype="Project", project_name=project_name, company=company
+		).insert()
+		task = frappe.get_doc(
+			doctype="Task", subject=task_subject, project=project.name
+		).insert()
 
 		log = frappe.get_doc(
 			doctype="Task Cycle Log",
