@@ -11,7 +11,7 @@
 			<Badge :label="task.cycle_status" theme="gray" variant="subtle" size="sm" />
 		</div>
 	</div>
-	<TaskDetailDialog v-model:open="detailOpen" :task-name="detailOpen ? task.name : null" />
+	<TaskDetailDialog v-if="detailOpen" v-model:open="detailOpen" :task-name="task.name" />
 </template>
 
 <script setup>

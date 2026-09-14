@@ -20,31 +20,30 @@
 					Last rejection: {{ task.doc.last_rejection_reason }}
 				</div>
 			</div>
+			<div v-else-if="task.error" class="text-sm text-red-600">
+				Failed to load task: {{ task.error.message || 'Unknown error' }}
+			</div>
 			<div v-else class="text-sm text-ink-gray-5">Loading…</div>
 		</template>
 	</Dialog>
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { Dialog, Badge, useDoc } from 'frappe-ui'
 
+// TaskCard.vue mounts this component with `v-if="detailOpen"`, so `taskName`
+// is guaranteed to be a valid, non-empty Task name for the component's
+// entire lifetime — useDoc can fetch immediately at setup.
 const props = defineProps({
-	taskName: { type: String, default: null },
+	taskName: { type: String, required: true },
 })
 
 const open = defineModel('open', { type: Boolean, default: false })
 
 const task = useDoc({
 	doctype: 'Task',
-	name: computed(() => props.taskName || ''),
-	immediate: false,
+	name: computed(() => props.taskName),
+	immediate: true,
 })
-
-watch(
-	() => props.taskName,
-	(name) => {
-		if (name) task.reload()
-	}
-)
 </script>
