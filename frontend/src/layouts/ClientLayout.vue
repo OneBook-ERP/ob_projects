@@ -7,11 +7,14 @@
 					v-for="item in navItems"
 					:key="item.route"
 					:label="item.label"
-					:iconLeft="item.icon"
 					:route="item.route"
 					variant="ghost"
 					theme="gray"
-				/>
+				>
+					<template #prefix>
+						<Icon :icon="item.icon" class="h-4" />
+					</template>
+				</Button>
 			</nav>
 		</header>
 		<main class="flex-1 overflow-auto">
@@ -22,9 +25,12 @@
 
 <script setup>
 import { Button } from 'frappe-ui'
+import Icon from '@/components/Icon.vue'
 
+// Icon ids are lucide sprite ids, not feather names (see InternalLayout.vue
+// for why 'check-square' became 'square-check').
 const navItems = [
-	{ label: 'My Tasks', icon: 'check-square', route: '/' },
+	{ label: 'My Tasks', icon: 'square-check', route: '/' },
 	{ label: 'UAT Approvals', icon: 'clipboard', route: '/uat' },
 ]
 </script>
