@@ -186,3 +186,34 @@ class TestTransitionTask(IntegrationTestCase):
 			filters={"task": task.name, "client_decision": "Pending"},
 		)
 		self.assertEqual(len(uat_entries), 1)
+
+	def test_client_approved_can_be_closed_by_owner(self):
+		task = self._make_task(cycle_status="Client Approved")
+
+		self.assertEqual(transition_task(task.name, "Closed"), "Closed")
+		task.reload()
+		self.assertEqual(task.status, "Completed")
+
+	def test_client_statuses_cannot_be_set_through_transition_task(self):
+		task = self._make_task(cycle_status="UAT Queued")
+		self.assertRaises(frappe.PermissionError, transition_task, task.name, "Client Review")
+		self.assertRaises(frappe.PermissionError, transition_task, task.name, "Client Approved")
+
+	def test_team_member_cannot_approve_their_own_work(self):
+		member = frappe.get_doc(
+			doctype="User", email="lifecycle-member@example.com", first_name="Member", send_welcome_email=0
+		).insert(ignore_permissions=True)
+		member.add_roles("Projects User")
+		task = self._make_task(project_owner="Administrator", cycle_status="Owner Review")
+
+		original_user = frappe.session.user
+		try:
+			frappe.set_user(member.name)
+			self.assertRaises(frappe.PermissionError, transition_task, task.name, "UAT Queued")
+			self.assertRaises(frappe.PermissionError, transition_task, task.name, "Owner Rejected", "no")
+		finally:
+			frappe.set_user(original_user)
+
+	def test_uat_queued_without_client_project_raises(self):
+		task = frappe.get_doc(doctype="Task", subject="No project", cycle_status="Owner Review").insert()
+		self.assertRaises(frappe.ValidationError, transition_task, task.name, "UAT Queued")

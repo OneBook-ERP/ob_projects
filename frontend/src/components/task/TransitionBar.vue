@@ -1,0 +1,116 @@
+<template>
+	<div class="flex flex-wrap items-center gap-2">
+		<template v-if="detail.is_internal">
+			<Button
+				v-for="action in detail.transitions"
+				:key="action.to_status"
+				v-bind="buttonStyle(action)"
+				:label="action.label"
+				:loading="busy === action.to_status"
+				@click="run(action)"
+			/>
+			<p v-if="!detail.transitions.length && hint" class="text-sm text-ink-gray-5">{{ hint }}</p>
+		</template>
+
+		<template v-else-if="clientCanDecide">
+			<Button theme="green" variant="solid" label="Approve" icon-left="check" :loading="busy === 'Approved'" @click="respond('Approved')" />
+			<Button theme="red" variant="subtle" label="Request changes" @click="clientRejectOpen = true" />
+		</template>
+
+		<RejectDialog
+			v-model:open="rejectOpen"
+			:saving="busy === pendingAction?.to_status"
+			@confirm="(reason) => run(pendingAction, reason)"
+		/>
+		<RejectDialog
+			v-model:open="clientRejectOpen"
+			title="Request changes"
+			message="Your feedback goes straight to the team working on this."
+			placeholder="What's wrong, and what should it do instead?"
+			confirm-label="Send feedback"
+			:saving="busy === 'Rejected'"
+			@confirm="(comment) => respond('Rejected', comment)"
+		/>
+	</div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { Button, toast } from 'frappe-ui'
+import RejectDialog from './RejectDialog.vue'
+import { call } from '@/api'
+import { emitChange } from '@/realtime'
+import { timeAgo } from '@/design/dates'
+
+const props = defineProps({ detail: { type: Object, required: true } })
+
+const busy = ref(null)
+const rejectOpen = ref(false)
+const clientRejectOpen = ref(false)
+const pendingAction = ref(null)
+
+const task = computed(() => props.detail.task)
+const clientCanDecide = computed(
+	() => props.detail.uat?.client_decision === 'Pending' && ['UAT Queued', 'Client Review'].includes(task.value.cycle_status),
+)
+
+const hint = computed(() => {
+	const status = task.value.cycle_status
+	if (status === 'Created') return 'Assign someone to get this started.'
+	if (['Submitted for Review', 'Owner Review'].includes(status)) return 'Waiting for the project owner to review.'
+	if (['UAT Queued', 'Client Review'].includes(status)) {
+		const since = props.detail.uat?.creation ? ` · sent ${timeAgo(props.detail.uat.creation)}` : ''
+		return `Waiting for ${task.value.customer_name || 'the client'} to approve${since}.`
+	}
+	if (status === 'Client Approved') return 'Approved by the client. The project owner can close it.'
+	if (status === 'Closed') return 'Closed.'
+	return ''
+})
+
+function buttonStyle(action) {
+	if (action.tone === 'success') return { theme: 'green', variant: 'solid' }
+	if (action.tone === 'danger') return { theme: 'red', variant: 'subtle' }
+	return { variant: 'solid' }
+}
+
+async function run(action, reason = null) {
+	if (action.requires_reason && !reason) {
+		pendingAction.value = action
+		rejectOpen.value = true
+		return
+	}
+	busy.value = action.to_status
+	try {
+		const status = await call('ob_projects.api.lifecycle.transition_task', {
+			task_name: task.value.name,
+			to_status: action.to_status,
+			reason,
+		})
+		rejectOpen.value = false
+		toast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'check' })
+		emitChange('task', task.value.name)
+	} catch (error) {
+		toast({ title: "Couldn't update the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+	} finally {
+		busy.value = null
+	}
+}
+
+async function respond(decision, comment = null) {
+	busy.value = decision
+	try {
+		await call('ob_projects.api.uat.respond_to_uat', {
+			name: props.detail.uat.name,
+			client_decision: decision,
+			client_comment: comment,
+		})
+		clientRejectOpen.value = false
+		toast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', icon: 'check' })
+		emitChange('task', task.value.name)
+	} catch (error) {
+		toast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+	} finally {
+		busy.value = null
+	}
+}
+</script>

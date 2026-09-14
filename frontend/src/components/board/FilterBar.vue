@@ -1,0 +1,54 @@
+<template>
+	<div class="flex flex-wrap items-center gap-2">
+		<div class="w-full sm:w-56">
+			<TextInput v-model="filters.search" :debounce="300" placeholder="Search tasks" aria-label="Search tasks" />
+		</div>
+		<div v-if="fields.includes('project')" class="w-40">
+			<Picker v-model="filters.project" :options="projectOptions(customer)" placeholder="Any project" />
+		</div>
+		<div v-if="fields.includes('assignee')" class="w-40">
+			<Picker v-model="filters.assignee" :options="userOptions()" placeholder="Anyone" />
+		</div>
+		<div class="w-36">
+			<Picker v-model="filters.task_type" :options="meta.task_types" placeholder="Any type" />
+		</div>
+		<div class="w-36">
+			<Picker v-model="filters.due" :options="DUE_OPTIONS" placeholder="Any due date" />
+		</div>
+		<ToggleChip v-model="filters.bounced" label="Sent back" icon="rotate-ccw" />
+		<ToggleChip v-model="filters.needs_clarification" label="Needs clarification" icon="circle-alert" />
+		<ToggleChip v-model="filters.hide_done" label="Hide done" icon="circle-check" />
+		<Button v-if="activeCount" variant="ghost" icon-left="x" :label="`Clear ${activeCount}`" @click="clear" />
+	</div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { Button, TextInput } from 'frappe-ui'
+import Picker from '@/components/ui/Picker.vue'
+import ToggleChip from '@/components/ui/ToggleChip.vue'
+import { projectOptions, useMeta, userOptions } from '@/stores/meta'
+import { EMPTY_FILTERS } from './filters'
+
+const DUE_OPTIONS = [
+	{ label: 'Overdue', value: 'overdue' },
+	{ label: 'Due today', value: 'today' },
+	{ label: 'Due in 7 days', value: 'week' },
+	{ label: 'No due date', value: 'none' },
+]
+
+const props = defineProps({
+	// A reactive object shaped like EMPTY_FILTERS; the bar edits it in place.
+	filters: { type: Object, required: true },
+	fields: { type: Array, default: () => ['project', 'assignee'] },
+	customer: { type: String, default: null },
+})
+
+const meta = useMeta()
+
+const activeCount = computed(() => Object.keys(EMPTY_FILTERS).filter((key) => props.filters[key]).length)
+
+function clear() {
+	Object.assign(props.filters, EMPTY_FILTERS)
+}
+</script>

@@ -1,5 +1,9 @@
 import frappe
-from frappe.utils import now_datetime
+from frappe import _
+from frappe.utils import now_datetime, today
+
+from ob_projects.api.access import is_project_owner
+from ob_projects.notifications import notify_transition
 
 ADJACENCY = {
 	"Created": ["Assigned"],
@@ -7,66 +11,147 @@ ADJACENCY = {
 	"In Progress": ["Submitted for Review"],
 	"Submitted for Review": ["Owner Review"],
 	"Owner Review": ["UAT Queued", "Owner Rejected"],
+	"UAT Queued": ["Client Review"],
+	"Client Review": ["Client Approved", "Client Rejected"],
+	"Client Approved": ["Closed"],
+}
+
+# Moves that pass judgement on someone's work. Only the project owner (or a
+# System Manager) may make them — otherwise a team member could approve their
+# own task straight past review.
+OWNER_ONLY_STATUSES = {"UAT Queued", "Owner Rejected", "Closed"}
+
+# Moves only the client makes, through ob_projects.api.uat.respond_to_uat.
+CLIENT_ONLY_STATUSES = {"Client Review", "Client Approved", "Client Rejected"}
+
+REJECTION_STATUSES = {"Owner Rejected", "Client Rejected"}
+
+# Owner Queue lists tasks still at "Submitted for Review" and the client portal
+# lists tasks still at "UAT Queued". Rather than make the owner click "Start
+# review" (or the client "Start UAT") first, the intermediate hop is taken
+# implicitly and logged as its own Cycle Log row, so the audit trail still
+# shows both hops.
+IMPLICIT_HOPS = {
+	("Submitted for Review", "UAT Queued"): "Owner Review",
+	("Submitted for Review", "Owner Rejected"): "Owner Review",
+	("UAT Queued", "Client Approved"): "Client Review",
+	("UAT Queued", "Client Rejected"): "Client Review",
+}
+
+_APPROVE = {"to_status": "UAT Queued", "label": "Approve & send to client", "tone": "success"}
+_SEND_BACK = {"to_status": "Owner Rejected", "label": "Send back", "tone": "danger", "requires_reason": True}
+
+# The actions a team member is offered in the task drawer, by current status.
+INTERNAL_ACTIONS = {
+	"Assigned": [{"to_status": "In Progress", "label": "Start work"}],
+	"In Progress": [{"to_status": "Submitted for Review", "label": "Submit for review"}],
+	"Submitted for Review": [_APPROVE, _SEND_BACK],
+	"Owner Review": [_APPROVE, _SEND_BACK],
+	"Client Approved": [{"to_status": "Closed", "label": "Close task", "tone": "success"}],
 }
 
 
 @frappe.whitelist(methods=["POST"])
 def transition_task(task_name, to_status, reason=None):
 	if not frappe.has_permission("Task", "write", task_name):
-		frappe.throw("Not permitted", frappe.PermissionError)
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if to_status in CLIENT_ONLY_STATUSES:
+		frappe.throw(_("Only the client can record a UAT decision."), frappe.PermissionError)
 
 	task = frappe.get_doc("Task", task_name)
-	current_status = task.cycle_status
-	actor_role = "Project Owner" if frappe.session.user == task.project_owner else "Team Member"
+	if to_status in OWNER_ONLY_STATUSES and not is_project_owner(task):
+		frappe.throw(
+			_("Only the project owner can move a task to {0}.").format(to_status),
+			frappe.PermissionError,
+		)
+	return apply_transition(task, to_status, reason, actor_role=_actor_role(task))
 
-	# Owner Queue surfaces both "Submitted for Review" and "Owner Review" tasks (see
-	# get_owner_queue), but Approve/Reject are only legal moves from "Owner Review". A task
-	# still at "Submitted for Review" hasn't formally entered owner review yet. Rather than
-	# require a separate "Start Review" click, auto-promote it through that hop transparently
-	# and log it as its own Cycle Log row, so the owner's Approve/Reject click reads as one
-	# seamless action while the audit trail still shows both hops.
-	if current_status == "Submitted for Review" and to_status in ("UAT Queued", "Owner Rejected"):
-		_log_transition(task_name, current_status, "Owner Review", actor_role, None)
-		current_status = "Owner Review"
 
-	legal_next = ADJACENCY.get(current_status, [])
-	if to_status not in legal_next:
-		frappe.throw(f"Cannot transition from {current_status} to {to_status}")
+def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
+	"""Move `task` to `to_status`, enforcing ADJACENCY and writing the Cycle Log.
+
+	Performs no permission check: callers decide who may make the move.
+	"""
+	current_status = _take_implicit_hop(task, task.cycle_status, to_status, actor_role)
+
+	if to_status not in ADJACENCY.get(current_status, []):
+		frappe.throw(_("A task can't move from {0} to {1}.").format(current_status, to_status))
+
+	if to_status in REJECTION_STATUSES:
+		return _reject(task, current_status, to_status, reason, actor_role)
 
 	if to_status == "UAT Queued":
-		# Note: This transition only checks Task write permission, not that the caller is the task's
-		# project_owner. Any team member with write access can currently self-approve past owner review.
-		# This is a known authorization gap deferred to Phase 3.
-		# Guard against duplicate: only create if no Pending entry exists for this task
-		if not frappe.db.exists("Client UAT Queue", {"task": task_name, "client_decision": "Pending"}):
-			customer = frappe.db.get_value("Project", task.project, "customer")
-			frappe.get_doc(
-				doctype="Client UAT Queue",
-				project=task.project,
-				customer=customer,
-				task=task_name,
-			).insert(ignore_permissions=True)
-
-	if to_status == "Owner Rejected":
-		if not reason:
-			frappe.throw("A reason is required to reject a task")
-
-		_log_transition(task_name, current_status, "Owner Rejected", actor_role, reason)
-
-		task.bounce_count = (task.bounce_count or 0) + 1
-		task.last_rejection_reason = reason
-		task.last_rejection_by = frappe.session.user
-		task.needs_clarification = 1 if task.bounce_count >= 2 else 0
-		task.cycle_status = "In Progress"
-		task.save(ignore_permissions=True)
-
-		_log_transition(task_name, "Owner Rejected", "In Progress", actor_role, None)
-		return task.cycle_status
+		_queue_for_uat(task)
+	if to_status == "Closed":
+		task.status = "Completed"
+		task.completed_by = frappe.session.user
+		task.completed_on = today()
 
 	task.cycle_status = to_status
 	task.save(ignore_permissions=True)
-	_log_transition(task_name, current_status, to_status, actor_role, reason)
+	_log_transition(task.name, current_status, to_status, actor_role, reason)
+	notify_transition(task, to_status, reason)
 	return task.cycle_status
+
+
+def allowed_transitions(task, user=None):
+	user = user or frappe.session.user
+	if not frappe.has_permission("Task", "write", task, user=user):
+		return []
+	return [
+		action
+		for action in INTERNAL_ACTIONS.get(task.cycle_status, [])
+		if action["to_status"] not in OWNER_ONLY_STATUSES or is_project_owner(task, user)
+	]
+
+
+def actor_role_for(task):
+	return _actor_role(task)
+
+
+def _actor_role(task):
+	return "Project Owner" if frappe.session.user == task.project_owner else "Team Member"
+
+
+def _take_implicit_hop(task, current_status, to_status, actor_role):
+	hop = IMPLICIT_HOPS.get((current_status, to_status))
+	if not hop:
+		return current_status
+	_log_transition(task.name, current_status, hop, actor_role, None)
+	return hop
+
+
+def _reject(task, current_status, to_status, reason, actor_role):
+	if not (reason or "").strip():
+		frappe.throw(_("A reason is required to reject a task"))
+
+	_log_transition(task.name, current_status, to_status, actor_role, reason)
+
+	# A rejection never rests: the task goes straight back to the assignee.
+	task.bounce_count = (task.bounce_count or 0) + 1
+	task.last_rejection_reason = reason
+	task.last_rejection_by = frappe.session.user
+	task.needs_clarification = 1 if task.bounce_count >= 2 else 0
+	task.cycle_status = "In Progress"
+	task.save(ignore_permissions=True)
+
+	_log_transition(task.name, to_status, "In Progress", actor_role, None)
+	notify_transition(task, to_status, reason)
+	return task.cycle_status
+
+
+def _queue_for_uat(task):
+	if frappe.db.exists("Client UAT Queue", {"task": task.name, "client_decision": "Pending"}):
+		return
+	customer = frappe.db.get_value("Project", task.project, "customer") if task.project else None
+	if not customer:
+		frappe.throw(_("Link this task to a client project before sending it for UAT."))
+	frappe.get_doc(
+		doctype="Client UAT Queue",
+		project=task.project,
+		customer=customer,
+		task=task.name,
+	).insert(ignore_permissions=True)
 
 
 def _log_transition(task_name, from_status, to_status, actor_role, reason):

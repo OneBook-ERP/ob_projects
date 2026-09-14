@@ -1,0 +1,51 @@
+import { reactive } from 'vue'
+import { get } from '../api'
+
+// Picker options shared by every create dialog and filter bar, loaded once.
+export const meta = reactive({
+	loaded: false,
+	error: null,
+	users: [],
+	projects: [],
+	customers: [],
+	task_types: [],
+	delivery_stages: [],
+	cycle_statuses: [],
+})
+
+let pending = null
+
+export function useMeta() {
+	if (!meta.loaded && !pending) reloadMeta()
+	return meta
+}
+
+export function reloadMeta() {
+	pending = get('ob_projects.api.meta.get_board_meta')
+		.then((result) => Object.assign(meta, result, { loaded: true, error: null }))
+		.catch((error) => {
+			meta.error = error
+		})
+		.finally(() => {
+			pending = null
+		})
+	return pending
+}
+
+export function userOptions() {
+	return meta.users.map((person) => ({ label: person.full_name, value: person.user, image: person.user_image }))
+}
+
+export function projectOptions(customer = null) {
+	return meta.projects
+		.filter((project) => !customer || project.customer === customer)
+		.map((project) => ({ label: project.project_name, value: project.name, description: project.customer }))
+}
+
+export function customerOptions() {
+	return meta.customers.map((customer) => ({
+		label: customer.customer_name,
+		value: customer.name,
+		description: customer.short_name || undefined,
+	}))
+}

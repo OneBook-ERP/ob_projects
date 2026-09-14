@@ -66,6 +66,16 @@
             "write": 1,
             "create": 1,
             "delete": 1
+        },
+        {
+            "role": "Projects Manager",
+            "read": 1,
+            "report": 1
+        },
+        {
+            "role": "Projects User",
+            "read": 1,
+            "report": 1
         }
     ]
 }

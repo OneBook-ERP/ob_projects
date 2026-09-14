@@ -1,0 +1,89 @@
+<template>
+	<article
+		role="button"
+		tabindex="0"
+		:aria-label="`${task.subject}, ${statusText}`"
+		class="group cursor-pointer rounded-md border border-outline-gray-2 bg-surface-white p-2.5 shadow-sm transition-colors hover:border-outline-gray-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
+		@click="openTask(task.name)"
+		@keydown.enter.self="openTask(task.name)"
+	>
+		<div class="flex items-center gap-2">
+			<StatusDot :status="task.cycle_status" :for-client="forClient" />
+			<span class="ml-auto shrink-0 font-mono text-[11px] text-ink-gray-4">{{ shortId }}</span>
+		</div>
+
+		<p class="mt-1.5 line-clamp-2 text-sm font-medium leading-snug text-ink-gray-9">{{ task.subject }}</p>
+
+		<div v-if="hasChips" class="mt-2 flex flex-wrap gap-1">
+			<Chip v-if="showProject && task.project_name" :label="task.customer_short_name || task.project_name" icon="briefcase" />
+			<Chip v-if="task.task_type" :label="task.task_type" />
+			<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" :title="due.title" />
+			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
+				<Chip tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
+			</Tooltip>
+			<Chip v-if="task.needs_clarification && !forClient" tone="amber" icon="circle-alert" label="Needs clarification" />
+		</div>
+
+		<footer class="mt-2 flex min-h-6 items-center gap-3 text-xs tabular-nums text-ink-gray-5">
+			<span v-if="task.checklist_total" class="flex items-center gap-1.5" :title="`${task.checklist_done} of ${task.checklist_total} checklist items done`">
+				<Icon icon="list-checks" class="size-3.5" />
+				{{ task.checklist_done }}/{{ task.checklist_total }}
+				<span class="h-1 w-8 overflow-hidden rounded-full bg-surface-gray-3">
+					<span
+						:class="['block h-full rounded-full', checklistComplete ? 'bg-green-500' : 'bg-blue-500']"
+						:style="{ width: `${(task.checklist_done / task.checklist_total) * 100}%` }"
+					/>
+				</span>
+			</span>
+			<span v-if="task.comment_count" class="flex items-center gap-1" :title="`${task.comment_count} comments`">
+				<Icon icon="message-square" class="size-3.5" />{{ task.comment_count }}
+			</span>
+			<span v-if="task.attachment_count" class="flex items-center gap-1" :title="`${task.attachment_count} files`">
+				<Icon icon="paperclip" class="size-3.5" />{{ task.attachment_count }}
+			</span>
+			<div class="ml-auto flex items-center">
+				<AssigneePicker v-if="editable" :task="task" />
+				<template v-else>
+					<UserAvatar v-for="person in task.assignees" :key="person.user" :person="person" size="sm" />
+				</template>
+			</div>
+		</footer>
+	</article>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { Tooltip } from 'frappe-ui'
+import Icon from '@/components/Icon.vue'
+import Chip from '@/components/ui/Chip.vue'
+import StatusDot from '@/components/ui/StatusDot.vue'
+import UserAvatar from '@/components/ui/UserAvatar.vue'
+import AssigneePicker from './AssigneePicker.vue'
+import { useTaskDrawer } from '@/composables/useTaskDrawer'
+import { dueInfo } from '@/design/dates'
+import { isDone, statusLabel } from '@/design/status'
+
+const props = defineProps({
+	task: { type: Object, required: true },
+	editable: { type: Boolean, default: false },
+	showProject: { type: Boolean, default: false },
+	forClient: { type: Boolean, default: false },
+})
+
+const { openTask } = useTaskDrawer()
+
+const statusText = computed(() => statusLabel(props.task.cycle_status, { forClient: props.forClient }))
+const shortId = computed(() => `#${String(props.task.name).split('-').pop()}`)
+const due = computed(() => dueInfo(props.task.exp_end_date, { done: isDone(props.task.cycle_status) }))
+const checklistComplete = computed(() => props.task.checklist_done === props.task.checklist_total)
+const bounceTooltip = computed(() =>
+	props.task.last_rejection_reason ? `Last feedback: ${props.task.last_rejection_reason}` : 'Sent back after review',
+)
+const hasChips = computed(
+	() =>
+		(props.showProject && props.task.project_name) ||
+		props.task.task_type ||
+		due.value ||
+		(!props.forClient && (props.task.bounce_count || props.task.needs_clarification)),
+)
+</script>

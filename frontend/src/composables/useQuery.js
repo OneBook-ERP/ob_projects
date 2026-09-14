@@ -1,0 +1,47 @@
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { get } from '../api'
+
+/**
+ * Reactive GET against a whitelisted method. Refetches when `params()` changes,
+ * keeps the last good data while refetching (so boards never flash empty), and
+ * exposes one `status` — 'loading' | 'error' | 'ready' — for the page to branch on.
+ */
+export function useQuery(method, params = () => ({}), { enabled = () => true, initialData = null } = {}) {
+	const data = shallowRef(initialData)
+	const error = ref(null)
+	const loading = ref(false)
+	const loaded = ref(false)
+	let latestRequest = 0
+
+	async function reload() {
+		if (!enabled()) return
+		const requestId = ++latestRequest
+		loading.value = true
+		try {
+			const result = await get(method, params())
+			if (requestId !== latestRequest) return
+			data.value = result
+			error.value = null
+			loaded.value = true
+		} catch (e) {
+			if (requestId !== latestRequest) return
+			error.value = e
+		} finally {
+			if (requestId === latestRequest) loading.value = false
+		}
+	}
+
+	function setData(updater) {
+		data.value = typeof updater === 'function' ? updater(data.value) : updater
+	}
+
+	watch(() => [enabled(), JSON.stringify(params())], reload, { immediate: true })
+
+	const status = computed(() => {
+		if (!enabled()) return 'idle'
+		if (loaded.value) return 'ready'
+		return error.value ? 'error' : 'loading'
+	})
+
+	return reactive({ data, error, loading, loaded, status, reload, setData })
+}

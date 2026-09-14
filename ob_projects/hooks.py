@@ -59,6 +59,9 @@ app_license = "mit"
 # application home page (will override Website Settings)
 # home_page = "login"
 
+# Client users (a Contact linked to a Customer) land in OB Projects after login.
+get_website_user_home_page = "ob_projects.api.client_access.client_home_page"
+
 # website user home page (by Role)
 # role_home_page = {
 # 	"Role": "home_page"
@@ -150,6 +153,18 @@ after_migrate = "ob_projects.install.after_install"
 # ---------------
 # Hook on document methods and events
 
+doc_events = {
+	"Task": {
+		"on_update": "ob_projects.realtime.on_task_change",
+		"after_insert": "ob_projects.realtime.on_task_change",
+		"on_trash": "ob_projects.realtime.on_task_change",
+	},
+	"ToDo": {"on_update": "ob_projects.realtime.on_todo_change"},
+	"Comment": {"after_insert": "ob_projects.realtime.on_comment_change"},
+	"File": {"after_insert": "ob_projects.realtime.on_file_change"},
+	"Project": {"on_update": "ob_projects.realtime.on_project_change"},
+}
+
 # doc_events = {
 # 	"*": {
 # 		"on_update": "method",
@@ -160,6 +175,13 @@ after_migrate = "ob_projects.install.after_install"
 
 # Scheduled Tasks
 # ---------------
+
+scheduler_events = {
+	"cron": {
+		# Morning digest of due and overdue work, Monday to Saturday.
+		"0 8 * * 1-6": ["ob_projects.notifications.send_daily_digest"],
+	},
+}
 
 # scheduler_events = {
 # 	"all": [

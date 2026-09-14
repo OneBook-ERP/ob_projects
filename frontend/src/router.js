@@ -8,6 +8,7 @@ import Clients from './pages/Clients.vue'
 import OwnerQueue from './pages/OwnerQueue.vue'
 import Pipeline from './pages/Pipeline.vue'
 import Standup from './pages/Standup.vue'
+import TeamSchedule from './pages/TeamSchedule.vue'
 import ClientTasks from './pages/ClientTasks.vue'
 import ClientUAT from './pages/ClientUAT.vue'
 
@@ -19,6 +20,7 @@ const internalRoutes = [
 			{ path: '', name: 'Home', component: Home },
 			{ path: 'my-day', name: 'MyDay', component: MyDay },
 			{ path: 'my-tasks', name: 'MyTasks', component: MyTasks },
+			{ path: 'team', name: 'Team', component: TeamSchedule },
 			{ path: 'clients', name: 'Clients', component: Clients },
 			{ path: 'owner-queue', name: 'OwnerQueue', component: OwnerQueue },
 			{ path: 'pipeline', name: 'Pipeline', component: Pipeline },

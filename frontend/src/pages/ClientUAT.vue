@@ -1,51 +1,95 @@
 <template>
-	<div class="p-6">
-		<div v-if="!(queue.data || []).length" class="text-sm text-ink-gray-5">Nothing awaiting your approval.</div>
-		<div
-			v-for="entry in queue.data || []"
-			:key="entry.name"
-			class="mb-3 rounded border border-outline-gray-2 p-4"
-		>
-			<div class="text-sm font-medium text-ink-gray-9">{{ entry.subject }}</div>
-			<div class="mt-2 flex gap-2">
-				<Button label="Approve" theme="green" variant="subtle" @click="respond(entry.name, 'Approved')" />
-				<Button label="Reject" theme="red" variant="subtle" @click="respond(entry.name, 'Rejected')" />
-			</div>
+	<div class="flex h-full min-h-0 flex-col">
+		<PageHeader title="Approvals" :subtitle="subtitle" />
+
+		<div class="min-h-0 flex-1 overflow-auto">
+			<AsyncState :status="queue.status" :error="queue.error" :empty="!entries.length" @retry="queue.reload">
+				<template #empty>
+					<EmptyState icon="clipboard-check" title="Nothing waiting for your approval" message="When the team finishes a piece of work, it comes here for you to check and approve." />
+				</template>
+				<ul class="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4 sm:px-6">
+					<li v-for="entry in entries" :key="entry.name" class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
+						<div class="min-w-0">
+							<p class="text-xs text-ink-gray-5">
+								{{ entry.project_name }} · ready {{ timeAgo(entry.creation) }}
+							</p>
+							<p class="mt-1 font-medium text-ink-gray-9">{{ entry.subject }}</p>
+							<div class="mt-2 flex flex-wrap gap-1.5">
+								<Chip v-if="entry.task_type" :label="entry.task_type" />
+								<Chip v-if="entry.checklist_total" tone="green" icon="list-checks" :label="`${entry.checklist_done}/${entry.checklist_total} checks done by the team`" />
+							</div>
+						</div>
+						<div class="flex flex-wrap items-center gap-2">
+							<Button variant="ghost" label="View details" icon-left="eye" @click="openTask(entry.task)" />
+							<div class="ml-auto flex gap-2">
+								<Button theme="red" variant="subtle" label="Request changes" @click="startReject(entry)" />
+								<Button theme="green" variant="solid" label="Approve" icon-left="check" :loading="approving === entry.name" @click="respond(entry, 'Approved')" />
+							</div>
+						</div>
+					</li>
+				</ul>
+			</AsyncState>
 		</div>
+
+		<RejectDialog
+			v-model:open="rejectOpen"
+			title="Request changes"
+			message="Your feedback goes straight to the team working on this."
+			placeholder="What's wrong, and what should it do instead?"
+			confirm-label="Send feedback"
+			:saving="saving"
+			@confirm="(comment) => respond(rejecting, 'Rejected', comment)"
+		/>
 	</div>
 </template>
 
 <script setup>
-import { watch } from 'vue'
-import { Button, useCall } from 'frappe-ui'
+import { computed, ref } from 'vue'
+import { Button, toast } from 'frappe-ui'
+import RejectDialog from '@/components/task/RejectDialog.vue'
+import AsyncState from '@/components/ui/AsyncState.vue'
+import Chip from '@/components/ui/Chip.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import { call } from '@/api'
+import { emitChange } from '@/realtime'
+import { useTaskBoard } from '@/composables/useTaskBoard'
+import { useTaskDrawer } from '@/composables/useTaskDrawer'
+import { timeAgo } from '@/design/dates'
+import { session } from '@/stores/session'
 
-const role = useCall({
-	url: '/api/v2/method/ob_projects.api.session.get_role',
-	method: 'GET',
-	immediate: true,
+const { openTask } = useTaskDrawer()
+const queue = useTaskBoard('ob_projects.api.boards.get_uat_queue', () => ({ customer: session.customer }))
+
+const entries = computed(() => queue.data || [])
+const approving = ref(null)
+const rejecting = ref(null)
+const rejectOpen = ref(false)
+const saving = ref(false)
+
+const subtitle = computed(() => {
+	if (!queue.loaded) return ''
+	return entries.value.length ? `${entries.value.length} waiting for you` : 'All caught up'
 })
 
-const queue = useCall({
-	url: '/api/v2/method/ob_projects.api.boards.get_uat_queue',
-	method: 'GET',
-	immediate: false,
-})
+function startReject(entry) {
+	rejecting.value = entry
+	rejectOpen.value = true
+}
 
-watch(
-	() => role.data?.customer,
-	(customer) => {
-		if (customer) queue.submit({ customer })
+async function respond(entry, decision, comment = null) {
+	decision === 'Approved' ? (approving.value = entry.name) : (saving.value = true)
+	try {
+		await call('ob_projects.api.uat.respond_to_uat', { name: entry.name, client_decision: decision, client_comment: comment })
+		queue.setData((rows) => rows.filter((row) => row.name !== entry.name))
+		rejectOpen.value = false
+		emitChange('task', entry.task)
+		toast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', text: entry.subject, icon: 'check' })
+	} catch (error) {
+		toast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+	} finally {
+		approving.value = null
+		saving.value = false
 	}
-)
-
-function respond(name, decision) {
-	const call = useCall({
-		url: '/api/v2/method/ob_projects.api.uat.respond_to_uat',
-		method: 'POST',
-		params: { name, client_decision: decision },
-		immediate: false,
-		onSuccess: () => queue.submit({ customer: role.data.customer }),
-	})
-	call.fetch()
 }
 </script>

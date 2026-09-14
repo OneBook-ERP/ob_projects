@@ -1,0 +1,114 @@
+<template>
+	<div class="flex min-h-0 flex-1 flex-col">
+		<div v-if="isNarrow && columns.length" class="overflow-x-auto px-4 pt-3">
+			<TabButtons v-model="activeKey" :buttons="columns.map((c) => ({ label: `${c.label} · ${c.tasks.length}`, value: c.key }))" />
+		</div>
+		<div class="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-3 sm:px-6">
+			<KanbanColumn
+				v-for="column in visibleColumns"
+				:key="column.key"
+				:column="column"
+				:class="isNarrow ? 'w-full' : 'w-72'"
+				:draggable="dragEnabled"
+				:drop-state="dropStateFor(column.key)"
+				:quick-add="quickAddFor(column)"
+				:editable="editable"
+				:show-project="showProject"
+				:for-client="forClient"
+				@drag-start="dragging = $event"
+				@drag-end="onDragEnd"
+			/>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { TabButtons, toast } from 'frappe-ui'
+import KanbanColumn from './KanbanColumn.vue'
+import { call } from '@/api'
+import { emitChange } from '@/realtime'
+import { buildColumns } from '@/design/grouping'
+import { STATUS_GROUPS } from '@/design/status'
+import { blockedDragHint, legalDropColumns, resolveDragMove } from '@/utils/kanban'
+import { useMediaQuery } from '@/composables/useMediaQuery'
+import { isProjectOwner } from '@/stores/session'
+
+const props = defineProps({
+	tasks: { type: Array, required: true },
+	groupBy: { type: String, default: 'status' },
+	editable: { type: Boolean, default: false },
+	showProject: { type: Boolean, default: false },
+	forClient: { type: Boolean, default: false },
+	// Field values every task added on this board starts with, e.g. { customer }.
+	quickAddDefaults: { type: Object, default: () => ({}) },
+})
+const emit = defineEmits(['patch', 'refresh'])
+
+const isNarrow = useMediaQuery('(max-width: 767px)')
+const columns = computed(() => buildColumns(props.tasks, props.groupBy))
+const activeKey = ref(null)
+const dragging = ref(null)
+
+watch(
+	columns,
+	(value) => {
+		if (!value.some((column) => column.key === activeKey.value)) activeKey.value = value[0]?.key ?? null
+	},
+	{ immediate: true },
+)
+
+const visibleColumns = computed(() =>
+	isNarrow.value ? columns.value.filter((column) => column.key === activeKey.value) : columns.value,
+)
+
+// Only the status board maps columns to lifecycle moves; other groupings are views.
+const dragEnabled = computed(() => props.editable && props.groupBy === 'status' && !isNarrow.value)
+
+const legalTargets = computed(() => {
+	if (!dragging.value) return null
+	const { task, from } = dragging.value
+	return legalDropColumns(from, task.cycle_status, { canReview: isProjectOwner(task) })
+})
+
+function dropStateFor(key) {
+	if (!legalTargets.value || key === dragging.value.from) return null
+	return legalTargets.value.has(key) ? 'legal' : 'blocked'
+}
+
+function quickAddFor(column) {
+	if (!props.editable) return null
+	if (props.groupBy === 'status') return column.key === 'To Do' ? { ...props.quickAddDefaults } : null
+	return { ...props.quickAddDefaults, ...column.defaults }
+}
+
+async function onDragEnd({ task, from, to }) {
+	dragging.value = null
+	const toStatus = resolveDragMove(from, to, task.cycle_status)
+	if (toStatus === null) return
+
+	if (toStatus === undefined) {
+		toast({
+			title: "That move isn't allowed",
+			text: blockedDragHint(task.cycle_status) || `A task can't go from ${labelOf(from)} to ${labelOf(to)} directly.`,
+			icon: 'x',
+			iconClasses: 'text-ink-red-4',
+		})
+		emit('refresh')
+		return
+	}
+
+	emit('patch', task.name, { cycle_status: toStatus })
+	try {
+		await call('ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus })
+		emitChange('task', task.name)
+	} catch (error) {
+		toast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		emit('refresh')
+	}
+}
+
+function labelOf(key) {
+	return STATUS_GROUPS.find((group) => group.key === key)?.label || key
+}
+</script>

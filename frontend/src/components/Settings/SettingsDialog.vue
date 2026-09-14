@@ -28,10 +28,14 @@
 import { ref, computed, markRaw } from 'vue'
 import { Dialog, SidebarItem } from 'frappe-ui'
 import ProfileSettings from './ProfileSettings.vue'
+import NotificationSettings from './NotificationSettings.vue'
 
 const open = defineModel('open', { type: Boolean, default: false })
 
-const tabs = [{ label: 'Profile', component: markRaw(ProfileSettings) }]
+const tabs = [
+	{ label: 'Profile', component: markRaw(ProfileSettings) },
+	{ label: 'Notifications', component: markRaw(NotificationSettings) },
+]
 const activeTab = ref(tabs[0].label)
 const activeTabComponent = computed(
 	() => tabs.find((t) => t.label === activeTab.value)?.component,
