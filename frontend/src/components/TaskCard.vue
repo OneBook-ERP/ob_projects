@@ -10,8 +10,8 @@
 		<div class="mt-1">
 			<Badge :label="task.cycle_status" theme="gray" variant="subtle" size="sm" />
 		</div>
+		<TaskDetailDialog v-if="detailOpen" v-model:open="detailOpen" :task-name="task.name" />
 	</div>
-	<TaskDetailDialog v-if="detailOpen" v-model:open="detailOpen" :task-name="task.name" />
 </template>
 
 <script setup>

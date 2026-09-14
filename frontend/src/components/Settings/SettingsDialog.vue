@@ -1,5 +1,5 @@
 <template>
-	<Dialog v-model:open="open" :options="{ size: '3xl' }">
+	<Dialog v-model="open" :options="{ size: '3xl' }">
 		<template #body>
 			<div class="flex h-[32rem]">
 				<div class="w-48 shrink-0 border-r border-outline-gray-2 p-2">
