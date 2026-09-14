@@ -11,7 +11,7 @@
 			</option>
 		</select>
 		<div v-if="selectedCustomer" class="flex gap-4 overflow-x-auto">
-			<KanbanColumn v-for="group in groups" :key="group.title" :title="group.title" :tasks="group.tasks" />
+			<KanbanColumn v-for="group in groups" :key="group.title" :title="group.title" :tasks="group.tasks" @moved="board.submit({ customer: selectedCustomer })" />
 		</div>
 	</div>
 </template>
