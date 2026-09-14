@@ -17,22 +17,30 @@
 				</SidebarItem>
 			</template>
 			<template #footer-items>
-				<Avatar label="U" size="md" class="mx-2" />
+				<Avatar
+					label="U"
+					size="md"
+					class="mx-2 cursor-pointer"
+					@click="settingsOpen = true"
+				/>
 			</template>
 		</Sidebar>
 		<main class="flex-1 overflow-auto">
 			<router-view />
 		</main>
+		<SettingsDialog v-model:open="settingsOpen" />
 	</div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Sidebar, SidebarItem, Avatar } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
+import SettingsDialog from '../components/Settings/SettingsDialog.vue'
 
 const route = useRoute()
+const settingsOpen = ref(false)
 
 // Icon ids are lucide sprite ids (see frontend/src/components/Icon.vue), not
 // feather names: lucide renamed some icons on its fork of feather, e.g.
