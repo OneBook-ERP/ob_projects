@@ -14,5 +14,6 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     TaskCard: typeof import('./src/components/TaskCard.vue')['default']
+    TaskDetailDialog: typeof import('./src/components/TaskDetailDialog.vue')['default']
   }
 }
