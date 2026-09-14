@@ -152,11 +152,11 @@ const subtitle = computed(() => {
 const createOptions = computed(() => [
 	...(customer.value
 		? [
-				{ label: 'Task', icon: 'square-check', onClick: () => openCreateTask({ customer: customer.value }) },
+				{ label: 'Task', icon: 'lucide-square-check', onClick: () => openCreateTask({ customer: customer.value }) },
 				{ label: 'Project', icon: 'briefcase', onClick: () => openCreateProject({ customer: customer.value }) },
 			]
 		: [{ label: 'Project', icon: 'briefcase', onClick: () => openCreateProject() }]),
-	{ label: 'Client', icon: 'building-2', onClick: openCreateClient },
+	{ label: 'Client', icon: 'lucide-building-2', onClick: openCreateClient },
 ])
 
 function selectCustomer(name) {

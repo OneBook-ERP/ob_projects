@@ -8,10 +8,12 @@
 		</div>
 
 		<dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-sm">
-			<dt class="text-ink-gray-5">Assignee</dt>
+			<dt class="text-ink-gray-5">Assignees</dt>
 			<dd>
-				<Picker v-if="editable" :model-value="assignee?.user" :options="userOptions()" placeholder="Unassigned" @update:model-value="assign" />
-				<span v-else-if="assignee" class="flex items-center gap-2 text-ink-gray-8"><UserAvatar :person="assignee" size="xs" />{{ assignee.full_name }}</span>
+				<PeoplePicker v-if="editable" :model-value="assigneeUsers" placeholder="Unassigned" @update:model-value="assign" />
+				<span v-else-if="task.assignees?.length" class="flex items-center gap-2 text-ink-gray-8">
+					<AvatarStack :people="task.assignees" size="xs" />{{ task.assignees.map((person) => person.full_name).join(', ') }}
+				</span>
 				<span v-else class="text-ink-gray-4">Unassigned</span>
 			</dd>
 
@@ -24,7 +26,19 @@
 			<template v-if="detail.is_internal">
 				<dt class="text-ink-gray-5">Reviewer</dt>
 				<dd class="text-ink-gray-8">{{ ownerName }}</dd>
+
+				<dt class="text-ink-gray-5">Priority</dt>
+				<dd>
+					<Picker v-if="editable" :model-value="task.priority" :options="meta.priorities" placeholder="Low" @update:model-value="(value) => save({ priority: value })" />
+					<Chip v-else :tone="priorityMeta(task.priority).tone" icon="flag" :label="task.priority || 'Low'" />
+				</dd>
 			</template>
+
+			<dt class="text-ink-gray-5">Size</dt>
+			<dd>
+				<Picker v-if="editable" :model-value="task.task_size" :options="sizeOptions()" placeholder="Not sized" @update:model-value="(value) => save({ task_size: value })" />
+				<span v-else class="text-ink-gray-8">{{ task.task_size ? sizeLabel(task.task_size) : '—' }}</span>
+			</dd>
 
 			<dt class="text-ink-gray-5">Type</dt>
 			<dd>
@@ -74,20 +88,22 @@
 				<Button v-if="editable && !editingDescription" size="sm" variant="ghost" :label="task.description ? 'Edit' : 'Add'" @click="startEditingDescription" />
 			</div>
 			<template v-if="editingDescription">
-				<TextEditor
-					:content="draftDescription"
-					placeholder="Context, acceptance criteria, links"
-					editor-class="prose prose-sm max-w-none min-h-[7rem] rounded-md border border-outline-gray-2 px-3 py-2 focus-within:border-outline-gray-4"
-					:bubble-menu="true"
-					autofocus
-					@change="(value) => (draftDescription = value)"
-				/>
+				<RichTextEditor v-model="draftDescription" placeholder="Context, acceptance criteria, links" autofocus />
 				<div class="flex justify-end gap-2">
 					<Button label="Cancel" @click="editingDescription = false" />
 					<Button variant="solid" label="Save" :loading="saving" @click="saveDescription" />
 				</div>
 			</template>
-			<div v-else-if="task.description" class="prose prose-sm max-w-none text-ink-gray-8" v-html="task.description" />
+			<div
+				v-else-if="task.description"
+				:class="['prose prose-sm max-w-none text-ink-gray-8', editable && 'cursor-text rounded-md hover:bg-surface-gray-1']"
+				:title="editable ? 'Click to edit' : undefined"
+				@click="editable && startEditingDescription()"
+				v-html="task.description"
+			/>
+			<button v-else-if="editable" type="button" class="rounded-md border border-dashed border-outline-gray-2 px-3 py-3 text-left text-sm text-ink-gray-4 hover:border-outline-gray-3" @click="startEditingDescription">
+				Add a description…
+			</button>
 			<p v-else class="text-sm text-ink-gray-4">No description.</p>
 		</section>
 	</div>
@@ -95,14 +111,19 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, DatePicker, TextEditor, Tooltip, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button, DatePicker, Tooltip } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
+import AvatarStack from '@/components/ui/AvatarStack.vue'
+import Chip from '@/components/ui/Chip.vue'
+import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
-import UserAvatar from '@/components/ui/UserAvatar.vue'
-import { call } from '@/api'
+import RichTextEditor from '@/components/ui/RichTextEditor.vue'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { formatDate } from '@/design/dates'
-import { projectOptions, useMeta, userOptions } from '@/stores/meta'
+import { priorityMeta } from '@/design/priority'
+import { projectOptions, sizeLabel, sizeOptions, useMeta } from '@/stores/meta'
 
 const props = defineProps({ detail: { type: Object, required: true } })
 
@@ -113,7 +134,7 @@ const draftDescription = ref('')
 
 const task = computed(() => props.detail.task)
 const editable = computed(() => props.detail.can_edit)
-const assignee = computed(() => task.value.assignees?.[0] || null)
+const assigneeUsers = computed(() => (task.value.assignees || []).map((person) => person.user))
 const ownerName = computed(
 	() => meta.users.find((person) => person.user === task.value.project_owner)?.full_name || task.value.project_owner || '—',
 )
@@ -127,27 +148,28 @@ function dateOnly(value) {
 
 async function save(fields) {
 	const unchanged = Object.entries(fields).every(([key, value]) => (task.value[key] || null) === (value || null))
-	if (unchanged) return
+	if (unchanged) return true
 	saving.value = true
 	try {
-		await call('ob_projects.api.tasks.update_task', { task_name: task.value.name, fields })
+		await callForTask(task.value.name, 'ob_projects.api.tasks.update_task', { task_name: task.value.name, fields })
 		emitChange('task', task.value.name)
 		return true
 	} catch (error) {
-		toast({ title: "Couldn't save the change", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the change", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		return false
 	} finally {
 		saving.value = false
 	}
 }
 
-async function assign(user) {
-	if (!user || user === assignee.value?.user) return
+async function assign(users) {
+	const current = assigneeUsers.value
+	if (users.length === current.length && users.every((user) => current.includes(user))) return
 	try {
-		await call('ob_projects.api.tasks.assign_task', { task_name: task.value.name, assignee: user })
+		await callForTask(task.value.name, 'ob_projects.api.tasks.assign_task', { task_name: task.value.name, assignees: users })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		toast({ title: "Couldn't assign the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't change the assignees", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	}
 }
 

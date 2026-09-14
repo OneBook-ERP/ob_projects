@@ -36,9 +36,10 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button } from 'frappe-ui'
 import RejectDialog from './RejectDialog.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { timeAgo } from '@/design/dates'
 
@@ -81,16 +82,16 @@ async function run(action, reason = null) {
 	}
 	busy.value = action.to_status
 	try {
-		const status = await call('ob_projects.api.lifecycle.transition_task', {
+		const status = await callForTask(task.value.name, 'ob_projects.api.lifecycle.transition_task', {
 			task_name: task.value.name,
 			to_status: action.to_status,
 			reason,
 		})
 		rejectOpen.value = false
-		toast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'check' })
+		showToast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'check' })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		toast({ title: "Couldn't update the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't update the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		busy.value = null
 	}
@@ -99,16 +100,16 @@ async function run(action, reason = null) {
 async function respond(decision, comment = null) {
 	busy.value = decision
 	try {
-		await call('ob_projects.api.uat.respond_to_uat', {
+		await callForTask(task.value.name, 'ob_projects.api.uat.respond_to_uat', {
 			name: props.detail.uat.name,
 			client_decision: decision,
 			client_comment: comment,
 		})
 		clientRejectOpen.value = false
-		toast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', icon: 'check' })
+		showToast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', icon: 'check' })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		toast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		busy.value = null
 	}

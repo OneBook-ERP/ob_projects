@@ -1,0 +1,38 @@
+{
+    "name": "OB Projects Settings",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "issingle": 1,
+    "fields": [
+        {
+            "fieldname": "workday_start_hour",
+            "fieldtype": "Int",
+            "label": "Working day starts (hour)",
+            "default": "9"
+        },
+        {
+            "fieldname": "workday_end_hour",
+            "fieldtype": "Int",
+            "label": "Working day ends (hour)",
+            "default": "18"
+        },
+        {
+            "fieldname": "capacity_hours",
+            "fieldtype": "Float",
+            "label": "Hours of work per person per day",
+            "default": "8"
+        },
+        {
+            "fieldname": "daily_digest",
+            "fieldtype": "Check",
+            "label": "Send the morning digest",
+            "default": "1"
+        }
+    ],
+    "permissions": [
+        {"role": "System Manager", "read": 1, "write": 1},
+        {"role": "Projects Manager", "read": 1, "write": 1},
+        {"role": "Projects User", "read": 1}
+    ]
+}

@@ -17,10 +17,10 @@
 				:aria-label="current?.task.subject || 'Task details'"
 				tabindex="-1"
 				class="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[36rem]"
-				@keydown.esc="closeTask"
+				@keydown.esc="!isPopupOpen() && closeTask()"
 			>
 				<div v-if="!current" class="flex items-center justify-end border-b border-outline-gray-2 px-4 py-3">
-					<Button variant="ghost" icon="x" aria-label="Close task" @click="closeTask" />
+					<Button variant="ghost" icon="x" label="Close task" @click="closeTask" />
 				</div>
 				<ErrorState v-if="!current && detail.error" :error="detail.error" title="This task didn't open" @retry="detail.reload" />
 				<SkeletonList v-else-if="!current" :rows="4" />
@@ -44,14 +44,23 @@
 								<Badge :theme="statusMeta(current.task.cycle_status).badge" variant="subtle" :label="statusLabel(current.task.cycle_status, { forClient: !current.is_internal })" />
 								<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" />
 								<Chip v-if="current.is_internal && current.task.bounce_count" tone="red" icon="rotate-ccw" :label="current.task.bounce_count === 1 ? 'Sent back once' : `Sent back ${current.task.bounce_count}×`" />
-								<Chip v-if="current.is_internal && current.task.needs_clarification" tone="amber" icon="circle-alert" label="Needs clarification" />
+								<Chip v-if="current.is_internal && priorityOnCard(current.task.priority)" :tone="priorityMeta(current.task.priority).tone" icon="flag" :label="current.task.priority" />
+								<Chip v-if="current.task.task_size" icon="timer" :label="sizeLabel(current.task.task_size)" />
 							</div>
 						</div>
-						<Button variant="ghost" icon="x" aria-label="Close task" @click="closeTask" />
+						<Dropdown :options="menuOptions" align="end">
+							<Button variant="ghost" icon="lucide-ellipsis" label="More actions" />
+						</Dropdown>
+						<Button variant="ghost" icon="x" label="Close task" @click="closeTask" />
 					</header>
 
-					<div class="border-b border-outline-gray-2 px-5 py-3">
-						<TransitionBar :detail="current" />
+					<div class="flex flex-col gap-2 border-b border-outline-gray-2 px-5 py-3">
+						<div class="flex flex-wrap items-center gap-2">
+							<TransitionBar :detail="current" />
+							<span class="flex-1" />
+							<ClarificationBar v-if="current.is_internal && !current.task.needs_clarification" :detail="current" />
+						</div>
+						<ClarificationBar v-if="current.is_internal && current.task.needs_clarification" :detail="current" />
 					</div>
 
 					<nav role="tablist" class="flex gap-1 overflow-x-auto border-b border-outline-gray-2 px-3" aria-label="Task sections">
@@ -82,28 +91,86 @@
 				</template>
 			</aside>
 		</Transition>
+		<Dialog v-model="deleteOpen" :options="{ title: 'Delete this task?', size: 'md' }">
+			<template #body-content>
+				<p class="text-sm text-ink-gray-7">
+					“{{ current?.task.subject }}” and its checklist, comments, files and review history will be removed. This can't be undone.
+				</p>
+			</template>
+			<template #actions="{ close }">
+				<div class="flex justify-end gap-2">
+					<Button label="Cancel" @click="close" />
+					<Button theme="red" variant="solid" label="Delete task" :loading="deleting" @click="deleteTask" />
+				</div>
+			</template>
+		</Dialog>
 	</Teleport>
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { Badge, Button, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Badge, Button, Dialog, Dropdown } from 'frappe-ui'
 import Chip from '@/components/ui/Chip.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
 import ActivityFeed from './ActivityFeed.vue'
 import ChecklistEditor from './ChecklistEditor.vue'
+import ClarificationBar from './ClarificationBar.vue'
 import FilesPanel from './FilesPanel.vue'
 import OverviewFields from './OverviewFields.vue'
 import TransitionBar from './TransitionBar.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange, onChange } from '@/realtime'
 import { useQuery } from '@/composables/useQuery'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
+import { priorityMeta, priorityOnCard } from '@/design/priority'
 import { isDone, statusLabel, statusMeta } from '@/design/status'
+import { sizeLabel, useMeta } from '@/stores/meta'
 
 const { taskName, closeTask } = useTaskDrawer()
+
+// Escape belongs to an open picker or menu first; only a free Escape closes the panel.
+function isPopupOpen() {
+	return Boolean(document.querySelector('[data-reka-popper-content-wrapper]'))
+}
+
+useMeta()
+
+const deleteOpen = ref(false)
+const deleting = ref(false)
+
+const menuOptions = computed(() => [
+	{ label: 'Copy link', icon: 'link-2', onClick: copyLink },
+	...(current.value?.can_delete ? [{ label: 'Delete task', icon: 'trash-2', theme: 'red', onClick: () => (deleteOpen.value = true) }] : []),
+])
+
+async function copyLink() {
+	const url = `${window.location.origin}/ob-projects/?task=${encodeURIComponent(taskName.value)}`
+	try {
+		await navigator.clipboard.writeText(url)
+		showToast({ title: 'Link copied', icon: 'check' })
+	} catch {
+		showToast({ title: 'Copy this link', text: url, icon: 'link-2' })
+	}
+}
+
+async function deleteTask() {
+	const name = taskName.value
+	deleting.value = true
+	try {
+		await callForTask(name, 'ob_projects.api.tasks.delete_task', { task_name: name })
+		deleteOpen.value = false
+		closeTask()
+		showToast({ title: 'Task deleted', icon: 'check' })
+		emitChange('task', name)
+	} catch (error) {
+		showToast({ title: "Couldn't delete the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+	} finally {
+		deleting.value = false
+	}
+}
 
 const detail = useQuery('ob_projects.api.tasks.get_task_detail', () => ({ task_name: taskName.value }), {
 	enabled: () => Boolean(taskName.value),
@@ -157,11 +224,11 @@ async function saveSubject() {
 		return
 	}
 	try {
-		await call('ob_projects.api.tasks.update_task', { task_name: task.name, fields: { subject } })
+		await callForTask(task.name, 'ob_projects.api.tasks.update_task', { task_name: task.name, fields: { subject } })
 		emitChange('task', task.name)
 	} catch (error) {
 		subjectDraft.value = task.subject
-		toast({ title: "Couldn't rename the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't rename the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	}
 }
 </script>

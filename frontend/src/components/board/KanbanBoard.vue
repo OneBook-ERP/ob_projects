@@ -24,9 +24,10 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { TabButtons, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { TabButtons } from 'frappe-ui'
 import KanbanColumn from './KanbanColumn.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { buildColumns } from '@/design/grouping'
 import { STATUS_GROUPS } from '@/design/status'
@@ -88,7 +89,7 @@ async function onDragEnd({ task, from, to }) {
 	if (toStatus === null) return
 
 	if (toStatus === undefined) {
-		toast({
+		showToast({
 			title: "That move isn't allowed",
 			text: blockedDragHint(task.cycle_status) || `A task can't go from ${labelOf(from)} to ${labelOf(to)} directly.`,
 			icon: 'x',
@@ -100,10 +101,10 @@ async function onDragEnd({ task, from, to }) {
 
 	emit('patch', task.name, { cycle_status: toStatus })
 	try {
-		await call('ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus })
+		await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus })
 		emitChange('task', task.name)
 	} catch (error) {
-		toast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		emit('refresh')
 	}
 }

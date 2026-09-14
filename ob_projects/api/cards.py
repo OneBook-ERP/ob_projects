@@ -11,7 +11,11 @@ TASK_CARD_FIELDS = [
 	"cycle_status",
 	"bounce_count",
 	"needs_clarification",
+	"clarification_question",
+	"clarification_requested_by",
 	"last_rejection_reason",
+	"priority",
+	"task_size",
 	"exp_end_date",
 	"planned_date",
 	"planned_start",
@@ -44,6 +48,7 @@ def enrich_tasks(rows):
 		"Comment", "reference_name", names, {"reference_doctype": "Task", "comment_type": "Comment"}
 	)
 	files = _count_by_reference("File", "attached_to_name", names, {"attached_to_doctype": "Task"})
+	size_minutes = dict(frappe.get_all("Task Size", fields=["name", "minutes"], as_list=True))
 
 	for row in rows:
 		project = projects.get(row.project) or {}
@@ -56,6 +61,7 @@ def enrich_tasks(rows):
 		row.checklist_total, row.checklist_done = checklist.get(row.name, (0, 0))
 		row.comment_count = comments.get(row.name, 0)
 		row.attachment_count = files.get(row.name, 0)
+		row.size_minutes = size_minutes.get(row.task_size)
 	return rows
 
 

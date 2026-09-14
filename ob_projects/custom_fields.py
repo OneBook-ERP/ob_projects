@@ -55,10 +55,27 @@ def get_custom_fields():
 				"insert_after": "last_rejection_by",
 			},
 			{
+				"fieldname": "clarification_question",
+				"label": "Clarification Question",
+				"fieldtype": "Small Text",
+				"read_only": 1,
+				"insert_after": "needs_clarification",
+				"depends_on": "needs_clarification",
+			},
+			{
+				"fieldname": "clarification_requested_by",
+				"label": "Clarification Requested By",
+				"fieldtype": "Link",
+				"options": "User",
+				"read_only": 1,
+				"insert_after": "clarification_question",
+				"depends_on": "needs_clarification",
+			},
+			{
 				"fieldname": "planned_date",
 				"label": "Planned Date",
 				"fieldtype": "Date",
-				"insert_after": "needs_clarification",
+				"insert_after": "clarification_requested_by",
 			},
 			{
 				"fieldname": "planned_start",
@@ -96,12 +113,17 @@ def get_custom_fields():
 			{
 				"fieldname": "task_type",
 				"label": "Task Type",
-				"fieldtype": "Select",
-				"options": (
-					"Bug\nPrint Format\nReport\nWorkflow Customization\n"
-					"Integration\nNew Feature\nTraining"
-				),
+				"fieldtype": "Link",
+				"options": "Task Type",
 				"insert_after": "context_record",
+				"in_standard_filter": 1,
+			},
+			{
+				"fieldname": "task_size",
+				"label": "Task Size",
+				"fieldtype": "Link",
+				"options": "Task Size",
+				"insert_after": "task_type",
 				"in_standard_filter": 1,
 			},
 			{
@@ -109,7 +131,7 @@ def get_custom_fields():
 				"label": "Checklist",
 				"fieldtype": "Table",
 				"options": "Task Checklist Item",
-				"insert_after": "task_type",
+				"insert_after": "task_size",
 			},
 		],
 		"Project": [

@@ -54,7 +54,8 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button } from 'frappe-ui'
 import RejectDialog from '@/components/task/RejectDialog.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
@@ -62,7 +63,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
@@ -83,7 +84,7 @@ const subtitle = computed(() => {
 })
 
 async function transition(task, toStatus, reason = null) {
-	await call('ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus, reason })
+	await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus, reason })
 	queue.setData((rows) => rows.filter((row) => row.name !== task.name))
 	emitChange('task', task.name)
 }
@@ -92,9 +93,9 @@ async function approve(task) {
 	approving.value = task.name
 	try {
 		await transition(task, 'UAT Queued')
-		toast({ title: 'Approved and sent to the client', text: task.subject, icon: 'check' })
+		showToast({ title: 'Approved and sent to the client', text: task.subject, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't approve the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't approve the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		approving.value = null
 	}
@@ -110,9 +111,9 @@ async function reject(reason) {
 	try {
 		await transition(rejecting.value, 'Owner Rejected', reason)
 		rejectOpen.value = false
-		toast({ title: 'Sent back to the assignee', text: rejecting.value.subject, icon: 'check' })
+		showToast({ title: 'Sent back to the assignee', text: rejecting.value.subject, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't send the task back", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't send the task back", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

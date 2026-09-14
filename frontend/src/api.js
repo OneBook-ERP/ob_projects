@@ -72,3 +72,19 @@ function stripHtml(html) {
 	element.innerHTML = html
 	return (element.textContent || '').trim()
 }
+
+// Writes to one task go out one at a time, so the app never races itself into
+// a save conflict. The server also retries conflicts; this keeps edits in order.
+const taskQueues = new Map()
+
+export function callForTask(taskName, method, params = {}) {
+	const previous = taskQueues.get(taskName) || Promise.resolve()
+	const run = () => call(method, params)
+	const next = previous.then(run, run)
+	taskQueues.set(taskName, next)
+	const cleanup = () => {
+		if (taskQueues.get(taskName) === next) taskQueues.delete(taskName)
+	}
+	next.then(cleanup, cleanup)
+	return next
+}

@@ -21,12 +21,13 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { Avatar, Dropdown } from 'frappe-ui'
 import { session } from '@/stores/session'
 import { theme, toggleTheme } from '@/composables/useTheme'
 
 defineProps({ collapsed: { type: Boolean, default: false } })
-const emit = defineEmits(['open-settings'])
+const router = useRouter()
 
 const subtitle = computed(() =>
 	session.is_internal ? session.user : session.customer_short_name || session.customer_name || session.user,
@@ -38,7 +39,7 @@ const options = computed(() => [
 		icon: theme.value === 'dark' ? 'sun' : 'moon',
 		onClick: toggleTheme,
 	},
-	...(session.is_internal ? [{ label: 'Settings', icon: 'settings', onClick: () => emit('open-settings') }] : []),
+	...(session.is_internal ? [{ label: 'Settings', icon: 'settings', onClick: () => router.push('/settings') }] : []),
 	{ label: 'Log out', icon: 'log-out', onClick: logout },
 ])
 

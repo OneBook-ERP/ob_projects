@@ -63,9 +63,10 @@
 
 <script setup>
 import { computed } from 'vue'
+import { showToast } from '@/utils/toast'
 import { useRouter } from 'vue-router'
 import Draggable from 'vuedraggable'
-import { Button, toast } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -107,9 +108,9 @@ async function onDrop(event) {
 	try {
 		await call('ob_projects.api.projects.set_delivery_stage', { project: project.name, delivery_stage: stage })
 		project.delivery_stage = stage
-		toast({ title: `Moved to ${stage}`, text: project.project_name, icon: 'check' })
+		showToast({ title: `Moved to ${stage}`, text: project.project_name, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't move the project", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the project", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		pipeline.reload()
 	}
 }

@@ -1,14 +1,14 @@
 <template>
 	<div class="flex flex-col gap-5">
-		<form class="rounded-md border border-outline-gray-2 focus-within:border-outline-gray-4" @submit.prevent="post">
-			<TextEditor
+		<form class="flex flex-col gap-2" @submit.prevent>
+			<RichTextEditor
 				:key="editorKey"
-				content=""
+				v-model="draft"
+				compact
+				:hint="false"
 				:placeholder="detail.is_internal ? 'Write a comment…' : 'Ask a question or leave a note for the team…'"
-				editor-class="prose prose-sm max-w-none min-h-[4.5rem] px-3 py-2"
-				@change="(value) => (draft = value)"
 			/>
-			<div class="flex justify-end border-t border-outline-gray-1 px-2 py-1.5">
+			<div class="flex justify-end">
 				<Button variant="solid" size="sm" label="Comment" :disabled="isBlank" :loading="posting" @click="post" />
 			</div>
 		</form>
@@ -49,9 +49,11 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, TextEditor, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button } from 'frappe-ui'
+import RichTextEditor from '@/components/ui/RichTextEditor.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { formatDateTime, timeAgo } from '@/design/dates'
 import { statusLabel, statusMeta } from '@/design/status'
@@ -89,12 +91,12 @@ async function post() {
 	if (isBlank.value || posting.value) return
 	posting.value = true
 	try {
-		await call('ob_projects.api.tasks.add_comment', { task_name: props.detail.task.name, content: draft.value })
+		await callForTask(props.detail.task.name, 'ob_projects.api.tasks.add_comment', { task_name: props.detail.task.name, content: draft.value })
 		draft.value = ''
 		editorKey.value += 1
 		emitChange('task', props.detail.task.name)
 	} catch (error) {
-		toast({ title: "Couldn't post the comment", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't post the comment", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		posting.value = false
 	}

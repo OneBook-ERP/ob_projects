@@ -27,7 +27,8 @@
 
 <script setup>
 import { ref } from 'vue'
-import { Switch, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Switch } from 'frappe-ui'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
 import { call } from '@/api'
@@ -43,7 +44,7 @@ async function save(change) {
 		const next = { enabled: settings.data.enabled, email_enabled: settings.data.email_enabled, ...change }
 		settings.setData(await call('ob_projects.api.notifications.set_notification_settings', next))
 	} catch (error) {
-		toast({ title: "Couldn't save your notification settings", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save your notification settings", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

@@ -2,6 +2,7 @@ import frappe
 
 from ob_projects.api.access import assert_internal
 from ob_projects.api.cards import users_info
+from ob_projects.api.settings import task_sizes
 
 
 @frappe.whitelist()
@@ -23,7 +24,9 @@ def get_board_meta():
 			order_by="customer_name asc",
 			limit=500,
 		),
-		"task_types": _options("Task", "task_type"),
+		"task_types": frappe.get_all("Task Type", pluck="name", order_by="name asc"),
+		"task_sizes": task_sizes(),
+		"priorities": _options("Task", "priority"),
 		"delivery_stages": _options("Project", "delivery_stage"),
 		"cycle_statuses": _options("Task", "cycle_status"),
 	}

@@ -18,9 +18,10 @@
 	>
 		<TextInput v-model="subject" placeholder="What needs doing?" aria-label="Task name" />
 		<Picker v-if="!defaults.project" v-model="project" :options="projectOptions(defaults.customer)" placeholder="Project" />
+		<PeoplePicker v-model="assignees" placeholder="Assignees" />
 		<div class="grid grid-cols-2 gap-2">
-			<Picker v-if="!defaults.assignee" v-model="assignee" :options="userOptions()" placeholder="Assignee" />
-			<DatePicker v-model="dueDate" placeholder="Due date" :class="defaults.assignee && 'col-span-2'" />
+			<Picker v-model="taskSize" :options="sizeOptions()" placeholder="Size" />
+			<DatePicker v-model="dueDate" placeholder="Due date" />
 		</div>
 		<div class="flex items-center gap-2">
 			<Button variant="solid" label="Add" :loading="saving" :disabled="!canSubmit" @click="submit({ keepOpen: false })" />
@@ -32,17 +33,19 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
-import { Button, DatePicker, TextInput, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button, DatePicker, TextInput } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
+import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import { call } from '@/api'
 import { emitChange } from '@/realtime'
-import { projectOptions, useMeta, userOptions } from '@/stores/meta'
+import { projectOptions, sizeOptions, useMeta } from '@/stores/meta'
 
 const LAST_PROJECT_KEY = 'ob-projects-last-project'
 
 const props = defineProps({
-	// Field values a task added here starts with, e.g. { project } or { assignee }.
+	// Field values a task added here starts with, e.g. { project }, { assignee } or { priority }.
 	defaults: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['created'])
@@ -53,7 +56,8 @@ const saving = ref(false)
 const formRef = ref(null)
 const subject = ref('')
 const project = ref(null)
-const assignee = ref(null)
+const assignees = ref([])
+const taskSize = ref(null)
 const dueDate = ref('')
 
 const canSubmit = computed(() => subject.value.trim() && (props.defaults.project || project.value))
@@ -61,7 +65,8 @@ const canSubmit = computed(() => subject.value.trim() && (props.defaults.project
 async function expand() {
 	open.value = true
 	project.value = props.defaults.project || rememberedProject()
-	assignee.value = props.defaults.assignee || null
+	assignees.value = props.defaults.assignee ? [props.defaults.assignee] : []
+	taskSize.value = props.defaults.task_size || null
 	dueDate.value = props.defaults.exp_end_date || ''
 	await nextTick()
 	formRef.value?.querySelector('input')?.focus()
@@ -79,7 +84,9 @@ async function submit({ keepOpen }) {
 		const card = await call('ob_projects.api.tasks.quick_add_task', {
 			subject: subject.value,
 			project: props.defaults.project || project.value,
-			assignee: props.defaults.assignee || assignee.value,
+			assignees: assignees.value,
+			task_size: taskSize.value,
+			priority: props.defaults.priority || null,
 			exp_end_date: dueDate.value || null,
 			task_type: props.defaults.task_type || null,
 		})
@@ -91,10 +98,10 @@ async function submit({ keepOpen }) {
 			formRef.value?.querySelector('input')?.focus()
 		} else {
 			collapse()
-			toast({ title: 'Task added', text: card.subject, icon: 'check' })
+			showToast({ title: 'Task added', text: card.subject, icon: 'check' })
 		}
 	} catch (error) {
-		toast({ title: "Couldn't add the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't add the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

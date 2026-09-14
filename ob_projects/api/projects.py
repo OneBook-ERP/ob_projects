@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 
 from ob_projects.api.access import assert_internal
+from ob_projects.api.concurrency import retry_on_conflict
 from ob_projects.api.client_access import grant_client_access
 
 
@@ -58,6 +59,7 @@ def create_client(customer_name, short_name=None, contact_name=None, contact_ema
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_conflict
 def set_delivery_stage(project, delivery_stage):
 	assert_internal()
 	doc = frappe.get_doc("Project", project)

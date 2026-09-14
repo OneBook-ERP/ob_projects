@@ -18,7 +18,7 @@
 					</SidebarItem>
 				</template>
 				<template #footer-items>
-					<UserMenu @open-settings="settingsOpen = true" />
+					<UserMenu />
 				</template>
 			</Sidebar>
 		</div>
@@ -50,7 +50,6 @@
 		<NewClientDialog />
 		<AppCommandPalette />
 		<NotificationsPanel v-model:open="notificationsOpen" />
-		<SettingsDialog v-model:open="settingsOpen" />
 	</div>
 </template>
 
@@ -59,7 +58,6 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Sidebar, SidebarItem } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
-import SettingsDialog from '@/components/Settings/SettingsDialog.vue'
 import NewClientDialog from '@/components/create/NewClientDialog.vue'
 import NewProjectDialog from '@/components/create/NewProjectDialog.vue'
 import NewTaskDialog from '@/components/create/NewTaskDialog.vue'
@@ -74,7 +72,6 @@ import { useInbox } from '@/stores/notifications'
 import { session } from '@/stores/session'
 
 const route = useRoute()
-const settingsOpen = ref(false)
 const notificationsOpen = ref(false)
 const inbox = useInbox()
 
@@ -91,6 +88,7 @@ const NAV = [
 	{ label: 'Review queue', icon: 'circle-check', to: '/owner-queue' },
 	{ label: 'Pipeline', icon: 'trending-up', to: '/pipeline' },
 	{ label: 'Standup', icon: 'activity', to: '/standup' },
+	{ label: 'Settings', icon: 'settings', to: '/settings' },
 ]
 
 const navItems = computed(() => NAV.map((item) => ({ ...item, isActive: route.path === item.to })))

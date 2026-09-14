@@ -34,7 +34,8 @@
 </template>
 
 <script setup>
-import { FileUploader, toast } from 'frappe-ui'
+import { FileUploader } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
 import Icon from '@/components/Icon.vue'
 import { emitChange } from '@/realtime'
 import { timeAgo } from '@/design/dates'
@@ -42,12 +43,12 @@ import { timeAgo } from '@/design/dates'
 const props = defineProps({ detail: { type: Object, required: true } })
 
 function onUploaded(file) {
-	toast({ title: 'File attached', text: file?.file_name, icon: 'check' })
+	showToast({ title: 'File attached', text: file?.file_name, icon: 'check' })
 	emitChange('task', props.detail.task.name)
 }
 
 function onFailed(error) {
-	toast({ title: "Couldn't upload the file", text: error?.message || String(error || ''), icon: 'x', iconClasses: 'text-ink-red-4' })
+	showToast({ title: "Couldn't upload the file", text: error?.message || String(error || ''), icon: 'x', iconClasses: 'text-ink-red-4' })
 }
 
 function formatSize(bytes) {

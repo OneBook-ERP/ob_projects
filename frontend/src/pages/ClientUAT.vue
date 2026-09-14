@@ -45,13 +45,14 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button } from 'frappe-ui'
 import RejectDialog from '@/components/task/RejectDialog.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
@@ -80,13 +81,13 @@ function startReject(entry) {
 async function respond(entry, decision, comment = null) {
 	decision === 'Approved' ? (approving.value = entry.name) : (saving.value = true)
 	try {
-		await call('ob_projects.api.uat.respond_to_uat', { name: entry.name, client_decision: decision, client_comment: comment })
+		await callForTask(entry.task, 'ob_projects.api.uat.respond_to_uat', { name: entry.name, client_decision: decision, client_comment: comment })
 		queue.setData((rows) => rows.filter((row) => row.name !== entry.name))
 		rejectOpen.value = false
 		emitChange('task', entry.task)
-		toast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', text: entry.subject, icon: 'check' })
+		showToast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', text: entry.subject, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		approving.value = null
 		saving.value = false

@@ -12,6 +12,12 @@
 		<div class="w-36">
 			<Picker v-model="filters.task_type" :options="meta.task_types" placeholder="Any type" />
 		</div>
+		<div class="w-32">
+			<Picker v-model="filters.priority" :options="meta.priorities" placeholder="Any priority" />
+		</div>
+		<div class="w-32">
+			<Picker v-model="filters.task_size" :options="sizeOptions()" placeholder="Any size" />
+		</div>
 		<div class="w-36">
 			<Picker v-model="filters.due" :options="DUE_OPTIONS" placeholder="Any due date" />
 		</div>
@@ -27,7 +33,7 @@ import { computed } from 'vue'
 import { Button, TextInput } from 'frappe-ui'
 import Picker from '@/components/ui/Picker.vue'
 import ToggleChip from '@/components/ui/ToggleChip.vue'
-import { projectOptions, useMeta, userOptions } from '@/stores/meta'
+import { projectOptions, sizeOptions, useMeta, userOptions } from '@/stores/meta'
 import { EMPTY_FILTERS } from './filters'
 
 const DUE_OPTIONS = [

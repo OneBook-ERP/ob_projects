@@ -1,7 +1,7 @@
 <template>
 	<Dialog v-model="state.open" :options="{ title: 'New client', size: 'lg' }">
 		<template #body-content>
-			<form class="flex flex-col gap-4" @submit.prevent="submit">
+			<form class="flex flex-col gap-4" @submit.prevent>
 				<div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
 					<FormControl v-model="form.customer_name" label="Company name" placeholder="Acme Industries Pvt Ltd" autofocus />
 					<FormControl v-model="form.short_name" label="Short name" placeholder="ACME" />
@@ -30,7 +30,8 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { Button, Checkbox, Dialog, FormControl, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button, Checkbox, Dialog, FormControl } from 'frappe-ui'
 import { call } from '@/api'
 import { createState } from '@/composables/useCreate'
 import { reloadMeta } from '@/stores/meta'
@@ -60,7 +61,7 @@ async function submit() {
 		await reloadMeta()
 		state.open = false
 		const access = client.access
-		toast({
+		showToast({
 			title: 'Client added',
 			text: !access?.user
 				? client.customer_name
@@ -70,7 +71,7 @@ async function submit() {
 			icon: 'check',
 		})
 	} catch (error) {
-		toast({ title: "Couldn't add the client", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't add the client", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

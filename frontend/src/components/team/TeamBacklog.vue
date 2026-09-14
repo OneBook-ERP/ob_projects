@@ -14,7 +14,7 @@
 				:key="task.name"
 				draggable="true"
 				class="cursor-grab rounded-md border border-outline-gray-2 bg-surface-white p-2.5 shadow-sm active:cursor-grabbing"
-				@dragstart="startScheduleDrag($event, { task })"
+				@dragstart="startScheduleDrag($event, { task, durationMin: sizeDuration(task) })"
 				@dragend="endScheduleDrag"
 			>
 				<button type="button" class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" @click="openTask(task.name)">
@@ -26,6 +26,7 @@
 				</button>
 				<span class="mt-1.5 flex flex-wrap gap-1">
 					<Chip :label="task.customer_short_name || task.project_name" icon="briefcase" />
+					<Chip v-if="task.task_size" icon="timer" :label="task.task_size" />
 					<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
 				</span>
 			</li>
@@ -45,6 +46,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { endScheduleDrag, startScheduleDrag } from '@/composables/useScheduleDrag'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
+import { sizeDuration } from '@/design/schedule'
 
 const props = defineProps({ backlog: { type: Object, required: true } })
 

@@ -76,7 +76,8 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Avatar, Button, Dialog, FormControl, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Avatar, Button, Dialog, FormControl } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
 import Chip from '@/components/ui/Chip.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -138,7 +139,7 @@ async function invite(email, fullName, key = `invite:${email}`) {
 			email,
 			full_name: fullName,
 		})
-		toast({
+		showToast({
 			title: result.email_sent ? `Invite emailed to ${email}` : `Login ready for ${email}`,
 			text: result.email_sent ? undefined : access.data?.can_share_links ? 'Share a set-password link with them.' : 'Ask a System Manager for a set-password link.',
 			icon: 'check',
@@ -146,7 +147,7 @@ async function invite(email, fullName, key = `invite:${email}`) {
 		await access.reload()
 		return true
 	} catch (error) {
-		toast({ title: "Couldn't invite them", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't invite them", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		return false
 	} finally {
 		busy.value = null
@@ -175,7 +176,7 @@ async function showLink(email) {
 		}
 		shared.value = { email, link, copied }
 	} catch (error) {
-		toast({ title: "Couldn't create the link", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't create the link", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		busy.value = null
 	}

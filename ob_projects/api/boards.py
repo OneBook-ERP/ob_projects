@@ -33,7 +33,7 @@ def _task_filters(filters):
 	"""Translate the board filter bar's state into frappe filters."""
 	filters = frappe.parse_json(filters) or {}
 	out = []
-	for field in ("project", "task_type", "cycle_status"):
+	for field in ("project", "task_type", "task_size", "priority", "cycle_status"):
 		if filters.get(field):
 			out.append([field, "=", filters[field]])
 	if filters.get("assignee"):

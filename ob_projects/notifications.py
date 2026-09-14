@@ -71,8 +71,19 @@ def notify_comment(task, content):
 	)
 
 
+def notify_clarification(task, text, resolved=False, requested_by=None):
+	me = get_fullname(frappe.session.user)
+	people = task_assignees(task.name) + [task.project_owner]
+	if resolved:
+		send(people + [requested_by], task, message("{who} answered the clarification on {task}", who=me, task=task.subject), detail=text)
+	else:
+		send(people, task, message("{who} needs clarification on {task}", who=me, task=task.subject), detail=text)
+
+
 def send_daily_digest():
 	"""Morning summary of each person's due-today and overdue open tasks."""
+	if not frappe.get_cached_doc("OB Projects Settings").daily_digest:
+		return
 	todos = frappe.get_all(
 		"ToDo",
 		filters={"reference_type": "Task", "status": "Open", "allocated_to": ["is", "set"]},

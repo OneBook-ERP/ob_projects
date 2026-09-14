@@ -129,3 +129,9 @@ export function weekDays(isoDate) {
 		return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
 	})
 }
+
+/** How long a slot a task should take: its size, snapped to the timeline, 30 min to 4 h. */
+export function sizeDuration(task, fallback = 60) {
+	const minutes = task?.size_minutes || fallback
+	return Math.min(240, Math.max(SLOT_MINUTES, snap(minutes)))
+}

@@ -3,10 +3,12 @@ from frappe import _
 from frappe.utils import now_datetime
 
 from ob_projects.api.access import customer_for_user, is_system_manager
+from ob_projects.api.concurrency import retry_on_conflict
 from ob_projects.api.lifecycle import apply_transition
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_conflict
 def respond_to_uat(name, client_decision, client_comment=None):
 	if client_decision not in ("Approved", "Rejected"):
 		frappe.throw(_("client_decision must be 'Approved' or 'Rejected'"))

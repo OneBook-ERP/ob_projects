@@ -1,29 +1,26 @@
 <template>
-	<Dialog v-model="state.open" :options="{ title: 'New task', size: 'xl' }">
+	<Dialog v-model="state.open" :options="{ title: 'New task', size: '2xl' }">
 		<template #body-content>
-			<form class="flex flex-col gap-4" @submit.prevent="submit">
+			<form class="flex flex-col gap-4" @submit.prevent>
 				<FormControl v-model="form.subject" label="Task" placeholder="What needs doing?" autofocus />
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Picker v-model="form.project" label="Project" :options="projectOptions(state.defaults.customer)" placeholder="Pick a project" />
-					<Picker v-model="form.assignee" label="Assignee" :options="userOptions()" placeholder="Unassigned" />
+					<PeoplePicker v-model="form.assignees" label="Assignees" placeholder="Unassigned" />
+					<Picker v-model="form.priority" label="Priority" :options="meta.priorities" placeholder="Low" />
+					<Picker v-model="form.task_size" label="Size" :options="sizeOptions()" placeholder="Not sized" />
 					<Picker v-model="form.task_type" label="Type" :options="meta.task_types" placeholder="Any type" />
 					<DatePicker v-model="form.exp_end_date" label="Due date" placeholder="No due date" />
 				</div>
-				<FormControl v-model="form.description" type="textarea" label="Description" :rows="4" placeholder="Context, acceptance criteria, links" />
+				<RichTextEditor v-model="form.description" label="Description" placeholder="Context, acceptance criteria, links" />
 
 				<fieldset class="flex flex-col gap-2">
 					<legend class="mb-1.5 text-xs text-ink-gray-5">Checklist</legend>
 					<div v-for="(item, index) in form.checklist" :key="index" class="flex items-center gap-2">
 						<Icon icon="square-check" class="size-4 text-ink-gray-4" />
 						<TextInput v-model="form.checklist[index]" class="flex-1" :aria-label="`Checklist item ${index + 1}`" />
-						<Button variant="ghost" icon="x" :aria-label="`Remove checklist item ${index + 1}`" @click="form.checklist.splice(index, 1)" />
+						<Button variant="ghost" icon="x" :label="`Remove checklist item ${index + 1}`" @click="form.checklist.splice(index, 1)" />
 					</div>
-					<TextInput
-						v-model="nextItem"
-						placeholder="Add a checklist item and press Enter"
-						aria-label="New checklist item"
-						@keydown.enter.prevent="addItem"
-					/>
+					<TextInput v-model="nextItem" placeholder="Add a checklist item and press Enter" aria-label="New checklist item" @keydown.enter.prevent="addItem" />
 				</fieldset>
 			</form>
 		</template>
@@ -39,14 +36,17 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { Button, DatePicker, Dialog, FormControl, TextInput, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button, DatePicker, Dialog, FormControl, TextInput } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
+import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
+import RichTextEditor from '@/components/ui/RichTextEditor.vue'
 import { call } from '@/api'
 import { emitChange } from '@/realtime'
 import { createState } from '@/composables/useCreate'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
-import { projectOptions, useMeta, userOptions } from '@/stores/meta'
+import { projectOptions, sizeOptions, useMeta } from '@/stores/meta'
 
 const state = createState.task
 const meta = useMeta()
@@ -60,7 +60,9 @@ function blankForm(defaults = {}) {
 	return {
 		subject: '',
 		project: defaults.project || null,
-		assignee: defaults.assignee || null,
+		assignees: defaults.assignee ? [defaults.assignee] : [],
+		priority: defaults.priority || null,
+		task_size: defaults.task_size || null,
 		task_type: defaults.task_type || null,
 		exp_end_date: defaults.exp_end_date || '',
 		description: '',
@@ -92,30 +94,22 @@ async function submit() {
 		const card = await call('ob_projects.api.tasks.quick_add_task', {
 			subject: form.subject,
 			project: form.project,
-			assignee: form.assignee,
+			assignees: form.assignees,
+			priority: form.priority,
+			task_size: form.task_size,
 			task_type: form.task_type,
 			exp_end_date: form.exp_end_date || null,
-			description: toHtml(form.description),
+			description: form.description.replace(/<p><\/p>/g, '').trim() || null,
 			checklist: form.checklist,
 		})
 		state.open = false
 		emitChange('task', card.name)
-		toast({ title: 'Task created', text: card.subject, icon: 'check' })
+		showToast({ title: 'Task created', text: card.subject, icon: 'check' })
 		openTask(card.name)
 	} catch (error) {
-		toast({ title: "Couldn't create the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't create the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}
-}
-
-function toHtml(text) {
-	if (!text.trim()) return null
-	const escape = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-	return text
-		.trim()
-		.split(/\n{2,}/)
-		.map((paragraph) => `<p>${escape(paragraph).replace(/\n/g, '<br>')}</p>`)
-		.join('')
 }
 </script>

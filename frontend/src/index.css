@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * frappe-ui renders picker lists, menus and tooltips in a body-level layer with no
+ * z-index, so inside the task and notification side panels (z-40) they opened
+ * *behind* the panel: invisible, and clicks landed on the panel instead.
+ * Lift that layer above the panels and dialogs.
+ */
+[data-reka-popper-content-wrapper] {
+	z-index: 100 !important;
+}

@@ -75,10 +75,11 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { showToast } from '@/utils/toast'
 import Draggable from 'vuedraggable'
-import { Button, TextInput, toast } from 'frappe-ui'
+import { Button, TextInput } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 
 const props = defineProps({
@@ -105,11 +106,11 @@ const items = computed(() => rows.value)
 async function persist(method, params) {
 	saving.value = true
 	try {
-		rows.value = await call(method, { task_name: props.taskName, ...params })
+		rows.value = await callForTask(props.taskName, method, { task_name: props.taskName, ...params })
 		emitChange('task', props.taskName)
 	} catch (error) {
 		rows.value = props.items.map((item) => ({ ...item }))
-		toast({ title: "Couldn't update the checklist", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't update the checklist", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

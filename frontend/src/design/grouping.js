@@ -1,11 +1,15 @@
 import { STATUS_GROUPS } from './status'
 import { dueBucket, todayISO } from './dates'
+import { PRIORITY_META } from './priority'
+import { meta } from '../stores/meta'
 
 export const GROUP_BY_OPTIONS = [
 	{ label: 'Status', value: 'status' },
 	{ label: 'Assignee', value: 'assignee' },
 	{ label: 'Project', value: 'project' },
 	{ label: 'Due date', value: 'due' },
+	{ label: 'Priority', value: 'priority' },
+	{ label: 'Size', value: 'size' },
 	{ label: 'Task type', value: 'task_type' },
 ]
 
@@ -23,6 +27,8 @@ const DUE_BUCKETS = [
  */
 export function buildColumns(tasks, groupBy) {
 	if (groupBy === 'assignee') return byAssignee(tasks)
+	if (groupBy === 'priority') return byPriority(tasks)
+	if (groupBy === 'size') return bySize(tasks)
 	if (groupBy === 'project') return byField(tasks, 'project', (task) => task.project_name || task.project, 'No project')
 	if (groupBy === 'task_type') return byField(tasks, 'task_type', (task) => task.task_type, 'No type')
 	if (groupBy === 'due') {
@@ -42,18 +48,47 @@ export function buildColumns(tasks, groupBy) {
 }
 
 function byAssignee(tasks) {
-	const columns = new Map([['', { key: '', label: 'Unassigned', accent: 'bg-amber-500', defaults: {}, tasks: [] }]])
+	// A task with several people appears in each of their columns.
+	const unassigned = { key: '', label: 'Unassigned', accent: 'bg-amber-500', defaults: {}, tasks: [] }
+	const people = new Map()
 	for (const task of tasks) {
-		const person = task.assignees?.[0]
-		const key = person?.user || ''
-		if (!columns.has(key)) {
-			columns.set(key, { key, label: person.full_name, person, accent: 'bg-blue-500', defaults: { assignee: key }, tasks: [] })
+		if (!task.assignees?.length) {
+			unassigned.tasks.push(task)
+			continue
 		}
-		columns.get(key).tasks.push(task)
+		for (const person of task.assignees) {
+			if (!people.has(person.user)) {
+				people.set(person.user, { key: person.user, label: person.full_name, person, accent: 'bg-blue-500', defaults: { assignee: person.user }, tasks: [] })
+			}
+			people.get(person.user).tasks.push(task)
+		}
 	}
-	const [unassigned, ...people] = columns.values()
-	people.sort((a, b) => a.label.localeCompare(b.label))
-	return unassigned.tasks.length ? [unassigned, ...people] : people
+	const columns = [...people.values()].sort((a, b) => a.label.localeCompare(b.label))
+	return unassigned.tasks.length ? [unassigned, ...columns] : columns
+}
+
+function byPriority(tasks) {
+	return Object.entries(PRIORITY_META)
+		.map(([priority, info]) => ({
+			key: priority,
+			label: priority,
+			accent: { red: 'bg-red-500', amber: 'bg-amber-500' }[info.tone] || 'bg-gray-400',
+			defaults: { priority },
+			tasks: tasks.filter((task) => (task.priority || 'Low') === priority),
+		}))
+		.filter((column) => column.tasks.length || column.key !== 'Low')
+}
+
+function bySize(tasks) {
+	const columns = meta.task_sizes.map((size) => ({
+		key: size.name,
+		label: `${size.size} · ${size.estimate}`,
+		accent: 'bg-blue-500',
+		defaults: { task_size: size.name },
+		tasks: tasks.filter((task) => task.task_size === size.name),
+	}))
+	const unsized = tasks.filter((task) => !task.task_size)
+	return unsized.length ? [...columns, { key: '', label: 'No size', accent: 'bg-gray-300', defaults: {}, tasks: unsized }] : columns
 }
 
 function byField(tasks, field, labelOf, emptyLabel) {

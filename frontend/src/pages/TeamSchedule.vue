@@ -3,19 +3,19 @@
 		<PageHeader title="Team" :subtitle="subtitle">
 			<template #controls>
 				<div class="flex items-center gap-1">
-					<Button variant="ghost" icon="chevron-left" :aria-label="prefs.view === 'day' ? 'Previous day' : 'Previous week'" @click="shift(-1)" />
+					<Button variant="ghost" icon="chevron-left" :label="prefs.view === 'day' ? 'Previous day' : 'Previous week'" @click="shift(-1)" />
 					<Button :label="isCurrent ? (prefs.view === 'day' ? 'Today' : 'This week') : 'Back to today'" :disabled="isCurrent" @click="goTo(null)" />
-					<Button variant="ghost" icon="chevron-right" :aria-label="prefs.view === 'day' ? 'Next day' : 'Next week'" @click="shift(1)" />
+					<Button variant="ghost" icon="chevron-right" :label="prefs.view === 'day' ? 'Next day' : 'Next week'" @click="shift(1)" />
 				</div>
 				<TabButtons v-model="prefs.view" :buttons="[{ label: 'Day', value: 'day' }, { label: 'Week', value: 'week' }]" />
 				<div class="flex items-center gap-1">
 					<div class="w-44">
 						<Picker v-model="prefs.project" :options="projectOptions()" placeholder="All projects" />
 					</div>
-					<Button v-if="prefs.project" variant="ghost" icon="x" aria-label="Show all projects" @click="prefs.project = null" />
+					<Button v-if="prefs.project" variant="ghost" icon="x" label="Show all projects" @click="prefs.project = null" />
 				</div>
 				<Dropdown :options="sortOptions">
-					<Button :label="`Sort: ${SORTS[prefs.sort]}`" icon-left="arrow-up-down" />
+					<Button :label="`Sort: ${SORTS[prefs.sort]}`" icon-left="lucide-arrow-up-down" />
 				</Dropdown>
 			</template>
 			<template #actions>
@@ -48,8 +48,9 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { showToast } from '@/utils/toast'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Dropdown, TabButtons, toast } from 'frappe-ui'
+import { Button, Dropdown, TabButtons } from 'frappe-ui'
 import SlotDialog from '@/components/team/SlotDialog.vue'
 import TeamBacklog from '@/components/team/TeamBacklog.vue'
 import TeamDayTimeline from '@/components/team/TeamDayTimeline.vue'
@@ -59,7 +60,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import Picker from '@/components/ui/Picker.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange, onChange } from '@/realtime'
 import { useNow } from '@/composables/useNow'
 import { useQuery } from '@/composables/useQuery'
@@ -192,27 +193,28 @@ function openSlot(row, slot) {
 	slotOpen.value = true
 }
 
-async function move(task, row, startMin, endMin) {
-	const current = task.assignees?.[0]?.user
+async function move(task, row, startMin, endMin, fromUser = null) {
+	const current = fromUser || task.assignees?.[0]?.user
 	const unchanged = current === row.user && task.planned_start && minutesOfDay(new Date(String(task.planned_start).replace(' ', 'T'))) === startMin && String(task.planned_date) === date.value
 	if (unchanged) return
 	const start = atMinutes(date.value, startMin)
 	const end = atMinutes(date.value, endMin)
 	try {
-		await call('ob_projects.api.tasks.assign_and_schedule', {
+		await callForTask(task.name, 'ob_projects.api.tasks.assign_and_schedule', {
 			task_name: task.name,
 			assignee: row.user,
+			from_user: fromUser,
 			planned_start: toISODateTime(start),
 			planned_end: toISODateTime(end),
 		})
 		emitChange('task', task.name)
-		toast({
+		showToast({
 			title: current && current !== row.user ? `Reassigned to ${row.full_name}` : `Scheduled for ${row.full_name}`,
 			text: `${task.subject} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
 			icon: 'check',
 		})
 	} catch (error) {
-		toast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		schedule.reload()
 	}
 }

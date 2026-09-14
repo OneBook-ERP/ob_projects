@@ -35,13 +35,14 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Autocomplete, Button, DatePicker, Dialog, FormControl, TabButtons, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Autocomplete, Button, DatePicker, Dialog, FormControl, TabButtons } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
 import Picker from '@/components/ui/Picker.vue'
-import { call } from '@/api'
+import { call, callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { formatDate, toISODateTime } from '@/design/dates'
-import { atMinutes, clockLabel, timeOptions } from '@/design/schedule'
+import { atMinutes, clockLabel, sizeDuration, timeOptions } from '@/design/schedule'
 import { projectOptions, useMeta } from '@/stores/meta'
 
 const props = defineProps({
@@ -78,6 +79,12 @@ const startOptions = computed(() => timeOptions(props.workday.start_hour - 1, pr
 const endOptions = computed(() => timeOptions(props.workday.start_hour - 1, props.workday.end_hour + 1).filter((option) => option.value > startMin.value))
 const dayLabel = computed(() => formatDate(props.date, { weekday: 'long', day: 'numeric', month: 'long' }))
 
+// Picking a sized task stretches the slot to fit it.
+watch(taskName, (name) => {
+	const task = [...props.backlog.unscheduled, ...props.backlog.unassigned].find((row) => row.name === name)
+	if (task?.size_minutes) endMin.value = startMin.value + sizeDuration(task)
+})
+
 watch(startMin, (value) => {
 	if (endMin.value <= value) endMin.value = value + 60
 })
@@ -108,7 +115,7 @@ async function submit() {
 	try {
 		const card =
 			mode.value === 'existing'
-				? await call('ob_projects.api.tasks.assign_and_schedule', { task_name: taskName.value, assignee: props.person.user, ...slot })
+				? await callForTask(taskName.value, 'ob_projects.api.tasks.assign_and_schedule', { task_name: taskName.value, assignee: props.person.user, ...slot })
 				: await call('ob_projects.api.tasks.quick_add_task', {
 						subject: subject.value,
 						project: project.value,
@@ -118,9 +125,9 @@ async function submit() {
 					})
 		open.value = false
 		emitChange('task', card.name)
-		toast({ title: `${props.person.full_name} · ${clockLabel(startMin.value)}–${clockLabel(endMin.value)}`, text: card.subject, icon: 'check' })
+		showToast({ title: `${props.person.full_name} · ${clockLabel(startMin.value)}–${clockLabel(endMin.value)}`, text: card.subject, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't assign the work", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't assign the work", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

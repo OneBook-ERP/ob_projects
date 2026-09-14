@@ -6,9 +6,8 @@ from ob_projects.api.access import assert_internal
 from ob_projects.api.boards import DONE_STATUSES
 from ob_projects.api.cards import get_task_cards
 from ob_projects.api.meta import team_members
+from ob_projects.api.settings import workday
 
-# The working day availability is measured against.
-WORKDAY = {"start_hour": 9, "end_hour": 18, "capacity_hours": 8}
 MAX_RANGE_DAYS = 14
 
 
@@ -57,7 +56,7 @@ def get_team_schedule(start, end=None, project=None):
 		)
 
 	return {
-		"workday": WORKDAY,
+		"workday": workday(),
 		"start": str(start_date),
 		"end": str(end_date),
 		"people": rows,

@@ -70,7 +70,7 @@
 						}"
 						:title="blockTitle(block)"
 						:aria-label="blockTitle(block)"
-						@dragstart="onBlockDragStart($event, block)"
+						@dragstart="onBlockDragStart($event, block, row)"
 						@dragend="endDrag"
 						@click="openTask(block.task.name)"
 					>
@@ -151,10 +151,11 @@ function blockTitle(block) {
 	return parts.filter(Boolean).join(' · ')
 }
 
-function onBlockDragStart(event, block) {
+function onBlockDragStart(event, block, row) {
 	const rect = event.currentTarget.getBoundingClientRect()
 	startScheduleDrag(event, {
 		task: block.task,
+		fromUser: row.user,
 		durationMin: block.endMin - block.startMin,
 		grabOffsetMin: ((event.clientX - rect.left) / HOUR_W) * 60,
 	})
@@ -180,7 +181,7 @@ function onDrop(row) {
 	const target = preview.value
 	endDrag()
 	if (!drag || !target || target.user !== row.user) return
-	emit('move', drag.task, row, target.startMin, target.endMin)
+	emit('move', drag.task, row, target.startMin, target.endMin, drag.fromUser)
 }
 
 function endDrag() {

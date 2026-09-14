@@ -16,12 +16,16 @@
 
 		<div v-if="hasChips" class="mt-2 flex flex-wrap gap-1">
 			<Chip v-if="showProject && task.project_name" :label="task.customer_short_name || task.project_name" icon="briefcase" />
+			<Chip v-if="!forClient && priorityOnCard(task.priority)" :tone="priorityMeta(task.priority).tone" icon="flag" :label="task.priority" />
+			<Chip v-if="task.task_size" icon="timer" :label="task.task_size" :title="`Size ${sizeLabel(task.task_size)}`" />
 			<Chip v-if="task.task_type" :label="task.task_type" />
 			<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" :title="due.title" />
 			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
 				<Chip tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
 			</Tooltip>
-			<Chip v-if="task.needs_clarification && !forClient" tone="amber" icon="circle-alert" label="Needs clarification" />
+			<Tooltip v-if="task.needs_clarification && !forClient" :text="task.clarification_question || 'Sent back twice — agree on the requirement first'">
+				<Chip tone="amber" icon="circle-alert" label="Needs clarification" />
+			</Tooltip>
 		</div>
 
 		<footer class="mt-2 flex min-h-6 items-center gap-3 text-xs tabular-nums text-ink-gray-5">
@@ -43,9 +47,7 @@
 			</span>
 			<div class="ml-auto flex items-center">
 				<AssigneePicker v-if="editable" :task="task" />
-				<template v-else>
-					<UserAvatar v-for="person in task.assignees" :key="person.user" :person="person" size="sm" />
-				</template>
+				<AvatarStack v-else :people="task.assignees || []" />
 			</div>
 		</footer>
 	</article>
@@ -57,11 +59,13 @@ import { Tooltip } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
 import Chip from '@/components/ui/Chip.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
-import UserAvatar from '@/components/ui/UserAvatar.vue'
+import AvatarStack from '@/components/ui/AvatarStack.vue'
 import AssigneePicker from './AssigneePicker.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
+import { priorityMeta, priorityOnCard } from '@/design/priority'
 import { isDone, statusLabel } from '@/design/status'
+import { sizeLabel, useMeta } from '@/stores/meta'
 
 const props = defineProps({
 	task: { type: Object, required: true },
@@ -71,6 +75,7 @@ const props = defineProps({
 })
 
 const { openTask } = useTaskDrawer()
+useMeta()
 
 const statusText = computed(() => statusLabel(props.task.cycle_status, { forClient: props.forClient }))
 const shortId = computed(() => `#${String(props.task.name).split('-').pop()}`)
@@ -83,6 +88,8 @@ const hasChips = computed(
 	() =>
 		(props.showProject && props.task.project_name) ||
 		props.task.task_type ||
+		props.task.task_size ||
+		priorityOnCard(props.task.priority) ||
 		due.value ||
 		(!props.forClient && (props.task.bounce_count || props.task.needs_clarification)),
 )

@@ -9,6 +9,8 @@ export const meta = reactive({
 	projects: [],
 	customers: [],
 	task_types: [],
+	task_sizes: [],
+	priorities: [],
 	delivery_stages: [],
 	cycle_statuses: [],
 })
@@ -48,4 +50,13 @@ export function customerOptions() {
 		value: customer.name,
 		description: customer.short_name || undefined,
 	}))
+}
+
+export function sizeOptions() {
+	return meta.task_sizes.map((size) => ({ label: `${size.size} · ${size.estimate}`, value: size.name }))
+}
+
+export function sizeLabel(name) {
+	const size = meta.task_sizes.find((row) => row.name === name)
+	return size ? `${size.size} · ${size.estimate}` : name
 }

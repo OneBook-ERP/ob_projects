@@ -1,6 +1,6 @@
 <template>
 	<div class="overflow-x-auto px-4 py-3 sm:px-6">
-		<table class="w-full min-w-[760px] border-separate border-spacing-0 text-sm">
+		<table class="w-full min-w-[900px] border-separate border-spacing-0 text-sm">
 			<thead>
 				<tr>
 					<th
@@ -34,10 +34,15 @@
 					<td v-if="showProject" class="border-b border-outline-gray-1 px-3 py-2 text-ink-gray-7">{{ task.project_name || '—' }}</td>
 					<td class="border-b border-outline-gray-1 px-3 py-2">
 						<span v-if="task.assignees?.length" class="flex items-center gap-2 text-ink-gray-7">
-							<UserAvatar :person="task.assignees[0]" size="xs" />{{ task.assignees[0].full_name }}
+							<AvatarStack :people="task.assignees" size="xs" />
+							<span class="truncate">{{ task.assignees[0].full_name }}<template v-if="task.assignees.length > 1"> +{{ task.assignees.length - 1 }}</template></span>
 						</span>
 						<span v-else class="text-ink-gray-4">Unassigned</span>
 					</td>
+					<td v-if="!forClient" class="border-b border-outline-gray-1 px-3 py-2">
+						<Chip v-if="task.priority" :tone="priorityMeta(task.priority).tone" :label="task.priority" />
+					</td>
+					<td class="border-b border-outline-gray-1 px-3 py-2 text-ink-gray-7">{{ task.task_size || '—' }}</td>
 					<td class="border-b border-outline-gray-1 px-3 py-2">
 						<Chip v-if="dueOf(task)" :tone="dueOf(task).tone" :label="dueOf(task).label" />
 						<span v-else class="text-ink-gray-4">—</span>
@@ -58,9 +63,10 @@
 import { computed, reactive } from 'vue'
 import Chip from '@/components/ui/Chip.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
-import UserAvatar from '@/components/ui/UserAvatar.vue'
+import AvatarStack from '@/components/ui/AvatarStack.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
+import { priorityMeta } from '@/design/priority'
 import { STATUS_GROUPS, isDone } from '@/design/status'
 
 const props = defineProps({
@@ -76,7 +82,9 @@ const COLUMNS = [
 	{ key: 'subject', label: 'Task', class: 'w-[34%]' },
 	{ key: 'cycle_status', label: 'Status' },
 	{ key: 'project_name', label: 'Project', internalOrProject: true },
-	{ key: 'assignee', label: 'Assignee' },
+	{ key: 'assignee', label: 'Assignees' },
+	{ key: 'priority', label: 'Priority', internal: true },
+	{ key: 'size', label: 'Size' },
 	{ key: 'exp_end_date', label: 'Due' },
 	{ key: 'checklist', label: 'Checklist' },
 	{ key: 'bounce_count', label: 'Sent back', internal: true },
@@ -91,6 +99,8 @@ const STATUS_ORDER = STATUS_GROUPS.flatMap((group) => group.statuses)
 function sortValue(task, key) {
 	if (key === 'cycle_status') return STATUS_ORDER.indexOf(task.cycle_status)
 	if (key === 'assignee') return task.assignees?.[0]?.full_name || '￿'
+	if (key === 'priority') return priorityMeta(task.priority).rank
+	if (key === 'size') return task.size_minutes ?? 99999
 	if (key === 'checklist') return task.checklist_total ? task.checklist_done / task.checklist_total : -1
 	if (key === 'exp_end_date') return task.exp_end_date || '￿'
 	return task[key] ?? ''

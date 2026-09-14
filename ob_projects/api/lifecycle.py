@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils import now_datetime, today
 
 from ob_projects.api.access import is_project_owner
+from ob_projects.api.concurrency import retry_on_conflict
 from ob_projects.notifications import notify_transition
 
 ADJACENCY = {
@@ -52,6 +53,7 @@ INTERNAL_ACTIONS = {
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_conflict
 def transition_task(task_name, to_status, reason=None):
 	if not frappe.has_permission("Task", "write", task_name):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
@@ -131,7 +133,10 @@ def _reject(task, current_status, to_status, reason, actor_role):
 	task.bounce_count = (task.bounce_count or 0) + 1
 	task.last_rejection_reason = reason
 	task.last_rejection_by = frappe.session.user
-	task.needs_clarification = 1 if task.bounce_count >= 2 else 0
+	# Twice bounced means the requirement itself is unclear. Never clear a flag
+	# someone raised by hand, though.
+	if task.bounce_count >= 2:
+		task.needs_clarification = 1
 	task.cycle_status = "In Progress"
 	task.save(ignore_permissions=True)
 

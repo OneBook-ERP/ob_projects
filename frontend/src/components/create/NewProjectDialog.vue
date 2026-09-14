@@ -1,7 +1,7 @@
 <template>
 	<Dialog v-model="state.open" :options="{ title: 'New project', size: 'lg' }">
 		<template #body-content>
-			<form class="flex flex-col gap-4" @submit.prevent="submit">
+			<form class="flex flex-col gap-4" @submit.prevent>
 				<FormControl v-model="form.project_name" label="Project name" placeholder="e.g. ERP rollout — phase 2" autofocus />
 				<div>
 					<Picker v-model="form.customer" label="Client" :options="customerOptions()" placeholder="Pick a client" />
@@ -27,7 +27,8 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { Button, DatePicker, Dialog, FormControl, toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+import { Button, DatePicker, Dialog, FormControl } from 'frappe-ui'
 import Picker from '@/components/ui/Picker.vue'
 import { call } from '@/api'
 import { emitChange } from '@/realtime'
@@ -67,9 +68,9 @@ async function submit() {
 		await reloadMeta()
 		state.open = false
 		emitChange('project', project.name)
-		toast({ title: 'Project created', text: project.project_name, icon: 'check' })
+		showToast({ title: 'Project created', text: project.project_name, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't create the project", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't create the project", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {
 		saving.value = false
 	}

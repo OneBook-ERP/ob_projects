@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
-import { toast } from 'frappe-ui'
+import { showToast } from '@/utils/toast'
+
 import { call, get } from '../api'
 import { onChange } from '../realtime'
 
@@ -24,7 +25,7 @@ export function useInbox() {
 		await loadInbox()
 		const fresh = inbox.items.filter((item) => !item.read && !known.has(item.name))
 		if (hadLoaded && fresh.length) {
-			toast({ title: fresh.length === 1 ? fresh[0].text : `${fresh.length} new notifications`, icon: 'bell' })
+			showToast({ title: fresh.length === 1 ? fresh[0].text : `${fresh.length} new notifications`, icon: 'bell' })
 		}
 	})
 	return inbox
@@ -48,7 +49,7 @@ export async function markAllRead() {
 	try {
 		await call('ob_projects.api.notifications.mark_all_notifications_read')
 	} catch (error) {
-		toast({ title: "Couldn't mark notifications as read", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't mark notifications as read", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		await loadInbox()
 	}
 }

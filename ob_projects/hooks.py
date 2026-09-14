@@ -155,6 +155,7 @@ after_migrate = "ob_projects.install.after_install"
 
 doc_events = {
 	"Task": {
+		"validate": "ob_projects.task_hooks.sync_expected_time",
 		"on_update": "ob_projects.realtime.on_task_change",
 		"after_insert": "ob_projects.realtime.on_task_change",
 		"on_trash": "ob_projects.realtime.on_task_change",

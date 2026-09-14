@@ -17,14 +17,14 @@
 				aria-labelledby="notifications-heading"
 				tabindex="-1"
 				class="fixed inset-y-0 left-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[26rem]"
-				@keydown.esc="open = false"
+				@keydown.esc="!isPopupOpen() && (open = false)"
 			>
 				<header class="flex flex-col gap-3 border-b border-outline-gray-2 px-4 py-3">
 					<div class="flex items-center gap-2">
 						<h2 id="notifications-heading" class="text-base font-semibold text-ink-gray-9">Notifications</h2>
 						<span v-if="inbox.unread" class="rounded-full bg-surface-red-2 px-1.5 text-xs font-semibold tabular-nums text-ink-red-4">{{ inbox.unread }} unread</span>
-						<Button class="ml-auto" variant="ghost" icon-left="check-check" label="Mark all read" :disabled="!inbox.unread" @click="markAllRead" />
-						<Button variant="ghost" icon="x" aria-label="Close notifications" @click="open = false" />
+						<Button class="ml-auto" variant="ghost" icon-left="lucide-check-check" label="Mark all read" :disabled="!inbox.unread" @click="markAllRead" />
+						<Button variant="ghost" icon="x" label="Close notifications" @click="open = false" />
 					</div>
 					<TabButtons v-model="filter" :buttons="[{ label: 'All', value: 'all' }, { label: `Unread${inbox.unread ? ` · ${inbox.unread}` : ''}`, value: 'unread' }]" />
 				</header>
@@ -82,6 +82,12 @@ import { inbox, loadInbox, markAllRead, markRead } from '@/stores/notifications'
 import { session } from '@/stores/session'
 
 const open = defineModel('open', { type: Boolean, default: false })
+
+// Escape belongs to an open picker or menu first; only a free Escape closes the panel.
+function isPopupOpen() {
+	return Boolean(document.querySelector('[data-reka-popper-content-wrapper]'))
+}
+
 
 const router = useRouter()
 const { openTask } = useTaskDrawer()

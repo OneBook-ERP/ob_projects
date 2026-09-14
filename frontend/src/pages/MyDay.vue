@@ -3,9 +3,9 @@
 		<PageHeader title="My Day" :subtitle="subtitle">
 			<template #controls>
 				<div class="flex items-center gap-1">
-					<Button variant="ghost" icon="chevron-left" aria-label="Previous day" @click="shift(-1)" />
+					<Button variant="ghost" icon="chevron-left" label="Previous day" @click="shift(-1)" />
 					<Button :label="isToday ? 'Today' : 'Back to today'" :disabled="isToday" @click="goTo(null)" />
-					<Button variant="ghost" icon="chevron-right" aria-label="Next day" @click="shift(1)" />
+					<Button variant="ghost" icon="chevron-right" label="Next day" @click="shift(1)" />
 				</div>
 			</template>
 			<template #actions>
@@ -36,7 +36,7 @@
 							<div class="mt-2 flex items-center gap-1.5">
 								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
 								<Dropdown :options="timeOptions(task)" class="ml-auto">
-									<Button size="sm" variant="ghost" icon-left="calendar-plus" label="Schedule" />
+									<Button size="sm" variant="ghost" icon-left="lucide-calendar-plus" label="Schedule" />
 								</Dropdown>
 							</div>
 						</li>
@@ -106,13 +106,14 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { showToast } from '@/utils/toast'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Dropdown, toast } from 'frappe-ui'
+import { Button, Dropdown } from 'frappe-ui'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
-import { call } from '@/api'
+import { callForTask } from '@/api'
 import { emitChange, onChange } from '@/realtime'
 import { openCreateTask } from '@/composables/useCreate'
 import { useQuery } from '@/composables/useQuery'
@@ -235,15 +236,15 @@ async function scheduleAt(task, hour, minute) {
 	const start = parseDate(`${date.value} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`)
 	const end = new Date(start.getTime() + duration)
 	try {
-		await call('ob_projects.api.scheduling.reschedule_task', {
+		await callForTask(task.name, 'ob_projects.api.scheduling.reschedule_task', {
 			task_name: task.name,
 			planned_start: toISODateTime(start),
 			planned_end: toISODateTime(end),
 		})
 		emitChange('task', task.name)
-		toast({ title: `Scheduled for ${formatTime(start)}`, text: task.subject, icon: 'check' })
+		showToast({ title: `Scheduled for ${formatTime(start)}`, text: task.subject, icon: 'check' })
 	} catch (error) {
-		toast({ title: "Couldn't schedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't schedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	}
 }
 

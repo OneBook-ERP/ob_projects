@@ -85,6 +85,7 @@ const PAGES = [
 	['Review queue', '/owner-queue', 'circle-check'],
 	['Pipeline', '/pipeline', 'trending-up'],
 	['Standup', '/standup', 'activity'],
+	['Settings', '/settings', 'settings'],
 ].map(([title, path, icon]) => ({ key: `page:${path}`, title, icon, run: () => router.push(path) }))
 
 const inputRef = ref(null)

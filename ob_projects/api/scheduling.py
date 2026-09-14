@@ -1,6 +1,8 @@
 import frappe
 from frappe.utils import get_datetime
 
+from ob_projects.api.concurrency import retry_on_conflict
+
 
 def _set_schedule(task_name, planned_start, planned_end):
 	if not frappe.has_permission("Task", "write", task_name):
@@ -28,10 +30,12 @@ def _set_schedule(task_name, planned_start, planned_end):
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_conflict
 def schedule_task(task_name, planned_start, planned_end):
 	return _set_schedule(task_name, planned_start, planned_end)
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_on_conflict
 def reschedule_task(task_name, planned_start, planned_end):
 	return _set_schedule(task_name, planned_start, planned_end)
