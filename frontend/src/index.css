@@ -3,10 +3,28 @@
 @tailwind utilities;
 
 /*
- * frappe-ui renders picker lists, menus and tooltips in a body-level layer with no
- * z-index, so inside the task and notification side panels (z-40) they opened
- * *behind* the panel: invisible, and clicks landed on the panel instead.
- * Lift that layer above the panels and dialogs.
+ * Layers, lowest first. Everything that stacks belongs on this list, so a new
+ * overlay never has to guess a number:
+ *
+ *   10–20  page content that sticks: timeline headers, the "now" line, the
+ *          mobile bottom bar
+ *   30/40  side panels: the task and notification panels and their backdrop
+ *   60     dialogs
+ *   100    pickers, menus and tooltips, which must open above a dialog
+ */
+
+/*
+ * frappe-ui renders dialogs in a body-level layer with no z-index, so a dialog
+ * opened from the task panel appeared behind it, dimmed by the panel's own
+ * backdrop, while sticky headers showed through on top of the dialog.
+ */
+.dialog-overlay {
+	z-index: 60;
+}
+
+/*
+ * The same omission in the picker layer: inside the panels these opened
+ * invisible, and clicks landed on the panel instead.
  */
 [data-reka-popper-content-wrapper] {
 	z-index: 100 !important;
