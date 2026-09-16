@@ -5,6 +5,7 @@ import Home from './pages/Home.vue'
 import MyDay from './pages/MyDay.vue'
 import MyTasks from './pages/MyTasks.vue'
 import Clients from './pages/Clients.vue'
+import Modules from './pages/Modules.vue'
 import OwnerQueue from './pages/OwnerQueue.vue'
 import Pipeline from './pages/Pipeline.vue'
 import Standup from './pages/Standup.vue'
@@ -24,6 +25,7 @@ const internalRoutes = [
 			{ path: 'team', name: 'Team', component: TeamSchedule },
 			{ path: 'settings', name: 'Settings', component: Settings },
 			{ path: 'clients', name: 'Clients', component: Clients },
+			{ path: 'modules', name: 'Modules', component: Modules },
 			{ path: 'owner-queue', name: 'OwnerQueue', component: OwnerQueue },
 			{ path: 'pipeline', name: 'Pipeline', component: Pipeline },
 			{ path: 'standup', name: 'Standup', component: Standup },

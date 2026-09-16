@@ -1,13 +1,13 @@
 <template>
 	<div class="overflow-x-auto px-4 py-3 sm:px-6">
-		<table class="w-full min-w-[900px] border-separate border-spacing-0 text-sm">
+		<table class="w-full min-w-[900px] border-separate border-spacing-0 text-base">
 			<thead>
 				<tr>
 					<th
 						v-for="column in visibleColumns"
 						:key="column.key"
 						scope="col"
-						:class="['sticky top-0 border-b border-outline-gray-2 bg-surface-white px-3 py-2 text-left text-xs font-medium text-ink-gray-5', column.class]"
+						:class="['sticky top-0 border-b border-outline-gray-2 bg-surface-white px-3 py-2 text-left text-sm font-medium text-ink-gray-5', column.class]"
 						:aria-sort="sort.key === column.key ? (sort.asc ? 'ascending' : 'descending') : 'none'"
 					>
 						<button type="button" class="inline-flex items-center gap-1 hover:text-ink-gray-8" @click="toggleSort(column.key)">
@@ -28,13 +28,13 @@
 				>
 					<td class="border-b border-outline-gray-1 px-3 py-2">
 						<div class="font-medium text-ink-gray-9">{{ task.subject }}</div>
-						<div class="font-mono text-[11px] text-ink-gray-4">{{ task.name }}</div>
+						<div class="font-mono text-xs text-ink-gray-4">{{ task.name }}</div>
 					</td>
 					<td class="border-b border-outline-gray-1 px-3 py-2"><StatusDot :status="task.cycle_status" :for-client="forClient" /></td>
 					<td v-if="showProject" class="border-b border-outline-gray-1 px-3 py-2 text-ink-gray-7">{{ task.project_name || '—' }}</td>
 					<td class="border-b border-outline-gray-1 px-3 py-2">
 						<span v-if="task.assignees?.length" class="flex items-center gap-2 text-ink-gray-7">
-							<AvatarStack :people="task.assignees" size="xs" />
+							<AvatarStack :people="task.assignees" size="sm" />
 							<span class="truncate">{{ task.assignees[0].full_name }}<template v-if="task.assignees.length > 1"> +{{ task.assignees.length - 1 }}</template></span>
 						</span>
 						<span v-else class="text-ink-gray-4">Unassigned</span>

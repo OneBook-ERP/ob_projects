@@ -11,6 +11,7 @@ export const GROUP_BY_OPTIONS = [
 	{ label: 'Priority', value: 'priority' },
 	{ label: 'Size', value: 'size' },
 	{ label: 'Task type', value: 'task_type' },
+	{ label: 'Module', value: 'ob_module' },
 ]
 
 const DUE_BUCKETS = [
@@ -31,6 +32,7 @@ export function buildColumns(tasks, groupBy) {
 	if (groupBy === 'size') return bySize(tasks)
 	if (groupBy === 'project') return byField(tasks, 'project', (task) => task.project_name || task.project, 'No project')
 	if (groupBy === 'task_type') return byField(tasks, 'task_type', (task) => task.task_type, 'No type')
+	if (groupBy === 'ob_module') return byField(tasks, 'ob_module', (task) => task.ob_module, 'No module')
 	if (groupBy === 'due') {
 		return DUE_BUCKETS.map((bucket) => ({
 			key: bucket.key,

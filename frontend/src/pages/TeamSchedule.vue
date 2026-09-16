@@ -38,7 +38,7 @@
 			<div class="flex min-h-0 flex-1">
 				<TeamDayTimeline v-if="prefs.view === 'day'" :rows="dayRows" :workday="workday" :now-min="nowMin" @slot="openSlot" @move="move" />
 				<TeamWeekGrid v-else :rows="weekRows" :days="days" :workday="workday" :today="today" @pick-day="pickDay" />
-				<TeamBacklog v-if="prefs.showBacklog && schedule.data" class="hidden w-80 shrink-0 lg:flex" :backlog="schedule.data.backlog" />
+				<TeamBacklog v-if="prefs.showBacklog && schedule.data" class="hidden w-80 shrink-0 lg:flex 2xl:w-96" :backlog="schedule.data.backlog" @unschedule="unschedule" />
 			</div>
 		</AsyncState>
 
@@ -194,7 +194,7 @@ function openSlot(row, slot) {
 }
 
 async function move(task, row, startMin, endMin, fromUser = null) {
-	const current = fromUser || task.assignees?.[0]?.user
+	const current = fromUser || (task.assignees?.length === 1 ? task.assignees[0].user : null)
 	const unchanged = current === row.user && task.planned_start && minutesOfDay(new Date(String(task.planned_start).replace(' ', 'T'))) === startMin && String(task.planned_date) === date.value
 	if (unchanged) return
 	const start = atMinutes(date.value, startMin)
@@ -204,17 +204,38 @@ async function move(task, row, startMin, endMin, fromUser = null) {
 			task_name: task.name,
 			assignee: row.user,
 			from_user: fromUser,
+			// From the backlog: the people already on the task stay on it.
+			keep_others: !fromUser,
 			planned_start: toISODateTime(start),
 			planned_end: toISODateTime(end),
 		})
 		emitChange('task', task.name)
 		showToast({
-			title: current && current !== row.user ? `Reassigned to ${row.full_name}` : `Scheduled for ${row.full_name}`,
+			title: moveTitle(task, row, fromUser),
 			text: `${task.subject} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
 			icon: 'check',
 		})
 	} catch (error) {
 		showToast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		schedule.reload()
+	}
+}
+
+function moveTitle(task, row, fromUser) {
+	const people = (task.assignees || []).map((person) => person.user)
+	if (fromUser && fromUser !== row.user) return `Reassigned to ${row.full_name}`
+	// A backlog drop keeps whoever was already on the task, so say so.
+	if (people.length && !people.includes(row.user)) return `Added ${row.full_name}`
+	return `Scheduled for ${row.full_name}`
+}
+
+async function unschedule(task) {
+	try {
+		await callForTask(task.name, 'ob_projects.api.scheduling.unschedule_task', { task_name: task.name })
+		emitChange('task', task.name)
+		showToast({ title: 'Back in the backlog', text: task.subject, icon: 'check' })
+	} catch (error) {
+		showToast({ title: "Couldn't unschedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		schedule.reload()
 	}
 }

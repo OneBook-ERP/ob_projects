@@ -27,14 +27,12 @@
 						<div class="flex flex-wrap gap-1.5">
 							<Button
 								v-if="inviteLabel(contact)"
-								size="sm"
 								:label="inviteLabel(contact)"
 								:loading="busy === `invite:${contact.email}`"
 								@click="invite(contact.email, contact.full_name)"
 							/>
 							<Button
 								v-if="canCopyLink(contact)"
-								size="sm"
 								variant="ghost"
 								icon-left="copy"
 								label="Set-password link"

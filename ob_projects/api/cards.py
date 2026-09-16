@@ -21,6 +21,7 @@ TASK_CARD_FIELDS = [
 	"planned_start",
 	"planned_end",
 	"task_type",
+	"ob_module",
 	"context_module",
 	"context_doctype",
 	"context_record",

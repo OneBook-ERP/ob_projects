@@ -16,7 +16,7 @@
 				aria-modal="true"
 				:aria-label="current?.task.subject || 'Task details'"
 				tabindex="-1"
-				class="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[36rem]"
+				class="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[36rem] xl:w-[42rem] 2xl:w-[48rem]"
 				@keydown.esc="!isPopupOpen() && closeTask()"
 			>
 				<div v-if="!current" class="flex items-center justify-end border-b border-outline-gray-2 px-4 py-3">
@@ -28,7 +28,7 @@
 				<template v-else>
 					<header class="flex items-start gap-3 border-b border-outline-gray-2 px-5 pb-4 pt-4">
 						<div class="min-w-0 flex-1">
-							<p class="truncate text-xs text-ink-gray-5">
+							<p class="truncate text-sm text-ink-gray-5">
 								{{ breadcrumb }}<span class="font-mono"> · {{ current.task.name }}</span>
 							</p>
 							<input
@@ -73,7 +73,7 @@
 							:aria-selected="activeTab === tab.key"
 							:aria-controls="`task-panel-${tab.key}`"
 							:class="[
-								'-mb-px whitespace-nowrap border-b-2 px-2.5 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3',
+								'-mb-px whitespace-nowrap border-b-2 px-2.5 py-2.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3',
 								activeTab === tab.key ? 'border-ink-gray-9 font-medium text-ink-gray-9' : 'border-transparent text-ink-gray-5 hover:text-ink-gray-8',
 							]"
 							@click="activeTab = tab.key"
@@ -93,7 +93,7 @@
 		</Transition>
 		<Dialog v-model="deleteOpen" :options="{ title: 'Delete this task?', size: 'md' }">
 			<template #body-content>
-				<p class="text-sm text-ink-gray-7">
+				<p class="text-base text-ink-gray-7">
 					“{{ current?.task.subject }}” and its checklist, comments, files and review history will be removed. This can't be undone.
 				</p>
 			</template>

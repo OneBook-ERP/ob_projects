@@ -1,6 +1,6 @@
 <template>
 	<div class="flex gap-3 overflow-hidden px-4 py-3 sm:px-6" aria-busy="true" aria-label="Loading board">
-		<div v-for="column in 5" :key="column" class="flex w-72 shrink-0 flex-col gap-2 rounded-lg bg-surface-gray-1 p-2">
+		<div v-for="column in 5" :key="column" class="flex w-72 shrink-0 xl:w-80 2xl:w-[22rem] flex-col gap-2 rounded-lg bg-surface-gray-1 p-2">
 			<div class="mx-1 my-2 h-3 w-24 animate-pulse rounded bg-surface-gray-3" />
 			<div
 				v-for="card in (column % 3) + 1"

@@ -39,3 +39,16 @@ def schedule_task(task_name, planned_start, planned_end):
 @retry_on_conflict
 def reschedule_task(task_name, planned_start, planned_end):
 	return _set_schedule(task_name, planned_start, planned_end)
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_on_conflict
+def unschedule_task(task_name):
+	"""Take a task off the timeline: it goes back to the backlog, still assigned."""
+	if not frappe.has_permission("Task", "write", task_name):
+		frappe.throw("Not permitted", frappe.PermissionError)
+
+	task = frappe.get_doc("Task", task_name)
+	task.update({"planned_start": None, "planned_end": None, "planned_date": None})
+	task.save(ignore_permissions=True)
+	return {"planned_start": None, "planned_end": None, "planned_date": None}

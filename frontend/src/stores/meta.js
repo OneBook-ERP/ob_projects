@@ -10,6 +10,7 @@ export const meta = reactive({
 	customers: [],
 	task_types: [],
 	task_sizes: [],
+	modules: [],
 	priorities: [],
 	delivery_stages: [],
 	cycle_statuses: [],
@@ -50,6 +51,10 @@ export function customerOptions() {
 		value: customer.name,
 		description: customer.short_name || undefined,
 	}))
+}
+
+export function moduleOptions() {
+	return meta.modules.map((module) => ({ label: module.module_name, value: module.name, description: module.description || undefined }))
 }
 
 export function sizeOptions() {

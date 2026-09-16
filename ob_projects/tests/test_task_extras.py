@@ -134,6 +134,17 @@ class TestTaskExtras(IntegrationTestCase):
 		self.assertEqual([row.size for row in meta["task_sizes"]][:5], ["XS", "S", "M", "L", "XL"])
 		self.assertIn("Urgent", meta["priorities"])
 		self.assertIn("Report", meta["task_types"])
+		self.assertIn("Sales", [row.module_name for row in meta["modules"]])
+
+	def test_clearing_the_planned_day_takes_the_task_off_the_timeline(self):
+		card = quick_add_task("Planned then not", self.project, planned_start=f"{today()} 09:00:00", planned_end=f"{today()} 10:00:00")
+
+		update_task(card["name"], {"planned_date": None})
+
+		task = frappe.db.get_value("Task", card["name"], ["planned_date", "planned_start", "planned_end"], as_dict=True)
+		self.assertIsNone(task.planned_date)
+		self.assertIsNone(task.planned_start)
+		self.assertIsNone(task.planned_end)
 
 
 class TestWorkspaceSettings(IntegrationTestCase):

@@ -2,7 +2,7 @@
 	<button
 		v-if="!open"
 		type="button"
-		class="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-gray-5 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+		class="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-base text-ink-gray-5 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
 		@click="expand"
 	>
 		<Icon icon="plus" class="size-4" />
@@ -26,7 +26,7 @@
 		<div class="flex items-center gap-2">
 			<Button variant="solid" label="Add" :loading="saving" :disabled="!canSubmit" @click="submit({ keepOpen: false })" />
 			<Button variant="ghost" label="Cancel" @click="collapse" />
-			<span class="ml-auto hidden text-[11px] text-ink-gray-4 sm:inline">Shift+Enter adds another</span>
+			<span class="ml-auto hidden text-xs text-ink-gray-4 sm:inline">Shift+Enter adds another</span>
 		</div>
 	</form>
 </template>

@@ -8,7 +8,7 @@
 				<Button variant="solid" icon-left="plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
 			</template>
 			<template #toolbar>
-				<FilterBar :filters="prefs.filters" :fields="['project']" />
+				<FilterBar :filters="prefs.filters" :fields="['project']" pin-route="/my-tasks" :pin-state="currentState" />
 			</template>
 		</PageHeader>
 
@@ -52,6 +52,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SkeletonBoard from '@/components/ui/SkeletonBoard.vue'
 import { openCreateTask } from '@/composables/useCreate'
+import { useSavedView } from '@/composables/useSavedView'
 import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { dayDiff } from '@/design/dates'
@@ -60,6 +61,7 @@ import { session } from '@/stores/session'
 
 const prefs = useViewPrefs('my-tasks', { view: 'board', groupBy: 'status', filters: EMPTY_FILTERS })
 const board = useTaskBoard('ob_projects.api.boards.get_resource_board', () => ({ filters: prefs.filters }))
+const { currentState } = useSavedView(prefs)
 
 const tasks = computed(() => board.data || [])
 const hasFilters = computed(() => Object.values(prefs.filters).some(Boolean))

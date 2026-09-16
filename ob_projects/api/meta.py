@@ -26,6 +26,9 @@ def get_board_meta():
 		),
 		"task_types": frappe.get_all("Task Type", pluck="name", order_by="name asc"),
 		"task_sizes": task_sizes(),
+		"modules": frappe.get_all(
+			"OB Project Module", fields=["name", "module_name", "description"], order_by="sort_order asc, module_name asc"
+		),
 		"priorities": _options("Task", "priority"),
 		"delivery_stages": _options("Project", "delivery_stage"),
 		"cycle_statuses": _options("Task", "cycle_status"),

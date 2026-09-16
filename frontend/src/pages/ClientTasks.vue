@@ -2,7 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="Your project tasks" :subtitle="subtitle">
 			<template #controls>
-				<div class="w-full sm:w-56">
+				<div class="w-full sm:w-56 2xl:w-72">
 					<TextInput v-model="prefs.search" :debounce="300" placeholder="Search tasks" aria-label="Search tasks" />
 				</div>
 				<TabButtons v-model="prefs.view" :buttons="[{ label: 'Board', value: 'board' }, { label: 'List', value: 'list' }]" />

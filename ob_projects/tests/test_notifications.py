@@ -130,6 +130,31 @@ class TestNotifications(IntegrationTestCase):
 		self.assertTrue(next(row for row in get_notifications()["items"] if row["name"] == item["name"])["read"])
 		self.assertEqual(mark_all_notifications_read()["unread"], 0)
 
+	def test_inbox_leaves_unrelated_desk_notifications_out(self):
+		self._submit()
+		frappe.get_doc(
+			doctype="Notification Log",
+			for_user=self.owner,
+			type="Alert",
+			document_type="Sales Invoice",
+			document_name="SINV-TEST-0001",
+			subject="An invoice needs your attention",
+		).insert(ignore_permissions=True)
+
+		frappe.set_user(self.owner)
+		inbox = get_notifications()
+
+		self.assertNotIn("Sales Invoice", [row["type"] for row in inbox["items"]])
+		self.assertTrue(all(row["text"] != "An invoice needs your attention" for row in inbox["items"]))
+		# The badge counts the same entries the panel shows, and clearing leaves the rest alone.
+		self.assertEqual(inbox["unread"], len([row for row in inbox["items"] if not row["read"]]))
+		mark_all_notifications_read()
+		self.assertFalse(
+			frappe.db.get_value(
+				"Notification Log", {"for_user": self.owner, "document_type": "Sales Invoice"}, "read"
+			)
+		)
+
 	def test_email_switch_only_toggles_this_apps_type(self):
 		frappe.set_user(self.owner)
 		settings = set_notification_settings(True, True)

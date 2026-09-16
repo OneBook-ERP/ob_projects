@@ -3,7 +3,14 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from ob_projects.custom_fields import get_custom_fields
 from ob_projects.notifications import ensure_notification_type
-from ob_projects.setup_defaults import convert_task_type_to_link, ensure_settings, ensure_task_sizes, ensure_task_types
+from ob_projects.setup_defaults import (
+	convert_task_type_to_link,
+	ensure_modules,
+	ensure_settings,
+	ensure_task_sizes,
+	ensure_task_types,
+	ensure_workspace,
+)
 
 
 def after_install():
@@ -12,5 +19,7 @@ def after_install():
 	convert_task_type_to_link()
 	create_custom_fields(get_custom_fields(), update=True)
 	ensure_task_sizes()
+	ensure_modules()
 	ensure_settings()
 	ensure_notification_type()
+	ensure_workspace()

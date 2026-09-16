@@ -11,6 +11,7 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - Quick add from any column, or a full **New task** dialog with a checklist.
 - Several assignees per task, ERPNext priority (Low / Medium / High / Urgent), configurable task sizes (e.g. XS 15 min … XL 4+ hours) and task types.
 - Rich-text descriptions and comments: Markdown shortcuts (`1.`, `-`, `**bold**`) and pasted Markdown become formatted text.
+- **Modules** — the part of the client's system a task belongs to (Accounts, Sales, Inventory …). Filter and group boards by module, and read progress per module on the **Modules** screen. The list is yours to edit in Settings.
 - A side panel for every task (`?task=TASK-…` in the URL). It holds editable fields, a checklist, activity and comments, files, workflow actions, and a **⋯** menu (copy link, delete).
 - **Needs clarification** flag with a question and answer. It is also raised automatically when a task is sent back twice.
 
@@ -21,17 +22,23 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 
 **Team view** (`/team`)
 - Everyone's day on a horizontal timeline: booked blocks, free slots, double-booking warnings and a "now" line. There is also a week view of hours booked against capacity.
-- Drag tasks between people and times, or from the backlog of unassigned and unscheduled work.
+- Drag tasks between people and times, or from the backlog of unassigned and unscheduled work. Dragging a block back onto the backlog unschedules it and leaves the people on it; My Day works the same way.
+- A task shared by two people keeps both when it is scheduled, and shows in both their rows. Dragging it from one person's row to another swaps only that person.
 
 **Client portal**
 - Clients log in to `/ob-projects`, see only their own projects' tasks, and approve work or request changes under **Approvals**.
 - Managers invite client contacts from **Clients → Client access**. A System Manager can create a set-password link when the site can't send email.
 
+**Pinned views**
+- Set the filters you keep coming back to, press **Pin this view**, and it lands in the sidebar — private to you, or shared with the team by a Projects Manager.
+- A pin remembers the page, its filters, its grouping and which client it was showing. Changing a filter afterwards leaves the pin untouched.
+
 **Also**
 - Home, My Day (hour timeline), Review queue, Pipeline (drag projects between delivery stages) and Standup screens.
-- Notifications through Frappe's Notification Log: review requests, send-backs, client decisions, closures, comments, clarifications, and a morning digest. They appear live in the app, and in the bell and by email per each person's notification settings.
+- Notifications through Frappe's Notification Log, limited to this app's work: review requests, send-backs, client decisions, closures, comments, clarifications, a morning digest, and Frappe's own alerts on Tasks and Projects. Desk notifications about anything else stay in Desk. They appear live in the app, and in the bell and by email per each person's notification settings.
 - Search (Ctrl/Cmd+K) across tasks, projects and clients.
-- Settings page: profile, notifications, task sizes, task types, working hours and the digest.
+- Settings page: profile, notifications, task sizes, task types, modules, working hours and the digest.
+- Moves between apps both ways: the sidebar's app menu opens ERPNext or Desk, and Desk gets an **OB Projects** workspace with a shortcut back into the app.
 - Dark mode and a mobile layout.
 
 ## Who can do what
@@ -40,7 +47,7 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 |---|---|---|
 | Team member | Has an **Employee** record, or is a System Manager | Use the full app: create, edit, assign, move tasks |
 | Project owner | `Project Owner` on the project | Approve, send back and close that project's tasks |
-| Manager | **Projects Manager** or **System Manager** role | Change workspace settings (sizes, types, working hours) |
+| Manager | **Projects Manager** or **System Manager** role | Change workspace settings (sizes, types, modules, working hours), share pinned views |
 | Client | Website user whose **Contact** is linked to the **Customer** | See their tasks, comment, approve or request changes |
 
 Tasks can be deleted by the project owner, a System Manager, or the person who created the task. The task's review history, UAT entries, assignments, comments and notifications are removed with it.
@@ -82,7 +89,7 @@ yarn dev        # Vite dev server; API calls are proxied to your bench
 
 | Path | What lives there |
 |---|---|
-| `ob_projects/api/` | Whitelisted APIs: `tasks`, `boards`, `lifecycle`, `team`, `uat`, `projects`, `client_access`, `notifications`, `settings`, `meta`, `session` |
+| `ob_projects/api/` | Whitelisted APIs: `tasks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `uat`, `projects`, `client_access`, `notifications`, `scheduling`, `settings`, `meta`, `session` |
 | `ob_projects/api/access.py` | Who counts as a team member or client, and what each may read |
 | `ob_projects/api/concurrency.py` | `@retry_on_conflict` for task writes (see pitfalls below) |
 | `ob_projects/notifications.py` | Notification producers and the morning digest |

@@ -14,13 +14,24 @@
 		</PageHeader>
 
 		<AsyncState :status="schedule.status" :error="schedule.error" @retry="schedule.reload">
-			<div class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-1">
-				<aside class="max-h-72 overflow-y-auto border-b border-outline-gray-2 p-4 lg:max-h-none lg:border-b-0 lg:border-r" aria-labelledby="unscheduled-heading">
-					<h2 id="unscheduled-heading" class="flex items-baseline gap-2 text-sm font-semibold text-ink-gray-8">
+			<div class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[19rem_minmax(0,1fr)] 2xl:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-1">
+				<aside
+					:class="[
+						'max-h-72 overflow-y-auto border-b p-4 transition-colors lg:max-h-none lg:border-b-0 lg:border-r',
+						unscheduling ? 'border-outline-green-2 bg-surface-green-1' : 'border-outline-gray-2',
+					]"
+					aria-labelledby="unscheduled-heading"
+					@dragover="onBacklogDragOver"
+					@dragleave="onBacklogDragLeave"
+					@drop.prevent="onBacklogDrop"
+				>
+					<h2 id="unscheduled-heading" class="flex items-baseline gap-2 text-base font-semibold text-ink-gray-8">
 						Not scheduled
-						<span class="text-xs font-normal tabular-nums text-ink-gray-5">{{ unscheduled.length }}</span>
+						<span class="text-sm font-normal tabular-nums text-ink-gray-5">{{ unscheduled.length }}</span>
 					</h2>
-					<p class="mb-3 text-xs text-ink-gray-5">Drag a task onto the timeline, or pick a time.</p>
+					<p class="mb-3 text-sm text-ink-gray-5">
+						{{ unscheduling ? 'Drop here to take it off the timeline.' : 'Drag a task onto the timeline, or drag one back here to unschedule it.' }}
+					</p>
 					<ul v-if="unscheduled.length" class="flex flex-col gap-2">
 						<li
 							v-for="task in unscheduled"
@@ -31,30 +42,30 @@
 						>
 							<button type="button" class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" @click="openTask(task.name)">
 								<StatusDot :status="task.cycle_status" />
-								<span class="mt-1 block text-sm font-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
+								<span class="mt-1 block text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
 							</button>
 							<div class="mt-2 flex items-center gap-1.5">
 								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
 								<Dropdown :options="timeOptions(task)" class="ml-auto">
-									<Button size="sm" variant="ghost" icon-left="lucide-calendar-plus" label="Schedule" />
+									<Button variant="ghost" icon-left="lucide-calendar-plus" label="Schedule" />
 								</Dropdown>
 							</div>
 						</li>
 					</ul>
-					<p v-else class="rounded-md border border-dashed border-outline-gray-2 px-3 py-4 text-center text-xs text-ink-gray-4">
+					<p v-else class="rounded-md border border-dashed border-outline-gray-2 px-3 py-4 text-center text-sm text-ink-gray-4">
 						Everything on your list has a time.
 					</p>
 				</aside>
 
 				<div ref="timelineRef" class="min-h-0 overflow-y-auto">
 					<div v-if="anyTime.length" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-gray-2 bg-surface-white px-4 py-2">
-						<span class="text-xs text-ink-gray-5">Any time</span>
+						<span class="text-sm text-ink-gray-5">Any time</span>
 						<button
 							v-for="task in anyTime"
 							:key="task.name"
 							type="button"
 							draggable="true"
-							class="rounded bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-8 hover:bg-surface-gray-3"
+							class="rounded bg-surface-gray-2 px-2 py-0.5 text-sm text-ink-gray-8 hover:bg-surface-gray-3"
 							@dragstart="startDrag($event, task)"
 							@click="openTask(task.name)"
 						>
@@ -72,7 +83,7 @@
 							@dragleave="dropHour = null"
 							@drop.prevent="onDrop($event, hour)"
 						>
-							<span class="w-16 shrink-0 pr-3 pt-1 text-right text-xs tabular-nums text-ink-gray-4">{{ hourLabel(hour) }}</span>
+							<span class="w-16 shrink-0 pr-3 pt-1 text-right text-sm tabular-nums text-ink-gray-4">{{ hourLabel(hour) }}</span>
 						</div>
 
 						<div v-if="nowTop !== null" class="pointer-events-none absolute left-16 right-0 z-10 flex items-center" :style="{ top: `${nowTop}px` }" aria-hidden="true">
@@ -92,8 +103,8 @@
 							@click="openTask(block.task.name)"
 							@keydown.enter="openTask(block.task.name)"
 						>
-							<p class="truncate text-sm font-medium text-ink-gray-9">{{ block.task.subject }}</p>
-							<p class="truncate text-xs text-ink-gray-6">
+							<p class="truncate text-base font-medium text-ink-gray-9">{{ block.task.subject }}</p>
+							<p class="truncate text-sm text-ink-gray-6">
 								{{ formatTime(block.task.planned_start) }}–{{ formatTime(block.end) }} · {{ block.task.project_name }}
 							</p>
 						</article>
@@ -124,7 +135,7 @@ import { session } from '@/stores/session'
 
 const START_HOUR = 7
 const END_HOUR = 21
-const HOUR_PX = 56
+const HOUR_PX = 64
 const HOURS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, index) => START_HOUR + index)
 
 const route = useRoute()
@@ -207,13 +218,47 @@ function blockClass(task) {
 	return 'border-blue-500 bg-surface-blue-1'
 }
 
+const dragging = ref(null)
+const unscheduling = ref(false)
+
 function startDrag(event, task) {
+	dragging.value = task
 	event.dataTransfer.setData('text/plain', task.name)
 	event.dataTransfer.effectAllowed = 'move'
 }
 
+function onBacklogDragOver(event) {
+	if (!dragging.value?.planned_start) return
+	event.preventDefault()
+	event.dataTransfer.dropEffect = 'move'
+	unscheduling.value = true
+}
+
+function onBacklogDragLeave(event) {
+	if (!event.currentTarget.contains(event.relatedTarget)) unscheduling.value = false
+}
+
+function onBacklogDrop() {
+	const task = dragging.value
+	unscheduling.value = false
+	dragging.value = null
+	if (task?.planned_start) unschedule(task)
+}
+
+async function unschedule(task) {
+	try {
+		await callForTask(task.name, 'ob_projects.api.scheduling.unschedule_task', { task_name: task.name })
+		emitChange('task', task.name)
+		showToast({ title: 'Back on the not-scheduled list', text: task.subject, icon: 'check' })
+	} catch (error) {
+		showToast({ title: "Couldn't unschedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		schedule.reload()
+	}
+}
+
 function onDrop(event, hour) {
 	dropHour.value = null
+	dragging.value = null
 	const task = [...scheduled.value, ...unscheduled.value].find((row) => row.name === event.dataTransfer.getData('text/plain'))
 	if (!task) return
 	const rect = event.currentTarget.getBoundingClientRect()

@@ -7,10 +7,10 @@
 				<template #empty>
 					<EmptyState icon="clipboard-check" title="Nothing waiting for your approval" message="When the team finishes a piece of work, it comes here for you to check and approve." />
 				</template>
-				<ul class="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4 sm:px-6">
+				<ul class="mx-auto flex max-w-3xl 2xl:max-w-5xl flex-col gap-3 px-4 py-4 sm:px-6">
 					<li v-for="entry in entries" :key="entry.name" class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
 						<div class="min-w-0">
-							<p class="text-xs text-ink-gray-5">
+							<p class="text-sm text-ink-gray-5">
 								{{ entry.project_name }} · ready {{ timeAgo(entry.creation) }}
 							</p>
 							<p class="mt-1 font-medium text-ink-gray-9">{{ entry.subject }}</p>

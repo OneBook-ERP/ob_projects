@@ -1,0 +1,40 @@
+{
+    "name": "OB Project Module",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "autoname": "field:module_name",
+    "naming_rule": "By fieldname",
+    "sort_field": "sort_order",
+    "sort_order": "ASC",
+    "title_field": "module_name",
+    "fields": [
+        {
+            "fieldname": "module_name",
+            "fieldtype": "Data",
+            "label": "Module",
+            "reqd": 1,
+            "unique": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "description",
+            "fieldtype": "Data",
+            "label": "Description",
+            "description": "What work belongs to this module",
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "sort_order",
+            "fieldtype": "Int",
+            "label": "Sort Order",
+            "description": "Where the module sits in pickers and the module board",
+            "default": "0"
+        }
+    ],
+    "permissions": [
+        {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+        {"role": "Projects Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+        {"role": "Projects User", "read": 1}
+    ]
+}

@@ -8,7 +8,7 @@
 				v-for="column in visibleColumns"
 				:key="column.key"
 				:column="column"
-				:class="isNarrow ? 'w-full' : 'w-72'"
+				:class="isNarrow ? 'w-full' : 'w-72 xl:w-80 2xl:w-[22rem]'"
 				:draggable="dragEnabled"
 				:drop-state="dropStateFor(column.key)"
 				:quick-add="quickAddFor(column)"

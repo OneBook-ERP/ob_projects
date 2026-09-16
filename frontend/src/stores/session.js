@@ -7,6 +7,7 @@ export const session = reactive({
 	user_image: null,
 	is_internal: false,
 	is_system_manager: false,
+	can_open_desk: false,
 	customer: null,
 	customer_name: null,
 	customer_short_name: null,

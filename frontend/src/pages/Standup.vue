@@ -2,7 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="Standup" :subtitle="subtitle">
 			<template v-if="session.is_system_manager" #controls>
-				<div class="w-56">
+				<div class="w-56 2xl:w-72">
 					<Picker :model-value="person" :options="userOptions()" placeholder="Me" @update:model-value="(value) => (person = value)" />
 				</div>
 			</template>
@@ -13,19 +13,19 @@
 				<template #empty>
 					<EmptyState icon="circle-check" title="Clear runway" message="Nothing planned for today and nothing stuck." />
 				</template>
-				<div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-5 sm:px-6">
+				<div class="mx-auto flex max-w-4xl 2xl:max-w-6xl flex-col gap-6 px-4 py-5 sm:px-6">
 					<section v-for="section in sections" :key="section.key" :aria-labelledby="`standup-${section.key}`">
 						<header class="mb-2 flex items-baseline gap-2">
-							<h2 :id="`standup-${section.key}`" class="text-sm font-semibold text-ink-gray-8">{{ section.title }}</h2>
-							<span class="text-xs tabular-nums text-ink-gray-5">{{ section.tasks.length }}</span>
-							<span class="hidden text-xs text-ink-gray-5 sm:inline">— {{ section.hint }}</span>
+							<h2 :id="`standup-${section.key}`" class="text-base font-semibold text-ink-gray-8">{{ section.title }}</h2>
+							<span class="text-sm tabular-nums text-ink-gray-5">{{ section.tasks.length }}</span>
+							<span class="hidden text-sm text-ink-gray-5 sm:inline">— {{ section.hint }}</span>
 						</header>
 						<ul class="divide-y divide-outline-gray-1 rounded-lg border border-outline-gray-2">
 							<li v-for="task in section.tasks" :key="task.name">
 								<button type="button" class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-left hover:bg-surface-gray-1 focus-visible:bg-surface-gray-2 focus-visible:outline-none" @click="openTask(task.name)">
 									<span class="min-w-0 flex-1 basis-60">
-										<span class="block truncate text-sm font-medium text-ink-gray-9">{{ task.subject }}</span>
-										<span class="mt-0.5 flex items-center gap-2 text-xs text-ink-gray-5">
+										<span class="block truncate text-base font-medium text-ink-gray-9">{{ task.subject }}</span>
+										<span class="mt-0.5 flex items-center gap-2 text-sm text-ink-gray-5">
 											<StatusDot :status="task.cycle_status" />
 											<span class="truncate">{{ task.project_name }}</span>
 										</span>

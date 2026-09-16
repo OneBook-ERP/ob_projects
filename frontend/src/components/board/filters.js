@@ -4,6 +4,7 @@ export const EMPTY_FILTERS = {
 	assignee: null,
 	task_type: null,
 	task_size: null,
+	ob_module: null,
 	priority: null,
 	due: null,
 	bounced: false,

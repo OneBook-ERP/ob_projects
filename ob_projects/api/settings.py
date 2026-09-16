@@ -20,6 +20,14 @@ def workday():
 	}
 
 
+def project_modules():
+	return frappe.get_all(
+		"OB Project Module",
+		fields=["name", "module_name", "description", "sort_order"],
+		order_by="sort_order asc, module_name asc",
+	)
+
+
 def task_sizes():
 	return frappe.get_all("Task Size", fields=["name", "size", "estimate", "minutes"], order_by="minutes asc, size asc")
 
@@ -29,6 +37,7 @@ def get_workspace_settings():
 	assert_internal()
 	settings = frappe.get_cached_doc("OB Projects Settings")
 	size_use = dict(frappe.db.sql("select task_size, count(*) from `tabTask` where ifnull(task_size, '') != '' group by task_size"))
+	module_use = dict(frappe.db.sql("select ob_module, count(*) from `tabTask` where ifnull(ob_module, '') != '' group by ob_module"))
 	type_use = dict(frappe.db.sql("select task_type, count(*) from `tabTask` where ifnull(task_type, '') != '' group by task_type"))
 	return {
 		"can_manage": can_manage(),
@@ -37,6 +46,7 @@ def get_workspace_settings():
 		"capacity_hours": flt(settings.capacity_hours),
 		"daily_digest": bool(settings.daily_digest),
 		"task_sizes": [{**row, "in_use": size_use.get(row.name, 0)} for row in task_sizes()],
+		"modules": [{**row, "in_use": module_use.get(row.name, 0)} for row in project_modules()],
 		"task_types": [
 			{"name": row.name, "description": row.description, "in_use": type_use.get(row.name, 0)}
 			for row in frappe.get_all("Task Type", fields=["name", "description"], order_by="name asc")
@@ -88,6 +98,39 @@ def save_task_sizes(sizes):
 		size = frappe.get_doc("Task Size", name) if name else frappe.new_doc("Task Size")
 		size.update({"size": label, "estimate": (row.get("estimate") or "").strip(), "minutes": cint(row.get("minutes"))})
 		size.save(ignore_permissions=True)
+	return get_workspace_settings()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_modules(modules):
+	"""Replace the module list, in the order given. Renaming a module carries its tasks with it."""
+	_assert_can_manage()
+	rows = frappe.parse_json(modules) or []
+	labels = [(row.get("module_name") or "").strip() for row in rows]
+	if not all(labels):
+		frappe.throw(_("Every module needs a name."))
+	if len({label.lower() for label in labels}) != len(labels):
+		frappe.throw(_("Each module needs a different name."))
+
+	keep = {row.get("name") for row in rows if row.get("name")}
+	for name in frappe.get_all("OB Project Module", pluck="name"):
+		if name in keep:
+			continue
+		used = frappe.db.count("Task", {"ob_module": name})
+		if used:
+			frappe.throw(_("{0} is used by {1} tasks. Move them to another module first.").format(name, used))
+		frappe.delete_doc("OB Project Module", name, ignore_permissions=True)
+
+	for order, (row, label) in enumerate(zip(rows, labels)):
+		name = row.get("name")
+		if name and name != label:
+			frappe.rename_doc("OB Project Module", name, label, force=True)
+			name = label
+		module = frappe.get_doc("OB Project Module", name) if name else frappe.new_doc("OB Project Module")
+		module.update(
+			{"module_name": label, "description": (row.get("description") or "").strip() or None, "sort_order": order}
+		)
+		module.save(ignore_permissions=True)
 	return get_workspace_settings()
 
 

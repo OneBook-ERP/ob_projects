@@ -6,12 +6,12 @@
 	<template v-else>
 		<div
 			v-if="error"
-			class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md bg-surface-amber-2 px-3 py-2 text-sm text-ink-amber-3 sm:mx-6"
+			class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md bg-surface-amber-2 px-3 py-2 text-base text-ink-amber-3 sm:mx-6"
 			role="status"
 		>
 			<Icon icon="triangle-alert" class="size-4" />
 			<span class="flex-1">Couldn't refresh — showing the last loaded data. {{ error.message }}</span>
-			<Button size="sm" label="Retry" @click="$emit('retry')" />
+			<Button label="Retry" @click="$emit('retry')" />
 		</div>
 		<slot v-if="empty" name="empty" />
 		<slot v-else />

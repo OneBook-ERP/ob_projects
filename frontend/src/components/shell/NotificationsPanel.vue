@@ -16,13 +16,13 @@
 				aria-modal="true"
 				aria-labelledby="notifications-heading"
 				tabindex="-1"
-				class="fixed inset-y-0 left-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[26rem]"
+				class="fixed inset-y-0 left-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[26rem] 2xl:w-[30rem]"
 				@keydown.esc="!isPopupOpen() && (open = false)"
 			>
 				<header class="flex flex-col gap-3 border-b border-outline-gray-2 px-4 py-3">
 					<div class="flex items-center gap-2">
 						<h2 id="notifications-heading" class="text-base font-semibold text-ink-gray-9">Notifications</h2>
-						<span v-if="inbox.unread" class="rounded-full bg-surface-red-2 px-1.5 text-xs font-semibold tabular-nums text-ink-red-4">{{ inbox.unread }} unread</span>
+						<span v-if="inbox.unread" class="rounded-full bg-surface-red-2 px-1.5 text-sm font-semibold tabular-nums text-ink-red-4">{{ inbox.unread }} unread</span>
 						<Button class="ml-auto" variant="ghost" icon-left="lucide-check-check" label="Mark all read" :disabled="!inbox.unread" @click="markAllRead" />
 						<Button variant="ghost" icon="x" label="Close notifications" @click="open = false" />
 					</div>
@@ -39,7 +39,7 @@
 						message="Reviews, send-backs, client decisions and comments on your work show up here."
 					/>
 					<section v-for="group in groups" v-else :key="group.label" :aria-label="group.label">
-						<h3 class="sticky top-0 z-10 bg-surface-white px-4 pb-1 pt-3 text-xs font-medium text-ink-gray-5">{{ group.label }}</h3>
+						<h3 class="sticky top-0 z-10 bg-surface-white px-4 pb-1 pt-3 text-sm font-medium text-ink-gray-5">{{ group.label }}</h3>
 						<ul>
 							<li v-for="item in group.items" :key="item.name">
 								<button
@@ -52,9 +52,9 @@
 										<Icon icon="bell" class="size-4" />
 									</span>
 									<span class="min-w-0 flex-1">
-										<span :class="['line-clamp-3 text-sm', item.read ? 'text-ink-gray-6' : 'font-medium text-ink-gray-9']">{{ item.text }}</span>
-										<span v-if="item.detail" class="mt-0.5 line-clamp-2 block text-xs text-ink-gray-6">{{ item.detail }}</span>
-										<time :datetime="item.creation" :title="formatDateTime(item.creation)" class="mt-0.5 block text-xs text-ink-gray-5">{{ timeAgo(item.creation) }}</time>
+										<span :class="['line-clamp-3 text-base', item.read ? 'text-ink-gray-6' : 'font-medium text-ink-gray-9']">{{ item.text }}</span>
+										<span v-if="item.detail" class="mt-0.5 line-clamp-2 block text-sm text-ink-gray-6">{{ item.detail }}</span>
+										<time :datetime="item.creation" :title="formatDateTime(item.creation)" class="mt-0.5 block text-sm text-ink-gray-5">{{ timeAgo(item.creation) }}</time>
 									</span>
 									<span v-if="!item.read" class="mt-1.5 size-2 shrink-0 rounded-full bg-blue-500" aria-label="Unread" />
 								</button>
