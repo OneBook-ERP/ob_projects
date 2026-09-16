@@ -16,6 +16,9 @@ WORKSPACE_CONTENT = [
 
 DEFAULT_TASK_TYPES = ["Bug", "Print Format", "Report", "Workflow Customization", "Integration", "New Feature", "Training"]
 DEFAULT_TASK_SIZES = [("XS", "15 min", 15), ("S", "30 min", 30), ("M", "1 hour", 60), ("L", "2 hours", 120), ("XL", "4+ hours", 240)]
+DEFAULT_ACTIVITY_TYPE = "Execution"
+# A first guess at how each kind of work reads on a timesheet; editable in Settings.
+DEFAULT_ACTIVITY_MAP = {"Training": "Communication", "New Feature": "Planning"}
 DEFAULT_MODULES = [
 	("Accounts", "Ledgers, taxes, payments and financial reports"),
 	("Sales", "Quotations, orders, invoices and pricing"),
@@ -77,6 +80,31 @@ def ensure_settings():
 	settings = frappe.get_doc("OB Projects Settings")
 	settings.update({"workday_start_hour": 9, "workday_end_hour": 18, "capacity_hours": 8, "daily_digest": 1})
 	settings.save(ignore_permissions=True)
+
+
+def ensure_timesheet_defaults():
+	"""Timesheets are built from My Day, where blocks may overlap, so the native
+	overlap checks are switched off. Rows still need an activity type, so a
+	default and a first mapping from task types are seeded here."""
+	projects_settings = frappe.get_single("Projects Settings")
+	if not (projects_settings.ignore_user_time_overlap and projects_settings.ignore_employee_time_overlap):
+		projects_settings.ignore_user_time_overlap = 1
+		projects_settings.ignore_employee_time_overlap = 1
+		projects_settings.save(ignore_permissions=True)
+
+	settings = frappe.get_doc("OB Projects Settings")
+	changed = False
+	if not settings.default_activity_type and frappe.db.exists("Activity Type", DEFAULT_ACTIVITY_TYPE):
+		settings.default_activity_type = DEFAULT_ACTIVITY_TYPE
+		changed = True
+	if not settings.activity_type_map:
+		for task_type in frappe.get_all("Task Type", pluck="name"):
+			activity = DEFAULT_ACTIVITY_MAP.get(task_type, DEFAULT_ACTIVITY_TYPE)
+			if frappe.db.exists("Activity Type", activity):
+				settings.append("activity_type_map", {"task_type": task_type, "activity_type": activity})
+				changed = True
+	if changed:
+		settings.save(ignore_permissions=True)
 
 
 def ensure_workspace():

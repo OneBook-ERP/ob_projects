@@ -29,6 +29,14 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - Clients log in to `/ob-projects`, see only their own projects' tasks, and approve work or request changes under **Approvals**.
 - Managers invite client contacts from **Clients → Client access**. A System Manager can create a set-password link when the site can't send email.
 
+**Timesheets from My Day**
+- The blocks on My Day *are* the hours: drag and resize them until the day reads true, then **Submit day** writes one ERPNext Timesheet for you, submitted, with a row per block.
+- **Log time** records work that was never a task — standup, admin, an interview — as a block with no task, which goes in as a task-less row.
+- Each row's activity type comes from the task's own override, else its task type's mapping, else the default (Settings → Timesheets), because ERPNext needs one on every line and the costing and billing rates hang off it.
+- Hours on the same task add up across days through `Task.actual_time`: four hours today and two tomorrow read as six against the task's expected time.
+- A submitted day is locked in the app; corrections are made in Desk. A row is marked *completed* only for a task this app has closed, since ERPNext closes every assignment on a task it completes.
+- Installing switches on *Projects Settings → Ignore User/Employee Time Overlap*, because My Day allows overlapping blocks and the native check would otherwise reject the day.
+
 **Pinned views**
 - Set the filters you keep coming back to, press **Pin this view**, and it lands in the sidebar — private to you, or shared with the team by a Projects Manager.
 - A pin remembers the page, its filters, its grouping and which client it was showing. Changing a filter afterwards leaves the pin untouched.
@@ -37,7 +45,7 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - Home, My Day (hour timeline), Review queue, Pipeline (drag projects between delivery stages) and Standup screens.
 - Notifications through Frappe's Notification Log, limited to this app's work: review requests, send-backs, client decisions, closures, comments, clarifications, a morning digest, and Frappe's own alerts on Tasks and Projects. Desk notifications about anything else stay in Desk. They appear live in the app, and in the bell and by email per each person's notification settings.
 - Search (Ctrl/Cmd+K) across tasks, projects and clients.
-- Settings page: profile, notifications, task sizes, task types, modules, working hours and the digest.
+- Settings page: profile, notifications, task sizes, task types, modules, working hours, timesheet activities and the digest.
 - Moves between apps both ways: the sidebar's app menu opens ERPNext or Desk, and Desk gets an **OB Projects** workspace with a shortcut back into the app.
 - Dark mode and a mobile layout.
 
@@ -89,7 +97,7 @@ yarn dev        # Vite dev server; API calls are proxied to your bench
 
 | Path | What lives there |
 |---|---|
-| `ob_projects/api/` | Whitelisted APIs: `tasks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `uat`, `projects`, `client_access`, `notifications`, `scheduling`, `settings`, `meta`, `session` |
+| `ob_projects/api/` | Whitelisted APIs: `tasks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `scheduling`, `settings`, `meta`, `session` |
 | `ob_projects/api/access.py` | Who counts as a team member or client, and what each may read |
 | `ob_projects/api/concurrency.py` | `@retry_on_conflict` for task writes (see pitfalls below) |
 | `ob_projects/notifications.py` | Notification producers and the morning digest |

@@ -1,0 +1,26 @@
+{
+    "name": "OB Activity Type Map",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "istable": 1,
+    "fields": [
+        {
+            "fieldname": "task_type",
+            "fieldtype": "Link",
+            "label": "Task Type",
+            "options": "Task Type",
+            "reqd": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "activity_type",
+            "fieldtype": "Link",
+            "label": "Activity Type",
+            "options": "Activity Type",
+            "reqd": 1,
+            "in_list_view": 1
+        }
+    ],
+    "permissions": []
+}
