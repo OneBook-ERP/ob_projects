@@ -1,14 +1,14 @@
 <template>
 	<div v-if="task.needs_clarification" class="flex flex-col gap-2 rounded-md bg-surface-amber-2 px-3 py-2.5 sm:flex-row sm:items-start" role="status">
 		<Icon icon="circle-alert" class="mt-0.5 size-4 shrink-0 text-ink-amber-3" />
-		<div class="min-w-0 flex-1 text-sm">
+		<div class="min-w-0 flex-1 text-base">
 			<p class="font-medium text-ink-amber-3">Needs clarification</p>
 			<p class="mt-0.5 whitespace-pre-line text-ink-gray-8">
 				{{ task.clarification_question || 'Sent back twice. Agree on what’s expected before another attempt.' }}
 			</p>
-			<p v-if="task.clarification_requested_by_info" class="mt-0.5 text-xs text-ink-gray-5">Asked by {{ task.clarification_requested_by_info.full_name }}</p>
+			<p v-if="task.clarification_requested_by_info" class="mt-0.5 text-sm text-ink-gray-5">Asked by {{ task.clarification_requested_by_info.full_name }}</p>
 		</div>
-		<Button v-if="detail.can_edit" size="sm" label="Mark clarified" icon-left="check" @click="resolveOpen = true" />
+		<Button v-if="detail.can_edit" label="Mark clarified" icon-left="check" @click="resolveOpen = true" />
 	</div>
 	<Button v-else-if="detail.can_edit" variant="ghost" icon-left="lucide-circle-alert" label="Needs clarification" @click="askOpen = true" />
 

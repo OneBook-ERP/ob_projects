@@ -7,14 +7,14 @@
 				<template #empty>
 					<EmptyState icon="circle-check" title="You're all caught up" message="Work submitted for your review on projects you own lands here." />
 				</template>
-				<ul class="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-4 sm:px-6">
+				<ul class="mx-auto flex max-w-4xl 2xl:max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6">
 					<li
 						v-for="task in tasks"
 						:key="task.name"
 						class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4 sm:flex-row sm:items-start"
 					>
 						<button type="button" class="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" @click="openTask(task.name)">
-							<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-gray-5">
+							<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-gray-5">
 								<StatusDot :status="task.cycle_status" />
 								<span>·</span>
 								<span>{{ task.project_name || 'No project' }}</span>
@@ -23,14 +23,14 @@
 							</div>
 							<p class="mt-1 font-medium text-ink-gray-9">{{ task.subject }}</p>
 							<div class="mt-2 flex flex-wrap items-center gap-1.5">
-								<span v-if="task.assignees?.length" class="mr-1 flex items-center gap-1.5 text-xs text-ink-gray-6">
-									<UserAvatar :person="task.assignees[0]" size="xs" />{{ task.assignees[0].full_name }}
+								<span v-if="task.assignees?.length" class="mr-1 flex items-center gap-1.5 text-sm text-ink-gray-6">
+									<UserAvatar :person="task.assignees[0]" size="sm" />{{ task.assignees[0].full_name }}
 								</span>
 								<Chip v-if="task.checklist_total" :tone="task.checklist_done === task.checklist_total ? 'green' : 'amber'" icon="list-checks" :label="`${task.checklist_done}/${task.checklist_total} checklist`" />
 								<Chip v-if="task.bounce_count" tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
 								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
 							</div>
-							<p v-if="task.last_rejection_reason" class="mt-2 border-l-2 border-outline-red-2 pl-2 text-sm text-ink-gray-6">
+							<p v-if="task.last_rejection_reason" class="mt-2 border-l-2 border-outline-red-2 pl-2 text-base text-ink-gray-6">
 								Last feedback: {{ task.last_rejection_reason }}
 							</p>
 						</button>

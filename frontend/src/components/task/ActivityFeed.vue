@@ -9,7 +9,7 @@
 				:placeholder="detail.is_internal ? 'Write a comment…' : 'Ask a question or leave a note for the team…'"
 			/>
 			<div class="flex justify-end">
-				<Button variant="solid" size="sm" label="Comment" :disabled="isBlank" :loading="posting" @click="post" />
+				<Button variant="solid" label="Comment" :disabled="isBlank" :loading="posting" @click="post" />
 			</div>
 		</form>
 
@@ -19,7 +19,7 @@
 				<template v-if="entry.kind === 'comment'">
 					<UserAvatar :person="entry.author" size="sm" class="relative" />
 					<div class="min-w-0 flex-1">
-						<p class="text-xs text-ink-gray-5">
+						<p class="text-sm text-ink-gray-5">
 							<span class="font-medium text-ink-gray-8">{{ entry.author?.full_name || entry.comment_email }}</span>
 							· <time :datetime="entry.at" :title="formatDateTime(entry.at)">{{ timeAgo(entry.at) }}</time>
 						</p>
@@ -30,11 +30,11 @@
 					<span class="relative mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-white ring-1 ring-outline-gray-2">
 						<span :class="['size-2 rounded-full', statusMeta(entry.to_status).dot]" />
 					</span>
-					<div class="min-w-0 flex-1 text-sm text-ink-gray-6">
+					<div class="min-w-0 flex-1 text-base text-ink-gray-6">
 						<p>
 							<span class="font-medium text-ink-gray-8">{{ entry.actor_info?.full_name || entry.actor }}</span>
 							{{ describe(entry) }}
-							· <time :datetime="entry.at" :title="formatDateTime(entry.at)" class="text-xs text-ink-gray-5">{{ timeAgo(entry.at) }}</time>
+							· <time :datetime="entry.at" :title="formatDateTime(entry.at)" class="text-sm text-ink-gray-5">{{ timeAgo(entry.at) }}</time>
 						</p>
 						<blockquote v-if="showReason(entry)" class="mt-1 border-l-2 border-outline-gray-3 pl-2 text-ink-gray-7">
 							{{ entry.reason }}
@@ -43,7 +43,7 @@
 				</template>
 			</li>
 		</ol>
-		<p v-else class="text-sm text-ink-gray-5">No activity yet.</p>
+		<p v-else class="text-base text-ink-gray-5">No activity yet.</p>
 	</div>
 </template>
 

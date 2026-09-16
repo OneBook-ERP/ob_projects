@@ -12,7 +12,7 @@
 				@change="(value) => $emit('update:modelValue', value)"
 			/>
 		</div>
-		<span v-if="hint" class="text-[11px] text-ink-gray-4">Markdown works: type <code>1.</code> or <code>-</code> for lists, <code>**bold**</code>, or paste formatted text.</span>
+		<span v-if="hint" class="text-xs text-ink-gray-4">Markdown works: type <code>1.</code> or <code>-</code> for lists, <code>**bold**</code>, or paste formatted text.</span>
 	</div>
 </template>
 

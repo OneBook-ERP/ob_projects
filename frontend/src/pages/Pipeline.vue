@@ -16,10 +16,10 @@
 				</EmptyState>
 			</template>
 			<div class="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-3 sm:px-6">
-				<section v-for="stage in stages" :key="stage" class="flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-surface-gray-1" :aria-label="`${stage}, ${columns[stage].length} projects`">
+				<section v-for="stage in stages" :key="stage" class="flex max-h-full w-72 shrink-0 xl:w-80 2xl:w-[22rem] flex-col rounded-lg bg-surface-gray-1" :aria-label="`${stage}, ${columns[stage].length} projects`">
 					<header class="flex items-center gap-2 px-3 pb-2 pt-3">
-						<h2 class="text-sm font-semibold text-ink-gray-8">{{ stage }}</h2>
-						<span class="ml-auto text-xs tabular-nums text-ink-gray-5">{{ columns[stage].length }}</span>
+						<h2 class="text-base font-semibold text-ink-gray-8">{{ stage }}</h2>
+						<span class="ml-auto text-sm tabular-nums text-ink-gray-5">{{ columns[stage].length }}</span>
 					</header>
 					<Draggable
 						:list="columns[stage]"
@@ -38,9 +38,9 @@
 								@click="openProject(project)"
 								@keydown.enter="openProject(project)"
 							>
-								<p class="text-xs text-ink-gray-5">{{ project.customer_name || 'No client' }}</p>
+								<p class="text-sm text-ink-gray-5">{{ project.customer_name || 'No client' }}</p>
 								<p class="mt-0.5 font-medium leading-snug text-ink-gray-9">{{ project.project_name }}</p>
-								<div class="mt-2.5 flex items-center gap-2 text-xs tabular-nums text-ink-gray-5">
+								<div class="mt-2.5 flex items-center gap-2 text-sm tabular-nums text-ink-gray-5">
 									<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-gray-3">
 										<span class="block h-full rounded-full bg-green-500" :style="{ width: `${project.task_total ? (project.task_done / project.task_total) * 100 : 0}%` }" />
 									</span>
@@ -50,7 +50,7 @@
 									<Chip v-if="project.task_bounced" tone="red" icon="rotate-ccw" :label="`${project.task_bounced} sent back`" />
 									<Chip v-if="project.task_in_client" tone="blue" icon="hourglass" :label="`${project.task_in_client} with client`" />
 									<Chip v-if="project.expected_end_date" :tone="goLiveTone(project)" icon="calendar" :label="`Go-live ${formatDate(project.expected_end_date)}`" />
-									<UserAvatar v-if="project.owner_info" :person="project.owner_info" size="xs" class="ml-auto" />
+									<UserAvatar v-if="project.owner_info" :person="project.owner_info" size="sm" class="ml-auto" />
 								</div>
 							</article>
 						</template>

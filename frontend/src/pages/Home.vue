@@ -1,9 +1,9 @@
 <template>
 	<div class="h-full overflow-auto">
-		<div class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6">
+		<div class="mx-auto flex max-w-5xl 2xl:max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
 			<header class="flex flex-wrap items-end justify-between gap-3">
 				<div>
-					<p class="text-sm text-ink-gray-5">{{ todayLabel }}</p>
+					<p class="text-base text-ink-gray-5">{{ todayLabel }}</p>
 					<h1 class="text-2xl font-semibold text-ink-gray-9">{{ greeting }}, {{ firstName }}</h1>
 				</div>
 				<Button variant="solid" icon-left="plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
@@ -18,11 +18,11 @@
 					<StatTile label="With clients" :value="stat('waiting_on_client')" hint="Your tasks in UAT" to="/my-tasks" />
 				</section>
 
-				<section class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+				<section class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
 					<div class="rounded-lg border border-outline-gray-2">
 						<header class="flex items-center justify-between border-b border-outline-gray-2 px-4 py-3">
-							<h2 class="text-sm font-semibold text-ink-gray-8">Needs your attention</h2>
-							<router-link to="/standup" class="text-xs text-ink-gray-5 hover:text-ink-gray-8">Open standup →</router-link>
+							<h2 class="text-base font-semibold text-ink-gray-8">Needs your attention</h2>
+							<router-link to="/standup" class="text-sm text-ink-gray-5 hover:text-ink-gray-8">Open standup →</router-link>
 						</header>
 						<SkeletonList v-if="radar.status === 'loading'" :rows="3" />
 						<EmptyState v-else-if="!attention.length" icon="circle-check" title="Nothing stuck" message="No sent-back, overdue or slipped tasks." />
@@ -31,8 +31,8 @@
 								<button type="button" class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-gray-1 focus-visible:bg-surface-gray-2 focus-visible:outline-none" @click="openTask(task.name)">
 									<span :class="['size-2 shrink-0 rounded-full', statusMeta(task.cycle_status).dot]" aria-hidden="true" />
 									<span class="min-w-0 flex-1">
-										<span class="block truncate text-sm font-medium text-ink-gray-9">{{ task.subject }}</span>
-										<span class="block truncate text-xs text-ink-gray-5">{{ task.project_name }}</span>
+										<span class="block truncate text-base font-medium text-ink-gray-9">{{ task.subject }}</span>
+										<span class="block truncate text-sm text-ink-gray-5">{{ task.project_name }}</span>
 									</span>
 									<Chip :tone="REASONS[task.reasons[0]].tone" :label="REASONS[task.reasons[0]].label" />
 								</button>
@@ -41,17 +41,17 @@
 					</div>
 
 					<div class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 p-4">
-						<h2 class="text-sm font-semibold text-ink-gray-8">Shipped for review</h2>
+						<h2 class="text-base font-semibold text-ink-gray-8">Shipped for review</h2>
 						<p class="text-3xl font-semibold tabular-nums text-ink-gray-9">
 							{{ trendTotal }}
-							<span class="text-sm font-normal text-ink-gray-5">in 14 days</span>
+							<span class="text-base font-normal text-ink-gray-5">in 14 days</span>
 						</p>
 						<Sparkline class="text-ink-blue-3" :values="trend.map((day) => day.count)" :label="`Tasks submitted for review per day over the last 14 days, ${trendTotal} in total`" />
-						<div class="flex justify-between text-[11px] text-ink-gray-4">
+						<div class="flex justify-between text-xs text-ink-gray-4">
 							<span>{{ trend.length ? formatDate(trend[0].date) : '' }}</span>
 							<span>Today</span>
 						</div>
-						<p v-if="summary.data?.bounced" class="text-xs text-ink-red-4">{{ summary.data.bounced }} of your open tasks were sent back.</p>
+						<p v-if="summary.data?.bounced" class="text-sm text-ink-red-4">{{ summary.data.bounced }} of your open tasks were sent back.</p>
 					</div>
 				</section>
 			</template>

@@ -7,7 +7,7 @@
 					:style="{ width: `${(done / items.length) * 100}%` }"
 				/>
 			</div>
-			<span class="text-xs tabular-nums text-ink-gray-5">{{ done }} of {{ items.length }} done</span>
+			<span class="text-sm tabular-nums text-ink-gray-5">{{ done }} of {{ items.length }} done</span>
 		</div>
 
 		<Draggable
@@ -37,7 +37,7 @@
 					<label
 						v-if="editingName !== item.name"
 						:for="editable ? undefined : `checklist-${item.name}`"
-						:class="['flex-1 text-sm', item.is_complete ? 'text-ink-gray-4 line-through' : 'text-ink-gray-8', editable && 'cursor-text']"
+						:class="['flex-1 text-base', item.is_complete ? 'text-ink-gray-4 line-through' : 'text-ink-gray-8', editable && 'cursor-text']"
 						@click="editable && startEditing(item)"
 					>
 						{{ item.label }}
@@ -45,7 +45,7 @@
 					<input
 						v-else
 						v-model="editingLabel"
-						class="flex-1 rounded border-outline-gray-3 bg-surface-white px-2 py-0.5 text-sm focus:ring-outline-gray-3"
+						class="flex-1 rounded border-outline-gray-3 bg-surface-white px-2 py-0.5 text-base focus:ring-outline-gray-3"
 						aria-label="Edit checklist item"
 						@keydown.enter.prevent="commitEdit(item)"
 						@keydown.esc.prevent="editingName = null"
@@ -64,7 +64,7 @@
 			</template>
 		</Draggable>
 
-		<p v-if="!items.length && !editable" class="text-sm text-ink-gray-5">No checklist for this task.</p>
+		<p v-if="!items.length && !editable" class="text-base text-ink-gray-5">No checklist for this task.</p>
 
 		<form v-if="editable" class="flex gap-2" @submit.prevent="add">
 			<TextInput v-model="newLabel" class="flex-1" placeholder="Add an item" aria-label="New checklist item" />

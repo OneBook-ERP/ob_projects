@@ -4,7 +4,7 @@
 			<Icon icon="triangle-alert" class="size-5" />
 		</div>
 		<h2 class="text-base font-semibold text-ink-gray-8">{{ title }}</h2>
-		<p class="mt-1 text-sm text-ink-gray-5">{{ error?.message || 'Something went wrong. Try again.' }}</p>
+		<p class="mt-1 text-base text-ink-gray-5">{{ error?.message || 'Something went wrong. Try again.' }}</p>
 		<Button class="mt-4" label="Try again" icon-left="refresh-cw" @click="$emit('retry')" />
 	</div>
 </template>

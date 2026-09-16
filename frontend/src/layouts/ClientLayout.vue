@@ -26,7 +26,7 @@
 					@click="notificationsOpen = true"
 				>
 					<Icon icon="bell" class="size-5" />
-					<span v-if="inbox.unread" class="absolute -right-0.5 -top-0.5 rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white">{{ inbox.unread > 9 ? '9+' : inbox.unread }}</span>
+					<span v-if="inbox.unread" class="absolute -right-0.5 -top-0.5 rounded-full bg-red-500 px-1 text-2xs font-semibold leading-4 text-white">{{ inbox.unread > 9 ? '9+' : inbox.unread }}</span>
 				</button>
 				<UserMenu collapsed />
 			</div>

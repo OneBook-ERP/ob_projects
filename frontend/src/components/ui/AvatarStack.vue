@@ -6,7 +6,7 @@
 			</span>
 			<span
 				v-if="people.length > max"
-				class="z-10 grid size-5 place-items-center rounded-full bg-surface-gray-3 text-[10px] font-semibold text-ink-gray-7 ring-2 ring-surface-white"
+				class="z-10 grid size-6 place-items-center rounded-full bg-surface-gray-3 text-2xs font-semibold text-ink-gray-7 ring-2 ring-surface-white"
 			>
 				+{{ people.length - max }}
 			</span>

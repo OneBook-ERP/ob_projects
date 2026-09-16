@@ -9,13 +9,13 @@
 			<template #default="{ openFileSelector, uploading, progress }">
 				<button
 					type="button"
-					class="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-outline-gray-3 px-4 py-6 text-sm text-ink-gray-7 transition-colors hover:bg-surface-gray-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 disabled:cursor-wait"
+					class="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-outline-gray-3 px-4 py-6 text-base text-ink-gray-7 transition-colors hover:bg-surface-gray-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 disabled:cursor-wait"
 					:disabled="uploading"
 					@click="openFileSelector"
 				>
 					<Icon icon="upload" class="size-5 text-ink-gray-5" />
 					<span>{{ uploading ? `Uploading… ${progress}%` : 'Upload a file' }}</span>
-					<span class="text-xs text-ink-gray-4">Private to your team</span>
+					<span class="text-sm text-ink-gray-4">Private to your team</span>
 				</button>
 			</template>
 		</FileUploader>
@@ -23,13 +23,13 @@
 		<ul v-if="detail.attachments.length" class="divide-y divide-outline-gray-1">
 			<li v-for="file in detail.attachments" :key="file.name" class="flex items-center gap-3 py-2.5">
 				<Icon icon="file" class="size-4 shrink-0 text-ink-gray-5" />
-				<a :href="file.file_url" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate text-sm text-ink-gray-8 hover:underline">
+				<a :href="file.file_url" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate text-base text-ink-gray-8 hover:underline">
 					{{ file.file_name }}
 				</a>
-				<span class="shrink-0 text-xs tabular-nums text-ink-gray-5">{{ formatSize(file.file_size) }} · {{ timeAgo(file.creation) }}</span>
+				<span class="shrink-0 text-sm tabular-nums text-ink-gray-5">{{ formatSize(file.file_size) }} · {{ timeAgo(file.creation) }}</span>
 			</li>
 		</ul>
-		<p v-else class="text-sm text-ink-gray-5">No files attached.</p>
+		<p v-else class="text-base text-ink-gray-5">No files attached.</p>
 	</div>
 </template>
 
