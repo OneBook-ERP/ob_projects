@@ -127,11 +127,19 @@ def get_custom_fields():
 				"in_standard_filter": 1,
 			},
 			{
+				"fieldname": "ob_module",
+				"label": "Module",
+				"fieldtype": "Link",
+				"options": "OB Project Module",
+				"insert_after": "task_size",
+				"in_standard_filter": 1,
+			},
+			{
 				"fieldname": "checklist_items",
 				"label": "Checklist",
 				"fieldtype": "Table",
 				"options": "Task Checklist Item",
-				"insert_after": "task_size",
+				"insert_after": "ob_module",
 			},
 		],
 		"Project": [

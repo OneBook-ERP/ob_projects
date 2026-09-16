@@ -9,6 +9,7 @@
 					<Picker v-model="form.priority" label="Priority" :options="meta.priorities" placeholder="Low" />
 					<Picker v-model="form.task_size" label="Size" :options="sizeOptions()" placeholder="Not sized" />
 					<Picker v-model="form.task_type" label="Type" :options="meta.task_types" placeholder="Any type" />
+					<Picker v-model="form.ob_module" label="Module" :options="moduleOptions()" placeholder="No module" />
 					<DatePicker v-model="form.exp_end_date" label="Due date" placeholder="No due date" />
 				</div>
 				<RichTextEditor v-model="form.description" label="Description" placeholder="Context, acceptance criteria, links" />
@@ -46,7 +47,7 @@ import { call } from '@/api'
 import { emitChange } from '@/realtime'
 import { createState } from '@/composables/useCreate'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
-import { projectOptions, sizeOptions, useMeta } from '@/stores/meta'
+import { moduleOptions, projectOptions, sizeOptions, useMeta } from '@/stores/meta'
 
 const state = createState.task
 const meta = useMeta()
@@ -64,6 +65,7 @@ function blankForm(defaults = {}) {
 		priority: defaults.priority || null,
 		task_size: defaults.task_size || null,
 		task_type: defaults.task_type || null,
+		ob_module: defaults.ob_module || null,
 		exp_end_date: defaults.exp_end_date || '',
 		description: '',
 		checklist: [],
@@ -98,6 +100,7 @@ async function submit() {
 			priority: form.priority,
 			task_size: form.task_size,
 			task_type: form.task_type,
+			ob_module: form.ob_module,
 			exp_end_date: form.exp_end_date || null,
 			description: form.description.replace(/<p><\/p>/g, '').trim() || null,
 			checklist: form.checklist,

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="OB Projects">
+  <defs>
+    <linearGradient id="ob-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#ob-bg)"/>
+  <!-- Three board columns, the tallest one finished and ticked. -->
+  <rect x="12" y="34" width="11" height="18" rx="3.5" fill="#ffffff" opacity="0.55"/>
+  <rect x="26.5" y="24" width="11" height="28" rx="3.5" fill="#ffffff" opacity="0.8"/>
+  <rect x="41" y="14" width="11" height="38" rx="3.5" fill="#ffffff"/>
+  <path d="M42.5 22.5 L45.6 25.6 L51 20" fill="none" stroke="#4f46e5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -75,3 +75,9 @@ def assert_can_read_task(task):
 def is_project_owner(task, user=None):
 	user = user or frappe.session.user
 	return user == task.project_owner or is_system_manager(user)
+
+
+def has_app_permission(user=None):
+	"""Who sees OB Projects on the apps screen: the team, and client users with a customer."""
+	user = user or frappe.session.user
+	return is_internal(user) or bool(customer_for_user(user))

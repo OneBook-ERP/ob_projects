@@ -9,16 +9,17 @@
 	>
 		<div class="flex items-center gap-2">
 			<StatusDot :status="task.cycle_status" :for-client="forClient" />
-			<span class="ml-auto shrink-0 font-mono text-[11px] text-ink-gray-4">{{ shortId }}</span>
+			<span class="ml-auto shrink-0 font-mono text-xs text-ink-gray-4">{{ shortId }}</span>
 		</div>
 
-		<p class="mt-1.5 line-clamp-2 text-sm font-medium leading-snug text-ink-gray-9">{{ task.subject }}</p>
+		<p class="mt-1.5 line-clamp-2 text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</p>
 
 		<div v-if="hasChips" class="mt-2 flex flex-wrap gap-1">
 			<Chip v-if="showProject && task.project_name" :label="task.customer_short_name || task.project_name" icon="briefcase" />
 			<Chip v-if="!forClient && priorityOnCard(task.priority)" :tone="priorityMeta(task.priority).tone" icon="flag" :label="task.priority" />
 			<Chip v-if="task.task_size" icon="timer" :label="task.task_size" :title="`Size ${sizeLabel(task.task_size)}`" />
 			<Chip v-if="task.task_type" :label="task.task_type" />
+			<Chip v-if="task.ob_module" icon="layers" :label="task.ob_module" />
 			<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" :title="due.title" />
 			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
 				<Chip tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
@@ -28,7 +29,7 @@
 			</Tooltip>
 		</div>
 
-		<footer class="mt-2 flex min-h-6 items-center gap-3 text-xs tabular-nums text-ink-gray-5">
+		<footer class="mt-2 flex min-h-6 items-center gap-3 text-sm tabular-nums text-ink-gray-5">
 			<span v-if="task.checklist_total" class="flex items-center gap-1.5" :title="`${task.checklist_done} of ${task.checklist_total} checklist items done`">
 				<Icon icon="list-checks" class="size-3.5" />
 				{{ task.checklist_done }}/{{ task.checklist_total }}
@@ -88,6 +89,7 @@ const hasChips = computed(
 	() =>
 		(props.showProject && props.task.project_name) ||
 		props.task.task_type ||
+		props.task.ob_module ||
 		props.task.task_size ||
 		priorityOnCard(props.task.priority) ||
 		due.value ||

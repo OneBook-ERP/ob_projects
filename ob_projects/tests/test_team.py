@@ -2,6 +2,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
+from ob_projects.api.scheduling import unschedule_task
 from ob_projects.api.tasks import assign_and_schedule, quick_add_task
 from ob_projects.api.team import get_team_schedule
 
@@ -84,6 +85,41 @@ class TestTeamSchedule(IntegrationTestCase):
 		self.assertEqual([person["user"] for person in card["assignees"]], [second])
 		self.assertEqual(str(card["planned_start"]), f"{today()} 14:00:00")
 		self.assertEqual(str(card["planned_date"]), today())
+
+	def test_keep_others_adds_the_person_instead_of_replacing_the_pair(self):
+		first, second, third = self._member("Dina"), self._member("Eli"), self._member("Fay")
+		card = quick_add_task("Shared work", self._project(), assignees=[first, second])
+
+		card = assign_and_schedule(
+			card["name"], third, f"{today()} 09:00:00", f"{today()} 10:00:00", keep_others=True
+		)
+
+		self.assertEqual(sorted(person["user"] for person in card["assignees"]), sorted([first, second, third]))
+
+	def test_a_shared_task_scheduled_for_one_person_shows_in_both_rows(self):
+		first, second = self._member("Gita"), self._member("Hari")
+		project = self._project()
+		card = quick_add_task("Pair task", project, assignees=[first, second])
+
+		assign_and_schedule(card["name"], first, f"{today()} 11:00:00", f"{today()} 12:00:00", keep_others=True)
+
+		schedule = get_team_schedule(today())
+		for user in (first, second):
+			self.assertEqual([task["name"] for task in self._row(schedule, user)["tasks"]], [card["name"]])
+
+	def test_unscheduling_keeps_the_people_and_clears_the_slot(self):
+		member = self._member("Ira")
+		project = self._project()
+		card = quick_add_task("Back to the backlog", project, assignee=member)
+		assign_and_schedule(card["name"], member, f"{today()} 13:00:00", f"{today()} 14:00:00")
+
+		unschedule_task(card["name"])
+
+		schedule = get_team_schedule(today())
+		row = self._row(schedule, member)
+		self.assertEqual(row["tasks"], [])
+		self.assertEqual(row["unscheduled_count"], 1)
+		self.assertIn(card["name"], [task["name"] for task in schedule["backlog"]["unscheduled"]])
 
 	def test_assign_and_schedule_rejects_end_before_start(self):
 		member = self._member("Cy")

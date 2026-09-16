@@ -1,9 +1,33 @@
 """Records the app needs on every site, created on install and migrate."""
 
+import json
+
 import frappe
+
+from ob_projects.notifications import APP_PATH
+
+WORKSPACE_NAME = "OB Projects"
+WORKSPACE_CONTENT = [
+	{"id": "ob-header", "type": "header", "data": {"text": '<span class="h4"><b>OB Projects</b></span>', "col": 12}},
+	{"id": "ob-shortcut", "type": "shortcut", "data": {"shortcut_name": "Open OB Projects", "col": 4}},
+	{"id": "ob-work", "type": "card", "data": {"card_name": "Work", "col": 4}},
+	{"id": "ob-setup", "type": "card", "data": {"card_name": "Setup", "col": 4}},
+]
 
 DEFAULT_TASK_TYPES = ["Bug", "Print Format", "Report", "Workflow Customization", "Integration", "New Feature", "Training"]
 DEFAULT_TASK_SIZES = [("XS", "15 min", 15), ("S", "30 min", 30), ("M", "1 hour", 60), ("L", "2 hours", 120), ("XL", "4+ hours", 240)]
+DEFAULT_MODULES = [
+	("Accounts", "Ledgers, taxes, payments and financial reports"),
+	("Sales", "Quotations, orders, invoices and pricing"),
+	("Purchase", "Suppliers, purchase orders and bills"),
+	("Inventory", "Items, warehouses, stock moves and valuation"),
+	("Manufacturing", "BOMs, work orders and production planning"),
+	("CRM", "Leads, opportunities and customer follow-up"),
+	("HR & Payroll", "Employees, attendance, leave and salaries"),
+	("Projects", "Project delivery, tasks and timesheets"),
+	("Reports & Dashboards", "Reports, print formats and dashboards"),
+	("Integrations", "Data migration, APIs and third-party systems"),
+]
 
 
 def ensure_task_types():
@@ -36,9 +60,55 @@ def ensure_task_sizes():
 		frappe.get_doc(doctype="Task Size", size=size, estimate=estimate, minutes=minutes).insert(ignore_permissions=True)
 
 
+def ensure_modules():
+	"""Modules group work by the part of the client's business it touches. They are
+	configurable in Settings; a site with none gets the usual ERP breakdown."""
+	if frappe.db.count("OB Project Module"):
+		return
+	for order, (name, description) in enumerate(DEFAULT_MODULES):
+		frappe.get_doc(
+			doctype="OB Project Module", module_name=name, description=description, sort_order=order
+		).insert(ignore_permissions=True)
+
+
 def ensure_settings():
 	if frappe.db.exists("Singles", {"doctype": "OB Projects Settings"}):
 		return
 	settings = frappe.get_doc("OB Projects Settings")
 	settings.update({"workday_start_hour": 9, "workday_end_hour": 18, "capacity_hours": 8, "daily_digest": 1})
 	settings.save(ignore_permissions=True)
+
+
+def ensure_workspace():
+	"""A Desk workspace so people working in ERPNext can jump into OB Projects, and
+	so the app's setup records are one click away. Rebuilt on every migrate."""
+	workspace = (
+		frappe.get_doc("Workspace", WORKSPACE_NAME)
+		if frappe.db.exists("Workspace", WORKSPACE_NAME)
+		else frappe.new_doc("Workspace")
+	)
+	workspace.update(
+		{
+			"name": WORKSPACE_NAME,
+			"label": WORKSPACE_NAME,
+			"title": WORKSPACE_NAME,
+			"module": "OB Projects",
+			"icon": "project",
+			"public": 1,
+			"sequence_id": 20,
+			"content": json.dumps(WORKSPACE_CONTENT),
+		}
+	)
+	workspace.set("shortcuts", [])
+	workspace.append(
+		"shortcuts",
+		{"type": "URL", "label": "Open OB Projects", "url": APP_PATH, "color": "Blue", "icon": "project"},
+	)
+	workspace.set("links", [])
+	workspace.append("links", {"type": "Card Break", "label": "Work", "link_count": 2})
+	for doctype in ("Task", "Project"):
+		workspace.append("links", {"type": "Link", "link_type": "DocType", "link_to": doctype, "label": doctype})
+	workspace.append("links", {"type": "Card Break", "label": "Setup", "link_count": 3})
+	for doctype in ("OB Project Module", "Task Size", "OB Projects Settings"):
+		workspace.append("links", {"type": "Link", "link_type": "DocType", "link_to": doctype, "label": doctype})
+	workspace.save(ignore_permissions=True)

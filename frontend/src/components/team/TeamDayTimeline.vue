@@ -1,15 +1,15 @@
 <template>
-	<div class="min-h-0 min-w-0 flex-1 overflow-auto">
+	<div ref="scrollerRef" class="min-h-0 min-w-0 flex-1 overflow-auto">
 		<div class="relative" :style="{ width: `${HEADER_W + trackWidth}px`, minWidth: '100%' }">
 			<div class="sticky top-0 z-20 flex border-b border-outline-gray-2 bg-surface-white">
-				<div class="sticky left-0 z-10 flex shrink-0 items-center border-r border-outline-gray-2 bg-surface-white px-4 text-xs font-medium text-ink-gray-5" :style="{ width: `${HEADER_W}px` }">
+				<div class="sticky left-0 z-10 flex shrink-0 items-center border-r border-outline-gray-2 bg-surface-white px-4 text-sm font-medium text-ink-gray-5" :style="{ width: `${HEADER_W}px` }">
 					{{ rows.length }} {{ rows.length === 1 ? 'person' : 'people' }}
 				</div>
 				<div class="relative h-9 shrink-0" :style="{ width: `${trackWidth}px` }">
 					<span
 						v-for="hour in hours"
 						:key="hour"
-						class="absolute inset-y-0 flex items-center border-l border-outline-gray-1 pl-1.5 text-xs tabular-nums text-ink-gray-5"
+						class="absolute inset-y-0 flex items-center border-l border-outline-gray-1 pl-1.5 text-sm tabular-nums text-ink-gray-5"
 						:style="{ left: `${x(hour * 60)}px` }"
 					>
 						{{ clockLabel(hour * 60).replace(':00', '') }}
@@ -35,7 +35,7 @@
 						v-for="slot in row.free"
 						:key="slot.startMin"
 						type="button"
-						class="group absolute flex items-center justify-center gap-1 rounded-md border border-dashed border-transparent text-xs text-ink-gray-4 transition-colors hover:border-outline-green-2 hover:bg-surface-green-1 hover:text-ink-green-3 focus-visible:border-outline-green-2 focus-visible:bg-surface-green-1 focus-visible:text-ink-green-3 focus-visible:outline-none"
+						class="group absolute flex items-center justify-center gap-1 rounded-md border border-dashed border-transparent text-sm text-ink-gray-4 transition-colors hover:border-outline-green-2 hover:bg-surface-green-1 hover:text-ink-green-3 focus-visible:border-outline-green-2 focus-visible:bg-surface-green-1 focus-visible:text-ink-green-3 focus-visible:outline-none"
 						:style="{ left: `${x(slot.startMin) + 2}px`, width: `${x(slot.endMin) - x(slot.startMin) - 4}px`, top: `${ROW_PAD}px`, bottom: `${ROW_PAD}px` }"
 						:aria-label="`${row.full_name} is free ${clockLabel(slot.startMin)} to ${clockLabel(slot.endMin)}. Assign work`"
 						@click="$emit('slot', row, slot)"
@@ -49,7 +49,7 @@
 						class="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-outline-gray-4 bg-surface-gray-2"
 						:style="{ left: `${x(preview.startMin)}px`, width: `${x(preview.endMin) - x(preview.startMin)}px`, top: `${ROW_PAD}px`, height: `${LANE_H - 6}px` }"
 					>
-						<span class="px-2 text-[11px] font-medium text-ink-gray-7">{{ clockLabel(preview.startMin) }}</span>
+						<span class="px-2 text-xs font-medium text-ink-gray-7">{{ clockLabel(preview.startMin) }}</span>
 					</div>
 
 					<button
@@ -74,12 +74,14 @@
 						@dragend="endDrag"
 						@click="openTask(block.task.name)"
 					>
-						<span class="flex min-w-0 items-center gap-1 text-xs font-medium text-ink-gray-9">
+						<span class="flex min-w-0 items-center gap-1 text-sm font-medium text-ink-gray-9">
 							<Icon v-if="block.conflict" icon="triangle-alert" class="size-3 shrink-0 text-ink-red-4" />
 							<span class="truncate">{{ block.task.subject }}</span>
 						</span>
-						<span class="truncate text-[11px] text-ink-gray-6">
-							{{ clockLabel(block.startMin) }} · {{ block.task.customer_short_name || block.task.project_name }}
+						<span class="flex min-w-0 items-center gap-1.5 text-xs text-ink-gray-6">
+							<span class="truncate">{{ clockLabel(block.startMin) }} · {{ block.task.customer_short_name || block.task.project_name }}</span>
+							<!-- Shared work keeps everyone's face on the block, in both their rows. -->
+							<AvatarStack v-if="block.task.assignees?.length > 1" class="ml-auto shrink-0" :people="block.task.assignees" size="xs" :max="2" />
 						</span>
 					</button>
 
@@ -91,17 +93,19 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
+import AvatarStack from '@/components/ui/AvatarStack.vue'
 import ResourceRowHeader from './ResourceRowHeader.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { endScheduleDrag, scheduleDrag, startScheduleDrag } from '@/composables/useScheduleDrag'
 import { clockLabel, formatDuration, snap } from '@/design/schedule'
 import { groupOf } from '@/design/status'
 
-const HEADER_W = 248
-const HOUR_W = 96
-const LANE_H = 44
+const HEADER_W = 264
+// Hours never get narrower than this; on wide screens they stretch to fill the width.
+const MIN_HOUR_W = 96
+const LANE_H = 52
 const ROW_PAD = 8
 
 const props = defineProps({
@@ -117,14 +121,26 @@ const { openTask } = useTaskDrawer()
 const viewStartHour = computed(() => props.workday.start_hour - 1)
 const viewEndHour = computed(() => props.workday.end_hour + 1)
 const hours = computed(() => Array.from({ length: viewEndHour.value - viewStartHour.value }, (_, i) => viewStartHour.value + i))
-const trackWidth = computed(() => hours.value.length * HOUR_W)
+const scrollerRef = ref(null)
+const scrollerWidth = ref(0)
+const hourWidth = computed(() =>
+	Math.max(MIN_HOUR_W, Math.floor((scrollerWidth.value - HEADER_W) / hours.value.length)),
+)
+const trackWidth = computed(() => hours.value.length * hourWidth.value)
+
+let resizeObserver = null
+onMounted(() => {
+	resizeObserver = new ResizeObserver(([entry]) => (scrollerWidth.value = entry.contentRect.width))
+	resizeObserver.observe(scrollerRef.value)
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
 const workStartMin = computed(() => props.workday.start_hour * 60)
 const workEndMin = computed(() => props.workday.end_hour * 60)
 
 const preview = ref(null)
 
 function x(minutes) {
-	return ((minutes - viewStartHour.value * 60) / 60) * HOUR_W
+	return ((minutes - viewStartHour.value * 60) / 60) * hourWidth.value
 }
 
 function rowHeight(row) {
@@ -146,8 +162,10 @@ function blockTone(task) {
 
 function blockTitle(block) {
 	const task = block.task
-	const parts = [task.subject, `${clockLabel(block.startMin)}–${clockLabel(block.endMin)}`, task.project_name, task.cycle_status]
+	const people = (task.assignees || []).map((person) => person.full_name).join(', ')
+	const parts = [task.subject, `${clockLabel(block.startMin)}–${clockLabel(block.endMin)}`, task.project_name, task.cycle_status, people]
 	if (block.conflict) parts.push('Overlaps another task')
+	parts.push('Drag to the backlog to unschedule')
 	return parts.filter(Boolean).join(' · ')
 }
 
@@ -157,7 +175,7 @@ function onBlockDragStart(event, block, row) {
 		task: block.task,
 		fromUser: row.user,
 		durationMin: block.endMin - block.startMin,
-		grabOffsetMin: ((event.clientX - rect.left) / HOUR_W) * 60,
+		grabOffsetMin: ((event.clientX - rect.left) / hourWidth.value) * 60,
 	})
 }
 
@@ -165,7 +183,7 @@ function onDragOver(event, row) {
 	const drag = scheduleDrag.value
 	if (!drag) return
 	const left = event.currentTarget.getBoundingClientRect().left
-	const pointerMin = viewStartHour.value * 60 + ((event.clientX - left) / HOUR_W) * 60
+	const pointerMin = viewStartHour.value * 60 + ((event.clientX - left) / hourWidth.value) * 60
 	const earliest = viewStartHour.value * 60
 	const latest = viewEndHour.value * 60 - drag.durationMin
 	const startMin = Math.min(latest, Math.max(earliest, snap(pointerMin - drag.grabOffsetMin)))

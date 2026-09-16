@@ -14,6 +14,12 @@ from ob_projects.api.cards import users_info
 from ob_projects.api.client_access import _email_ready
 from ob_projects.notifications import APP_PATH, NOTIFICATION_TYPE
 
+# The bell is this app's inbox, not a mirror of Desk's. Only work that lives in
+# OB Projects counts: its own notifications, plus Frappe's own assignment and
+# mention alerts on the documents this app is about.
+APP_DOCTYPES = ["Task", "Project"]
+APP_SCOPE = [["type", "=", NOTIFICATION_TYPE], ["document_type", "in", APP_DOCTYPES]]
+
 
 @frappe.whitelist()
 def get_notifications(limit=50):
@@ -21,6 +27,7 @@ def get_notifications(limit=50):
 	logs = frappe.get_all(
 		"Notification Log",
 		filters={"for_user": user},
+		or_filters=APP_SCOPE,
 		fields=["name", "type", "subject", "title", "email_content", "document_type", "document_name", "from_user", "read", "link", "creation"],
 		order_by="creation desc",
 		limit=min(int(limit), 100),
@@ -65,10 +72,17 @@ def mark_notifications_read(names):
 
 @frappe.whitelist(methods=["POST"])
 def mark_all_notifications_read():
-	frappe.db.set_value(
-		"Notification Log", {"for_user": frappe.session.user, "read": 0}, "read", 1, update_modified=False
+	"""Clears this app's unread entries; anything else in Desk's bell is left alone."""
+	names = frappe.get_all(
+		"Notification Log",
+		filters={"for_user": frappe.session.user, "read": 0},
+		or_filters=APP_SCOPE,
+		pluck="name",
+		limit=2000,
 	)
-	return {"unread": 0}
+	if names:
+		frappe.db.set_value("Notification Log", {"name": ["in", names]}, "read", 1, update_modified=False)
+	return {"unread": _unread(frappe.session.user)}
 
 
 @frappe.whitelist()
@@ -100,7 +114,15 @@ def set_notification_settings(enabled, email_enabled):
 
 
 def _unread(user):
-	return frappe.db.count("Notification Log", {"for_user": user, "read": 0})
+	return len(
+		frappe.get_all(
+			"Notification Log",
+			filters={"for_user": user, "read": 0},
+			or_filters=APP_SCOPE,
+			pluck="name",
+			limit=1000,
+		)
+	)
 
 
 def _plain(value):

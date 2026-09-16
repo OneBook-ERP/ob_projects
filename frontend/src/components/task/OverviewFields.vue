@@ -1,18 +1,18 @@
 <template>
 	<div class="flex flex-col gap-6">
 		<div v-if="detail.is_internal && task.bounce_count && task.last_rejection_reason" class="rounded-md bg-surface-red-1 px-3 py-2.5">
-			<p class="text-xs font-medium text-ink-red-4">
+			<p class="text-sm font-medium text-ink-red-4">
 				Sent back {{ task.bounce_count === 1 ? 'once' : `${task.bounce_count} times` }} — latest feedback
 			</p>
-			<p class="mt-1 whitespace-pre-line text-sm text-ink-gray-8">{{ task.last_rejection_reason }}</p>
+			<p class="mt-1 whitespace-pre-line text-base text-ink-gray-8">{{ task.last_rejection_reason }}</p>
 		</div>
 
-		<dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-sm">
+		<dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-base">
 			<dt class="text-ink-gray-5">Assignees</dt>
 			<dd>
 				<PeoplePicker v-if="editable" :model-value="assigneeUsers" placeholder="Unassigned" @update:model-value="assign" />
 				<span v-else-if="task.assignees?.length" class="flex items-center gap-2 text-ink-gray-8">
-					<AvatarStack :people="task.assignees" size="xs" />{{ task.assignees.map((person) => person.full_name).join(', ') }}
+					<AvatarStack :people="task.assignees" size="sm" />{{ task.assignees.map((person) => person.full_name).join(', ') }}
 				</span>
 				<span v-else class="text-ink-gray-4">Unassigned</span>
 			</dd>
@@ -46,6 +46,12 @@
 				<span v-else class="text-ink-gray-8">{{ task.task_type || '—' }}</span>
 			</dd>
 
+			<dt class="text-ink-gray-5">Module</dt>
+			<dd>
+				<Picker v-if="editable" :model-value="task.ob_module" :options="moduleOptions()" placeholder="No module" @update:model-value="(value) => save({ ob_module: value })" />
+				<span v-else class="text-ink-gray-8">{{ task.ob_module || '—' }}</span>
+			</dd>
+
 			<dt class="text-ink-gray-5">Due date</dt>
 			<dd>
 				<DatePicker v-if="editable" :model-value="dateOnly(task.exp_end_date)" placeholder="No due date" clearable @change="(value) => save({ exp_end_date: value || null })" />
@@ -68,13 +74,13 @@
 						:href="deskLink"
 						target="_blank"
 						rel="noopener"
-						class="inline-flex items-center gap-1 rounded bg-surface-gray-2 px-1.5 py-0.5 text-xs text-ink-gray-7 hover:bg-surface-gray-3"
+						class="inline-flex items-center gap-1 rounded bg-surface-gray-2 px-1.5 py-0.5 text-sm text-ink-gray-7 hover:bg-surface-gray-3"
 					>
 						{{ task.context_doctype }} · {{ task.context_record }}
 						<Icon icon="external-link" class="size-3" />
 					</a>
 					<Tooltip v-else text="You don't have access to this record">
-						<span class="inline-flex cursor-not-allowed items-center gap-1 rounded bg-surface-gray-1 px-1.5 py-0.5 text-xs text-ink-gray-4">
+						<span class="inline-flex cursor-not-allowed items-center gap-1 rounded bg-surface-gray-1 px-1.5 py-0.5 text-sm text-ink-gray-4">
 							{{ task.context_doctype }} · {{ task.context_record }}
 						</span>
 					</Tooltip>
@@ -84,8 +90,8 @@
 
 		<section class="flex flex-col gap-2">
 			<div class="flex items-center justify-between">
-				<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Description</h3>
-				<Button v-if="editable && !editingDescription" size="sm" variant="ghost" :label="task.description ? 'Edit' : 'Add'" @click="startEditingDescription" />
+				<h3 class="text-sm font-medium uppercase tracking-wide text-ink-gray-5">Description</h3>
+				<Button v-if="editable && !editingDescription" variant="ghost" :label="task.description ? 'Edit' : 'Add'" @click="startEditingDescription" />
 			</div>
 			<template v-if="editingDescription">
 				<RichTextEditor v-model="draftDescription" placeholder="Context, acceptance criteria, links" autofocus />
@@ -101,10 +107,10 @@
 				@click="editable && startEditingDescription()"
 				v-html="task.description"
 			/>
-			<button v-else-if="editable" type="button" class="rounded-md border border-dashed border-outline-gray-2 px-3 py-3 text-left text-sm text-ink-gray-4 hover:border-outline-gray-3" @click="startEditingDescription">
+			<button v-else-if="editable" type="button" class="rounded-md border border-dashed border-outline-gray-2 px-3 py-3 text-left text-base text-ink-gray-4 hover:border-outline-gray-3" @click="startEditingDescription">
 				Add a description…
 			</button>
-			<p v-else class="text-sm text-ink-gray-4">No description.</p>
+			<p v-else class="text-base text-ink-gray-4">No description.</p>
 		</section>
 	</div>
 </template>
@@ -123,7 +129,7 @@ import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { formatDate } from '@/design/dates'
 import { priorityMeta } from '@/design/priority'
-import { projectOptions, sizeLabel, sizeOptions, useMeta } from '@/stores/meta'
+import { moduleOptions, projectOptions, sizeLabel, sizeOptions, useMeta } from '@/stores/meta'
 
 const props = defineProps({ detail: { type: Object, required: true } })
 

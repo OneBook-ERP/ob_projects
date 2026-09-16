@@ -10,16 +10,16 @@ app_license = "mit"
 
 required_apps = ["erpnext"]
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "ob_projects",
-# 		"logo": "/assets/ob_projects/logo.png",
-# 		"title": "OB Projects",
-# 		"route": "/ob_projects",
-# 		"has_permission": "ob_projects.api.permission.has_app_permission"
-# 	}
-# ]
+# Shown on Frappe's /apps screen and in the Desk app switcher.
+add_to_apps_screen = [
+	{
+		"name": "ob_projects",
+		"logo": "/assets/ob_projects/images/logo.svg",
+		"title": "OB Projects",
+		"route": "/ob-projects",
+		"has_permission": "ob_projects.api.access.has_app_permission",
+	}
+]
 
 # Includes in <head>
 # ------------------

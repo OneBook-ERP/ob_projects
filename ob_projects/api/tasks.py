@@ -19,6 +19,7 @@ EDITABLE_TASK_FIELDS = (
 	"project",
 	"task_type",
 	"task_size",
+	"ob_module",
 	"priority",
 	"planned_date",
 	"planned_start",
@@ -41,6 +42,7 @@ def quick_add_task(
 	planned_date=None,
 	task_type=None,
 	task_size=None,
+	ob_module=None,
 	priority=None,
 	description=None,
 	checklist=None,
@@ -67,6 +69,7 @@ def quick_add_task(
 		planned_date=planned_date or None,
 		task_type=task_type or None,
 		task_size=task_size or None,
+		ob_module=ob_module or None,
 		description=description or None,
 	)
 	if priority:
@@ -96,12 +99,13 @@ def assign_task(task_name, assignee=None, assignees=None):
 
 @frappe.whitelist(methods=["POST"])
 @retry_on_conflict
-def assign_and_schedule(task_name, assignee, planned_start, planned_end, from_user=None):
+def assign_and_schedule(task_name, assignee, planned_start, planned_end, from_user=None, keep_others=False):
 	"""Put a task in someone's time slot — the Team view's single move.
 
 	Dragged from another person's row (`from_user`), only that person is swapped
 	and co-assignees stay. Dropped from the backlog or picked in a slot, the task
-	goes to `assignee` alone unless they are already on it.
+	goes to `assignee` alone, unless they are already on it or `keep_others` says
+	to add them to the people already working on it.
 	"""
 	task = _writable_task(task_name)
 	start, end = _slot(planned_start, planned_end)
@@ -114,6 +118,8 @@ def assign_and_schedule(task_name, assignee, planned_start, planned_end, from_us
 		people = list(dict.fromkeys(assignee if user == from_user else user for user in current))
 	elif assignee in current:
 		people = current
+	elif frappe.parse_json(keep_others) and current:
+		people = [*current, assignee]
 	else:
 		people = [assignee]
 
@@ -142,6 +148,10 @@ def update_task(task_name, fields):
 	task.update({field: (value if value != "" else None) for field, value in fields.items()})
 	if fields.get("planned_start"):
 		task.planned_date = get_datetime(fields["planned_start"]).date()
+	if "planned_date" in fields and not fields["planned_date"]:
+		# Clearing the planned day takes the task off the timeline altogether.
+		task.planned_start = None
+		task.planned_end = None
 	task.save()
 	return _card(task.name)
 

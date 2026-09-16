@@ -24,6 +24,8 @@ def get_session_user():
 		"user_image": user_image,
 		"is_internal": internal,
 		"is_system_manager": is_system_manager(),
+		# Only System Users can open Desk, so only they get the switcher's Desk entry.
+		"can_open_desk": frappe.db.get_value("User", user, "user_type") == "System User",
 		"customer": customer,
 		"customer_name": customer_name,
 		"customer_short_name": short_name,
