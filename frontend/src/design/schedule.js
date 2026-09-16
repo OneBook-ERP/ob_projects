@@ -1,6 +1,9 @@
 import { parseDate } from './dates'
 
 export const SLOT_MINUTES = 30
+// Blocks are as long as the task's size says, within these bounds.
+export const MIN_DURATION = 15
+export const MAX_DURATION = 8 * 60
 
 export function minutesOfDay(date) {
 	return date.getHours() * 60 + date.getMinutes()
@@ -21,7 +24,7 @@ export function taskSpan(task) {
 	if (!task.planned_start) return null
 	const start = parseDate(task.planned_start)
 	let end = task.planned_end ? parseDate(task.planned_end) : null
-	if (!end || end <= start) end = new Date(start.getTime() + 60 * 60000)
+	if (!end || end <= start) end = new Date(start.getTime() + sizeDuration(task) * 60000)
 	return { startMin: minutesOfDay(start), endMin: Math.min(24 * 60, minutesOfDay(start) + (end - start) / 60000) }
 }
 
@@ -130,8 +133,19 @@ export function weekDays(isoDate) {
 	})
 }
 
-/** How long a slot a task should take: its size, snapped to the timeline, 30 min to 4 h. */
+/**
+ * How long a slot a task should take. The task's size is the estimate people
+ * already agreed on (XS is 15 minutes, XL four hours), so a dragged task books
+ * exactly that. Sizes are editable in Settings, hence the guard rails: at least
+ * a quarter of an hour, at most a full day. Unsized tasks fall back to an hour.
+ */
 export function sizeDuration(task, fallback = 60) {
 	const minutes = task?.size_minutes || fallback
-	return Math.min(240, Math.max(SLOT_MINUTES, snap(minutes)))
+	return Math.min(MAX_DURATION, Math.max(MIN_DURATION, Math.round(minutes)))
+}
+
+/** The span of a task already on the timeline, in minutes, or its size if it has none. */
+export function plannedDuration(task) {
+	const span = taskSpan(task)
+	return span ? span.endMin - span.startMin : sizeDuration(task)
 }

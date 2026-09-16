@@ -1,7 +1,9 @@
+from datetime import datetime, timedelta
+
 import frappe
 from frappe import _
 from frappe.desk.form import assign_to
-from frappe.utils import escape_html, get_datetime
+from frappe.utils import cint, escape_html, get_datetime, getdate
 from frappe.utils.html_utils import sanitize_html
 
 from ob_projects.api.access import assert_can_read_task, assert_internal, is_internal, is_project_owner
@@ -20,6 +22,7 @@ EDITABLE_TASK_FIELDS = (
 	"task_type",
 	"task_size",
 	"ob_module",
+	"ob_activity_type",
 	"priority",
 	"planned_date",
 	"planned_start",
@@ -146,14 +149,44 @@ def update_task(task_name, fields):
 		frappe.throw(_("A task needs a subject."))
 
 	task.update({field: (value if value != "" else None) for field, value in fields.items()})
-	if fields.get("planned_start"):
-		task.planned_date = get_datetime(fields["planned_start"]).date()
-	if "planned_date" in fields and not fields["planned_date"]:
-		# Clearing the planned day takes the task off the timeline altogether.
-		task.planned_start = None
-		task.planned_end = None
+	_align_schedule(task, fields)
 	task.save()
 	return _card(task.name)
+
+
+def _align_schedule(task, fields):
+	"""Keep the planned day, the slot on the timeline and the task's size in step.
+
+	The timeline reads `planned_start`/`planned_end`, so an edit elsewhere in the
+	task has to move them too: clearing the day takes the task off the timeline,
+	moving the day carries the slot with it, and resizing the task stretches the
+	block it already occupies.
+	"""
+	if fields.get("planned_start"):
+		task.planned_date = get_datetime(fields["planned_start"]).date()
+		return
+
+	if "planned_date" in fields and not fields["planned_date"]:
+		task.planned_start = None
+		task.planned_end = None
+		return
+
+	if not task.planned_start:
+		return
+
+	if fields.get("planned_date"):
+		# The time of day and the length stay; only the date moves.
+		start = get_datetime(task.planned_start)
+		end = get_datetime(task.planned_end) if task.planned_end else None
+		new_day = getdate(fields["planned_date"])
+		task.planned_start = datetime.combine(new_day, start.time())
+		if end:
+			task.planned_end = get_datetime(task.planned_start) + (end - start)
+
+	if "task_size" in fields and "planned_end" not in fields:
+		minutes = frappe.db.get_value("Task Size", task.task_size, "minutes") if task.task_size else None
+		if minutes:
+			task.planned_end = get_datetime(task.planned_start) + timedelta(minutes=cint(minutes))
 
 
 @frappe.whitelist(methods=["POST"])

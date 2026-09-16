@@ -63,11 +63,14 @@ const subject = ref('')
 const project = ref(null)
 const dueDate = ref('')
 const saving = ref(false)
+// How long the slot stays when the start time moves: the picked task's size.
+let duration = 60
 
 watch(open, (isOpen) => {
 	if (!isOpen || !props.slot) return
 	startMin.value = props.slot.startMin
 	endMin.value = Math.min(props.slot.endMin, props.slot.startMin + 60)
+	duration = 60
 	mode.value = 'existing'
 	taskName.value = null
 	subject.value = ''
@@ -79,14 +82,21 @@ const startOptions = computed(() => timeOptions(props.workday.start_hour - 1, pr
 const endOptions = computed(() => timeOptions(props.workday.start_hour - 1, props.workday.end_hour + 1).filter((option) => option.value > startMin.value))
 const dayLabel = computed(() => formatDate(props.date, { weekday: 'long', day: 'numeric', month: 'long' }))
 
-// Picking a sized task stretches the slot to fit it.
+// Picking a task fits the slot to its size.
 watch(taskName, (name) => {
 	const task = [...props.backlog.unscheduled, ...props.backlog.unassigned].find((row) => row.name === name)
-	if (task?.size_minutes) endMin.value = startMin.value + sizeDuration(task)
+	if (!task) return
+	duration = sizeDuration(task)
+	endMin.value = startMin.value + duration
 })
 
 watch(startMin, (value) => {
-	if (endMin.value <= value) endMin.value = value + 60
+	if (endMin.value <= value) endMin.value = value + duration
+})
+
+// A hand-picked end time wins over the size until another task is chosen.
+watch(endMin, (value) => {
+	if (value > startMin.value) duration = value - startMin.value
 })
 
 const clashes = computed(() =>
