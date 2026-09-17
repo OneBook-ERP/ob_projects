@@ -36,7 +36,7 @@
 				<EmptyState icon="users-round" title="No team members yet" message="People with an active Employee record and login show up here." />
 			</template>
 			<div class="flex min-h-0 flex-1">
-				<TeamDayTimeline v-if="prefs.view === 'day'" :rows="dayRows" :workday="workday" :now-min="nowMin" @slot="openSlot" @move="move" />
+				<TeamDayTimeline v-if="prefs.view === 'day'" :rows="dayRows" :workday="workday" :now-min="nowMin" @slot="openSlot" @move="move" @resize="resizeBlock" />
 				<TeamWeekGrid v-else :rows="weekRows" :days="days" :workday="workday" :today="today" @pick-day="pickDay" />
 				<TeamBacklog v-if="prefs.showBacklog && schedule.data" class="hidden w-80 shrink-0 lg:flex 2xl:w-96" :backlog="schedule.data.backlog" @unschedule="unschedule" />
 			</div>
@@ -227,6 +227,20 @@ function moveTitle(task, row, fromUser) {
 	// A backlog drop keeps whoever was already on the task, so say so.
 	if (people.length && !people.includes(row.user)) return `Added ${row.full_name}`
 	return `Scheduled for ${row.full_name}`
+}
+
+async function resizeBlock(task, startMin, endMin) {
+	try {
+		await callForTask(task.name, 'ob_projects.api.scheduling.reschedule_task', {
+			task_name: task.name,
+			planned_start: toISODateTime(atMinutes(date.value, startMin)),
+			planned_end: toISODateTime(atMinutes(date.value, endMin)),
+		})
+		emitChange('task', task.name)
+	} catch (error) {
+		showToast({ title: "Couldn't resize the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		schedule.reload()
+	}
 }
 
 async function unschedule(task) {

@@ -35,7 +35,7 @@
 				</button>
 				<span class="mt-1.5 flex flex-wrap gap-1">
 					<Chip :label="task.customer_short_name || task.project_name" icon="briefcase" />
-					<Chip v-if="task.task_size" icon="timer" :label="task.task_size" />
+					<Chip icon="timer" :label="formatDuration(sizeDuration(task))" :title="task.task_size ? `Size ${task.task_size}` : 'No size — books an hour'" />
 					<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
 				</span>
 			</li>
@@ -55,7 +55,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { endScheduleDrag, scheduleDrag, startScheduleDrag } from '@/composables/useScheduleDrag'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
-import { sizeDuration } from '@/design/schedule'
+import { formatDuration, sizeDuration } from '@/design/schedule'
 
 const props = defineProps({ backlog: { type: Object, required: true } })
 const emit = defineEmits(['unschedule'])

@@ -44,6 +44,7 @@ import NotificationSettings from '@/components/Settings/NotificationSettings.vue
 import ProfileSettings from '@/components/Settings/ProfileSettings.vue'
 import TaskSizesSettings from '@/components/Settings/TaskSizesSettings.vue'
 import TaskTypesSettings from '@/components/Settings/TaskTypesSettings.vue'
+import TimesheetSettings from '@/components/Settings/TimesheetSettings.vue'
 import WorkingHoursSettings from '@/components/Settings/WorkingHoursSettings.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -58,6 +59,7 @@ const SECTIONS = [
 	{ key: 'types', label: 'Task types', icon: 'tag', group: 'Workspace', component: markRaw(TaskTypesSettings) },
 	{ key: 'modules', label: 'Modules', icon: 'layers', group: 'Workspace', component: markRaw(ModulesSettings) },
 	{ key: 'hours', label: 'Working hours', icon: 'clock', group: 'Workspace', component: markRaw(WorkingHoursSettings) },
+	{ key: 'timesheets', label: 'Timesheets', icon: 'timer', group: 'Workspace', component: markRaw(TimesheetSettings) },
 ]
 
 const route = useRoute()

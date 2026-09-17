@@ -1,6 +1,6 @@
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import today
+from frappe.utils import add_days, today
 
 from ob_projects.api.concurrency import retry_on_conflict
 from ob_projects.api.lifecycle import transition_task
@@ -135,6 +135,46 @@ class TestTaskExtras(IntegrationTestCase):
 		self.assertIn("Urgent", meta["priorities"])
 		self.assertIn("Report", meta["task_types"])
 		self.assertIn("Sales", [row.module_name for row in meta["modules"]])
+
+	def test_resizing_the_task_stretches_the_block_it_occupies(self):
+		card = quick_add_task(
+			"Sized on the timeline",
+			self.project,
+			task_size="M",
+			planned_start=f"{today()} 09:00:00",
+			planned_end=f"{today()} 10:00:00",
+		)
+
+		update_task(card["name"], {"task_size": "L"})
+
+		task = frappe.db.get_value("Task", card["name"], ["planned_start", "planned_end"], as_dict=True)
+		self.assertEqual(str(task.planned_start), f"{today()} 09:00:00")
+		self.assertEqual(str(task.planned_end), f"{today()} 11:00:00")
+
+	def test_an_unscheduled_task_is_not_given_a_slot_by_its_size(self):
+		card = quick_add_task("Sized but unplanned", self.project, task_size="M")
+
+		update_task(card["name"], {"task_size": "L"})
+
+		task = frappe.db.get_value("Task", card["name"], ["planned_start", "planned_end"], as_dict=True)
+		self.assertIsNone(task.planned_start)
+		self.assertIsNone(task.planned_end)
+
+	def test_moving_the_planned_day_carries_the_time_and_length(self):
+		card = quick_add_task(
+			"Moves day",
+			self.project,
+			planned_start=f"{today()} 14:00:00",
+			planned_end=f"{today()} 15:30:00",
+		)
+		tomorrow = add_days(today(), 1)
+
+		update_task(card["name"], {"planned_date": tomorrow})
+
+		task = frappe.db.get_value("Task", card["name"], ["planned_date", "planned_start", "planned_end"], as_dict=True)
+		self.assertEqual(str(task.planned_date), tomorrow)
+		self.assertEqual(str(task.planned_start), f"{tomorrow} 14:00:00")
+		self.assertEqual(str(task.planned_end), f"{tomorrow} 15:30:00")
 
 	def test_clearing_the_planned_day_takes_the_task_off_the_timeline(self):
 		card = quick_add_task("Planned then not", self.project, planned_start=f"{today()} 09:00:00", planned_end=f"{today()} 10:00:00")

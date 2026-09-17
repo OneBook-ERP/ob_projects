@@ -49,14 +49,16 @@
 						class="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-outline-gray-4 bg-surface-gray-2"
 						:style="{ left: `${x(preview.startMin)}px`, width: `${x(preview.endMin) - x(preview.startMin)}px`, top: `${ROW_PAD}px`, height: `${LANE_H - 6}px` }"
 					>
-						<span class="px-2 text-xs font-medium text-ink-gray-7">{{ clockLabel(preview.startMin) }}</span>
+						<span class="px-2 text-xs font-medium text-ink-gray-7">
+							{{ clockLabel(preview.startMin) }} · {{ formatDuration(preview.endMin - preview.startMin) }}
+						</span>
 					</div>
 
 					<button
 						v-for="block in row.blocks"
 						:key="block.task.name"
 						type="button"
-						draggable="true"
+						:draggable="!resize.preview"
 						:class="[
 							'absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-2 py-1 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4',
 							blockTone(block.task),
@@ -64,7 +66,7 @@
 						]"
 						:style="{
 							left: `${x(block.startMin) + 1}px`,
-							width: `${Math.max(24, x(block.endMin) - x(block.startMin) - 2)}px`,
+							width: `${Math.max(24, x(endOf(block)) - x(block.startMin) - 2)}px`,
 							top: `${ROW_PAD + block.lane * LANE_H}px`,
 							height: `${LANE_H - 6}px`,
 						}"
@@ -83,6 +85,12 @@
 							<!-- Shared work keeps everyone's face on the block, in both their rows. -->
 							<AvatarStack v-if="block.task.assignees?.length > 1" class="ml-auto shrink-0" :people="block.task.assignees" size="xs" :max="2" />
 						</span>
+						<span
+							class="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
+							title="Drag to change how long this takes"
+							@pointerdown.stop.prevent="startResize($event, block)"
+							@click.stop
+						/>
 					</button>
 
 					<div v-if="nowMin !== null" class="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-red-500" :style="{ left: `${x(nowMin)}px` }" aria-hidden="true" />
@@ -100,6 +108,7 @@ import ResourceRowHeader from './ResourceRowHeader.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { endScheduleDrag, scheduleDrag, startScheduleDrag } from '@/composables/useScheduleDrag'
 import { clockLabel, formatDuration, snap } from '@/design/schedule'
+import { useBlockResize } from '@/composables/useBlockResize'
 import { groupOf } from '@/design/status'
 
 const HEADER_W = 264
@@ -114,7 +123,7 @@ const props = defineProps({
 	workday: { type: Object, required: true },
 	nowMin: { type: Number, default: null },
 })
-const emit = defineEmits(['slot', 'move'])
+const emit = defineEmits(['slot', 'move', 'resize'])
 
 const { openTask } = useTaskDrawer()
 
@@ -138,6 +147,20 @@ const workStartMin = computed(() => props.workday.start_hour * 60)
 const workEndMin = computed(() => props.workday.end_hour * 60)
 
 const preview = ref(null)
+const resize = useBlockResize({
+	axis: 'x',
+	minutesPerPixel: () => 60 / hourWidth.value,
+	save: ({ item, startMin, endMin }) => emit('resize', item, startMin, endMin),
+})
+
+function startResize(event, block) {
+	resize.start(event, { id: block.task.name, startMin: block.startMin, endMin: block.endMin, item: block.task })
+}
+
+/** A block being resized ends where the pointer is, not where it is saved. */
+function endOf(block) {
+	return resize.preview?.id === block.task.name ? resize.preview.endMin : block.endMin
+}
 
 function x(minutes) {
 	return ((minutes - viewStartHour.value * 60) / 60) * hourWidth.value

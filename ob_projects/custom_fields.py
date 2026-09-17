@@ -135,11 +135,19 @@ def get_custom_fields():
 				"in_standard_filter": 1,
 			},
 			{
+				"fieldname": "ob_activity_type",
+				"label": "Activity Type",
+				"fieldtype": "Link",
+				"options": "Activity Type",
+				"insert_after": "ob_module",
+				"description": "Overrides the activity this task is logged as on a timesheet",
+			},
+			{
 				"fieldname": "checklist_items",
 				"label": "Checklist",
 				"fieldtype": "Table",
 				"options": "Task Checklist Item",
-				"insert_after": "ob_module",
+				"insert_after": "ob_activity_type",
 			},
 		],
 		"Project": [

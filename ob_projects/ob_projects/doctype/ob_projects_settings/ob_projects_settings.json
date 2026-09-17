@@ -28,11 +28,41 @@
             "fieldtype": "Check",
             "label": "Send the morning digest",
             "default": "1"
+        },
+        {
+            "fieldname": "timesheet_section",
+            "fieldtype": "Section Break",
+            "label": "Timesheets"
+        },
+        {
+            "fieldname": "default_activity_type",
+            "fieldtype": "Link",
+            "label": "Default Activity Type",
+            "options": "Activity Type",
+            "description": "Used when a task's type has no mapping of its own"
+        },
+        {
+            "fieldname": "activity_type_map",
+            "fieldtype": "Table",
+            "label": "Task Type Activities",
+            "options": "OB Activity Type Map",
+            "description": "Which activity a task type is logged as on the timesheet"
         }
     ],
     "permissions": [
-        {"role": "System Manager", "read": 1, "write": 1},
-        {"role": "Projects Manager", "read": 1, "write": 1},
-        {"role": "Projects User", "read": 1}
+        {
+            "role": "System Manager",
+            "read": 1,
+            "write": 1
+        },
+        {
+            "role": "Projects Manager",
+            "read": 1,
+            "write": 1
+        },
+        {
+            "role": "Projects User",
+            "read": 1
+        }
     ]
 }

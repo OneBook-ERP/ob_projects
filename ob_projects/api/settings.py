@@ -45,6 +45,11 @@ def get_workspace_settings():
 		"workday_end_hour": cint(settings.workday_end_hour),
 		"capacity_hours": flt(settings.capacity_hours),
 		"daily_digest": bool(settings.daily_digest),
+		"default_activity_type": settings.default_activity_type,
+		"activity_types": frappe.get_all("Activity Type", filters={"disabled": 0}, pluck="name", order_by="name asc"),
+		"activity_type_map": [
+			{"task_type": row.task_type, "activity_type": row.activity_type} for row in settings.activity_type_map
+		],
 		"task_sizes": [{**row, "in_use": size_use.get(row.name, 0)} for row in task_sizes()],
 		"modules": [{**row, "in_use": module_use.get(row.name, 0)} for row in project_modules()],
 		"task_types": [
@@ -66,6 +71,24 @@ def save_working_hours(workday_start_hour, workday_end_hour, capacity_hours, dai
 			"daily_digest": 1 if frappe.parse_json(daily_digest) else 0,
 		}
 	)
+	settings.save(ignore_permissions=True)
+	return get_workspace_settings()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_timesheet_settings(default_activity_type, activity_type_map):
+	"""Which activity each kind of task is logged as when a day is submitted."""
+	_assert_can_manage()
+	settings = frappe.get_doc("OB Projects Settings")
+	settings.default_activity_type = default_activity_type or None
+	settings.set("activity_type_map", [])
+	seen = set()
+	for row in frappe.parse_json(activity_type_map) or []:
+		task_type, activity_type = row.get("task_type"), row.get("activity_type")
+		if not (task_type and activity_type) or task_type in seen:
+			continue
+		seen.add(task_type)
+		settings.append("activity_type_map", {"task_type": task_type, "activity_type": activity_type})
 	settings.save(ignore_permissions=True)
 	return get_workspace_settings()
 
