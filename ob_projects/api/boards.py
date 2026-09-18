@@ -1,5 +1,6 @@
 import frappe
-from frappe.utils import add_days, getdate, today
+from frappe.query_builder.functions import Sum
+from frappe.utils import add_days, flt, getdate, time_diff_in_hours, today
 
 from ob_projects.api.access import assert_can_access_customer, assert_can_read_task, is_internal
 from ob_projects.api.cards import get_task_cards, users_info
@@ -303,7 +304,15 @@ def get_delivery_pipeline():
 	# get_list (not get_all) so User Permissions on Project are respected.
 	projects = frappe.get_list(
 		"Project",
-		fields=["name", "project_name", "customer", "delivery_stage", "project_owner", "expected_end_date"],
+		fields=[
+			"name",
+			"project_name",
+			"customer",
+			"delivery_stage",
+			"project_owner",
+			"expected_end_date",
+			"estimated_hours",
+		],
 		order_by="modified desc",
 	)
 
@@ -316,6 +325,35 @@ def get_delivery_pipeline():
 			continue
 		pipeline[stage].append(project)
 	return pipeline
+
+
+def _attach_effort(projects):
+	"""Hours against the estimate: what has been logged, and what is booked but
+	not yet submitted. Together they say how fast the budget is going."""
+	names = [project.name for project in projects]
+	detail = frappe.qb.DocType("Timesheet Detail")
+	timesheet = frappe.qb.DocType("Timesheet")
+	logged = dict(
+		frappe.qb.from_(detail)
+		.join(timesheet)
+		.on(detail.parent == timesheet.name)
+		.select(detail.project, Sum(detail.hours))
+		.where(detail.project.isin(names) & (timesheet.docstatus == 1))
+		.groupby(detail.project)
+		.run()
+	)
+
+	booked = {}
+	for block in frappe.get_all(
+		"OB Time Entry",
+		filters={"project": ["in", names or [""]], "timesheet": ["is", "not set"]},
+		fields=["project", "from_time", "to_time"],
+	):
+		booked[block.project] = booked.get(block.project, 0) + time_diff_in_hours(block.to_time, block.from_time)
+
+	for project in projects:
+		project.logged_hours = round(flt(logged.get(project.name)), 2)
+		project.booked_hours = round(flt(booked.get(project.name)), 2)
 
 
 def _attach_pipeline_rollups(projects):
@@ -340,6 +378,7 @@ def _attach_pipeline_rollups(projects):
 		if status in CLIENT_STATUSES:
 			tally["task_in_client"] += count
 
+	_attach_effort(projects)
 	customers = dict(
 		frappe.get_all(
 			"Customer",

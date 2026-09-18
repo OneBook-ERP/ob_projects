@@ -179,6 +179,13 @@ def get_custom_fields():
 				"insert_after": "delivery_stage",
 				"ignore_user_permissions": 1,
 			},
+			{
+				"fieldname": "estimated_hours",
+				"label": "Estimated Effort (Hours)",
+				"fieldtype": "Float",
+				"insert_after": "project_owner",
+				"description": "What the whole project was sold or planned as",
+			},
 		],
 		"Customer": [
 			{
