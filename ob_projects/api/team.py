@@ -36,7 +36,21 @@ def get_team_schedule(start, end=None, project=None):
 		filters=[["name", "in", names], ["cycle_status", "not in", DONE_STATUSES], *scope],
 		fields=["name", "planned_date", "exp_end_date", "bounce_count"],
 	)
-	blocked_tasks = {block.task for block in blocks if block.task}
+	# Shared work is placed per person, so "not scheduled" is per person too: a task
+	# Harris has booked is still waiting for Surya's sitting.
+	placed_by_user = {}
+	for block in blocks:
+		if block.task:
+			placed_by_user.setdefault(block.user, set()).add(block.task)
+	users_by_task = {}
+	for user, task_names in tasks_by_user.items():
+		for task_name in task_names:
+			users_by_task.setdefault(task_name, set()).add(user)
+	unplaced = [
+		task.name
+		for task in open_tasks
+		if any(task.name not in placed_by_user.get(user, set()) for user in users_by_task.get(task.name, ()))
+	]
 
 	now = getdate(today())
 	rows = []
@@ -48,7 +62,9 @@ def get_team_schedule(start, end=None, project=None):
 				**person,
 				"blocks": [block for block in blocks if block.user == person["user"]],
 				"open_count": len(their_open),
-				"unscheduled_count": sum(1 for task in their_open if task.name not in blocked_tasks),
+				"unscheduled_count": sum(
+					1 for task in their_open if task.name not in placed_by_user.get(person["user"], set())
+				),
 				"overdue_count": sum(1 for task in their_open if task.exp_end_date and getdate(task.exp_end_date) < now),
 				"bounced_count": sum(1 for task in their_open if task.bounce_count),
 			}
@@ -68,10 +84,7 @@ def get_team_schedule(start, end=None, project=None):
 			),
 			"unscheduled": _by_due_date(
 				get_task_cards(
-					[
-						["name", "in", [task.name for task in open_tasks if task.name not in blocked_tasks] or [""]],
-						*scope,
-					],
+					[["name", "in", unplaced or [""]], *scope],
 					limit=200,
 				)
 			),

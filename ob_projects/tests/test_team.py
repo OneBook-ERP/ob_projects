@@ -100,6 +100,24 @@ class TestTeamSchedule(IntegrationTestCase):
 		self.assertEqual([block["from_time"].strftime("%H:%M") for block in self._row(schedule, first)["blocks"]], ["09:00"])
 		self.assertEqual([block["from_time"].strftime("%H:%M") for block in self._row(schedule, second)["blocks"]], ["14:00"])
 
+	def test_shared_work_waits_in_the_backlog_until_everyone_has_a_sitting(self):
+		first, second = self._member("Lena"), self._member("Milo")
+		card = quick_add_task("Shared job", self._project(), assignees=[first, second])
+
+		create_block(f"{today()} 09:00:00", f"{today()} 10:00:00", task=card["name"], user=first)
+
+		schedule = get_team_schedule(today())
+		# One sitting booked, one still to place: the task stays findable.
+		self.assertIn(card["name"], [task["name"] for task in schedule["backlog"]["unscheduled"]])
+		self.assertEqual(self._row(schedule, first)["unscheduled_count"], 0)
+		self.assertEqual(self._row(schedule, second)["unscheduled_count"], 1)
+
+		create_block(f"{today()} 14:00:00", f"{today()} 15:00:00", task=card["name"], user=second)
+
+		schedule = get_team_schedule(today())
+		self.assertNotIn(card["name"], [task["name"] for task in schedule["backlog"]["unscheduled"]])
+		self.assertEqual(self._row(schedule, second)["unscheduled_count"], 0)
+
 	def test_a_task_can_be_split_into_two_sittings_in_a_day(self):
 		member = self._member("Ivy")
 		card = quick_add_task("Interrupted", self._project(), assignee=member)
