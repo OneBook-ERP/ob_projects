@@ -58,6 +58,12 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - A submitted day is locked, in the app *and* in the API: its blocks can't be moved, resized, split or deleted, and nothing new can be added to it. Corrections are made in Desk. A row is marked *completed* only for a task this app has closed, since ERPNext closes every assignment on a task it completes.
 - Installing switches on *Projects Settings → Ignore User/Employee Time Overlap*, because My Day allows overlapping blocks and the native check would otherwise reject the day.
 
+**Reports** (System Managers only)
+- **Delivery** — per project: tasks delivered, hours planned against hours logged and hours booked, the variance, how long reviews and clients take to answer, and a read: *on pace*, *ahead*, *burning fast*, *over budget*, *nothing delivered yet*.
+- **People** — per person over a period: capacity, hours logged, billable hours, hours booked but not yet submitted, utilisation, days worked against days submitted, tasks closed and tasks sent back.
+- **Tasks** — the size a task was given against the hours it took, how many sittings and over how many days, and what stands out: a long over-run, a suspiciously short one, rework, work untouched for a week, no size, overdue.
+- Every report exports to CSV, and Tasks can be filtered to one flag or one project.
+
 **Pinned views**
 - Set the filters you keep coming back to, press **Pin this view**, and it lands in the sidebar — private to you, or shared with the team by a Projects Manager.
 - A pin remembers the page, its filters, its grouping and which client it was showing. Changing a filter afterwards leaves the pin untouched.
@@ -141,10 +147,11 @@ Done and in use:
 - Timesheets submitted from My Day, with activities and billable flags
 - Modules, pinned views, notifications scoped to this app, Desk and app switching
 - Project effort estimates and the pipeline's run rate
+- Reports for System Managers: delivery, people and tasks, with CSV export
 
 Next, roughly in order:
 
-- **Reporting:** hours by client, module and person over a period, and estimate versus actual per project
+- **Reporting, deeper:** hours by module and by client across projects, and a period-on-period trend rather than a snapshot
 - **Capacity planning:** a week view that answers "can we take this on?" before work is promised
 - **Client portal depth:** attachments on client comments, and a digest of what is waiting for them
 - **Recurring work:** templates for the repeatable parts of an implementation

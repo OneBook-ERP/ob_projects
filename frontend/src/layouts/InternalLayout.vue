@@ -108,10 +108,17 @@ const NAV = [
 	{ label: 'Review queue', icon: 'circle-check', to: '/owner-queue' },
 	{ label: 'Pipeline', icon: 'trending-up', to: '/pipeline' },
 	{ label: 'Standup', icon: 'activity', to: '/standup' },
+	{ label: 'Reports', icon: 'chart-column', to: '/reports', managerOnly: true },
 	{ label: 'Settings', icon: 'settings', to: '/settings' },
 ]
 
-const navItems = computed(() => NAV.map((item) => ({ ...item, isActive: route.path === item.to })))
+// Reports read across every project and person, so they are a System Manager's.
+const navItems = computed(() =>
+	NAV.filter((item) => !item.managerOnly || session.is_system_manager).map((item) => ({
+		...item,
+		isActive: route.path === item.to,
+	})),
+)
 const mobileItems = computed(() => navItems.value.filter((item) => ['/', '/my-day', '/my-tasks', '/clients', '/owner-queue'].includes(item.to)))
 
 // Other Frappe apps, plus Desk for anyone who can open it.
