@@ -7,6 +7,16 @@
 			<p class="mt-1 whitespace-pre-line text-base text-ink-gray-8">{{ task.last_rejection_reason }}</p>
 		</div>
 
+		<button
+			v-if="task.parent_task"
+			type="button"
+			class="flex items-center gap-1.5 self-start rounded bg-surface-gray-2 px-2 py-1 text-sm text-ink-gray-7 hover:bg-surface-gray-3"
+			@click="openTask(task.parent_task)"
+		>
+			<Icon icon="corner-left-up" class="size-3.5" />
+			Part of {{ task.parent_task }}
+		</button>
+
 		<dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-base">
 			<dt class="text-ink-gray-5">Assignees</dt>
 			<dd>
@@ -95,6 +105,8 @@
 			</template>
 		</dl>
 
+		<PartsPanel :detail="detail" />
+
 		<section class="flex flex-col gap-2">
 			<div class="flex items-center justify-between">
 				<h3 class="text-sm font-medium uppercase tracking-wide text-ink-gray-5">Description</h3>
@@ -129,11 +141,13 @@ import { Button, DatePicker, Tooltip } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
 import AvatarStack from '@/components/ui/AvatarStack.vue'
 import Chip from '@/components/ui/Chip.vue'
+import PartsPanel from './PartsPanel.vue'
 import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import RichTextEditor from '@/components/ui/RichTextEditor.vue'
 import { callForTask } from '@/api'
 import { useQuery } from '@/composables/useQuery'
+import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { emitChange } from '@/realtime'
 import { formatDate, formatTime } from '@/design/dates'
 import { priorityMeta } from '@/design/priority'
@@ -141,6 +155,7 @@ import { moduleOptions, projectOptions, sizeLabel, sizeOptions, useMeta } from '
 
 const props = defineProps({ detail: { type: Object, required: true } })
 
+const { openTask } = useTaskDrawer()
 const meta = useMeta()
 // Where the work sits on people's days: one row per sitting.
 const sittingsQuery = useQuery('ob_projects.api.blocks.get_task_blocks', () => ({ task_name: props.detail.task.name }))

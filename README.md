@@ -24,6 +24,12 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - Only the project owner (or a System Manager) can approve, send back or close. Client decisions only come from the client.
 - Every move is recorded in the Task Cycle Log.
 
+**Splitting work between people**
+- Three people on one task is three pieces of work with one thing to review. **Split by assignee** in the task panel gives each person a part of their own, inheriting the project, type, module, size, priority and due date.
+- Parts are the work: each person schedules their part, logs time against it and closes it with **My part is done**. A part is never reviewed on its own and never reaches the client.
+- The task is the umbrella: it goes In Progress the moment the first part starts, and can only be submitted for review once every part is closed. From there it is the usual owner review, UAT and client approval — once, for the whole thing.
+- People can join later, and a part nobody has worked on can be removed. Clients see the task, not how the team divided it.
+
 **Blocks: who works on what, when**
 - The schedule is made of blocks — one sitting of one person's day. A task can have several: split across a day when work is interrupted, carried across days, and one per person when two people share it.
 - A block may carry no task at all: standup, admin, an interview. Those can still name a project, so the hours land somewhere.
@@ -108,7 +114,7 @@ yarn dev        # Vite dev server; API calls are proxied to your bench
 
 | Path | What lives there |
 |---|---|
-| `ob_projects/api/` | Whitelisted APIs: `tasks`, `blocks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `settings`, `meta`, `session` |
+| `ob_projects/api/` | Whitelisted APIs: `tasks`, `parts`, `blocks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `settings`, `meta`, `session` |
 | `ob_projects/api/access.py` | Who counts as a team member or client, and what each may read |
 | `ob_projects/api/concurrency.py` | `@retry_on_conflict` for task writes (see pitfalls below) |
 | `ob_projects/notifications.py` | Notification producers and the morning digest |

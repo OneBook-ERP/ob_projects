@@ -21,6 +21,8 @@ TASK_CARD_FIELDS = [
 	"planned_start",
 	"planned_end",
 	"task_type",
+	"parent_task",
+	"is_group",
 	"ob_module",
 	"ob_activity_type",
 	"context_module",
@@ -51,6 +53,7 @@ def enrich_tasks(rows):
 	)
 	files = _count_by_reference("File", "attached_to_name", names, {"attached_to_doctype": "Task"})
 	size_minutes = dict(frappe.get_all("Task Size", fields=["name", "minutes"], as_list=True))
+	parts = _part_counts(names)
 
 	for row in rows:
 		project = projects.get(row.project) or {}
@@ -64,6 +67,7 @@ def enrich_tasks(rows):
 		row.comment_count = comments.get(row.name, 0)
 		row.attachment_count = files.get(row.name, 0)
 		row.size_minutes = size_minutes.get(row.task_size)
+		row.parts_total, row.parts_done = parts.get(row.name, (0, 0))
 	return rows
 
 
@@ -117,6 +121,22 @@ def _projects_by_name(project_names):
 		project.customer_short_name = customer.get("short_name")
 		result[project.name] = project
 	return result
+
+
+def _part_counts(task_names):
+	"""How many parts a split task has, and how many are finished."""
+	task = frappe.qb.DocType("Task")
+	rows = (
+		frappe.qb.from_(task)
+		.select(task.parent_task, task.cycle_status, Count("*"))
+		.where(task.parent_task.isin(task_names))
+		.groupby(task.parent_task, task.cycle_status)
+	).run()
+	counts = {}
+	for parent, status, count in rows:
+		total, done = counts.get(parent, (0, 0))
+		counts[parent] = (total + count, done + (count if status == "Closed" else 0))
+	return counts
 
 
 def _checklist_counts(task_names):

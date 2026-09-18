@@ -34,6 +34,7 @@ declare module 'vue' {
     OverviewFields: typeof import('./src/components/task/OverviewFields.vue')['default']
     PageHeader: typeof import('./src/components/ui/PageHeader.vue')['default']
     PaletteItem: typeof import('./src/components/shell/PaletteItem.vue')['default']
+    PartsPanel: typeof import('./src/components/task/PartsPanel.vue')['default']
     PeoplePicker: typeof import('./src/components/ui/PeoplePicker.vue')['default']
     Picker: typeof import('./src/components/ui/Picker.vue')['default']
     ProfileSettings: typeof import('./src/components/Settings/ProfileSettings.vue')['default']

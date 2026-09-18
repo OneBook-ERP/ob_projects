@@ -71,7 +71,8 @@ def get_client_board(customer, filters=None, limit=BOARD_LIMIT):
 		return []
 
 	rows = get_task_cards(
-		[["project", "in", project_names], *_task_filters(filters)],
+		# Clients see the work, not how the team split it up between themselves.
+		[["project", "in", project_names], ["parent_task", "is", "not set"], *_task_filters(filters)],
 		order_by="modified desc",
 		limit=limit,
 	)
