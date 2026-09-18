@@ -490,32 +490,15 @@ class TestBoardAPIs(IntegrationTestCase):
 
 		from frappe.desk.form.assign_to import add as assign_to
 
-		low_bounce_task = frappe.get_doc(
-			doctype="Task",
-			subject="Low Bounce",
-			project=project.name,
-			planned_date=today,
-			bounce_count=0,
-		).insert()
-		assign_to({"doctype": "Task", "name": low_bounce_task.name, "assign_to": [frappe.session.user]})
+		def task(subject, **values):
+			doc = frappe.get_doc(doctype="Task", subject=subject, project=project.name, **values).insert()
+			assign_to({"doctype": "Task", "name": doc.name, "assign_to": [frappe.session.user]})
+			create_block(f"{today} 09:00:00", f"{today} 10:00:00", task=doc.name)
+			return doc
 
-		high_bounce_task = frappe.get_doc(
-			doctype="Task",
-			subject="High Bounce",
-			project=project.name,
-			planned_date=today,
-			bounce_count=3,
-		).insert()
-		assign_to({"doctype": "Task", "name": high_bounce_task.name, "assign_to": [frappe.session.user]})
-
-		closed_task = frappe.get_doc(
-			doctype="Task",
-			subject="Closed",
-			project=project.name,
-			planned_date=today,
-			cycle_status="Closed",
-		).insert()
-		assign_to({"doctype": "Task", "name": closed_task.name, "assign_to": [frappe.session.user]})
+		low_bounce_task = task("Low Bounce", bounce_count=0)
+		high_bounce_task = task("High Bounce", bounce_count=3)
+		closed_task = task("Closed", cycle_status="Closed")
 
 		result = get_standup_radar(user=frappe.session.user, date=today)
 		names = [row["name"] for row in result]
@@ -523,6 +506,33 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertEqual(names[0], high_bounce_task.name)
 		self.assertIn(low_bounce_task.name, names)
 		self.assertNotIn(closed_task.name, names)
+
+	def test_slipped_means_nothing_booked_since(self):
+		project = frappe.get_doc(doctype="Project", project_name="Slip Test Project").insert()
+		today = frappe.utils.today()
+		earlier = frappe.utils.add_days(today, -3)
+
+		from frappe.desk.form.assign_to import add as assign_to
+
+		def task(subject):
+			doc = frappe.get_doc(
+				doctype="Task", subject=subject, project=project.name, cycle_status="In Progress"
+			).insert()
+			assign_to({"doctype": "Task", "name": doc.name, "assign_to": [frappe.session.user]})
+			return doc
+
+		left_behind = task("Left behind")
+		create_block(f"{earlier} 09:00:00", f"{earlier} 10:00:00", task=left_behind.name)
+		picked_up = task("Picked up again")
+		create_block(f"{earlier} 09:00:00", f"{earlier} 10:00:00", task=picked_up.name)
+		create_block(f"{today} 09:00:00", f"{today} 10:00:00", task=picked_up.name)
+
+		reasons = {row["name"]: row["reasons"] for row in get_standup_radar(date=today)}
+
+		self.assertIn("slipped", reasons[left_behind.name])
+		# Worked again today, so it is on the plan, not behind it.
+		self.assertNotIn("slipped", reasons[picked_up.name])
+		self.assertEqual(reasons[picked_up.name], ["planned"])
 
 	def test_raises_permission_error_when_accessing_another_users_standup_radar(self):
 		# Create a test user with no roles (minimal permissions)

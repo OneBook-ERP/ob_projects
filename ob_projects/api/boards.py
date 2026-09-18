@@ -259,25 +259,31 @@ def get_standup_radar(user=None, date=None):
 	user = user or frappe.session.user
 	_assert_self_or_system_manager(user)
 
-	date = date or today()
+	date = getdate(date or today())
 	task_names = _assigned_task_names(user)
 	if not task_names:
 		return []
 
+	sittings = frappe.get_all(
+		"OB Time Entry",
+		filters={"user": user, "task": ["in", task_names]},
+		fields=["task", "entry_date"],
+	)
+	on_the_day = {row.task for row in sittings if getdate(row.entry_date) == date}
+	later = {row.task for row in sittings if getdate(row.entry_date) > date}
+	# Slipped: worked on an earlier day, with nothing booked since.
+	slipped = {row.task for row in sittings if getdate(row.entry_date) < date} - on_the_day - later
+
 	rows = get_task_cards(
-		{
-			"name": ["in", task_names],
-			"planned_date": ["<=", date],
-			"cycle_status": ["not in", DONE_STATUSES],
-		},
-		order_by="bounce_count desc, planned_date asc",
+		{"name": ["in", list(on_the_day | slipped) or [""]], "cycle_status": ["not in", DONE_STATUSES]},
+		order_by="bounce_count desc, modified asc",
 	)
 	for row in rows:
-		row.reasons = _radar_reasons(row, getdate(date))
+		row.reasons = _radar_reasons(row, date, slipped=row.name in slipped)
 	return rows
 
 
-def _radar_reasons(row, date):
+def _radar_reasons(row, date, slipped=False):
 	reasons = []
 	if row.bounce_count:
 		reasons.append("bounced")
@@ -285,7 +291,7 @@ def _radar_reasons(row, date):
 		reasons.append("needs_clarification")
 	if row.exp_end_date and getdate(row.exp_end_date) < date:
 		reasons.append("overdue")
-	if row.planned_date and getdate(row.planned_date) < date:
+	if slipped:
 		reasons.append("slipped")
 	if row.cycle_status in REVIEW_STATUSES + CLIENT_STATUSES:
 		reasons.append("waiting")
