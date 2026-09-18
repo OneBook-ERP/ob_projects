@@ -59,37 +59,17 @@
 			</dd>
 
 			<template v-if="detail.is_internal">
-				<dt class="text-ink-gray-5">Planned for</dt>
+				<dt class="text-ink-gray-5">Sittings</dt>
 				<dd>
-					<DatePicker v-if="editable" :model-value="task.planned_date || ''" placeholder="Not planned" clearable @change="(value) => save({ planned_date: value || null })" />
-					<span v-else class="text-ink-gray-8">{{ task.planned_date ? formatDate(task.planned_date) : '—' }}</span>
-				</dd>
-			</template>
-
-			<template v-if="detail.is_internal && task.planned_date">
-				<dt class="text-ink-gray-5">Time</dt>
-				<dd class="flex flex-wrap items-center gap-2">
-					<template v-if="editable">
-						<FormControl
-							type="select"
-							class="w-28"
-							aria-label="Start time"
-							:model-value="startMinutes ?? ''"
-							:options="START_OPTIONS"
-							@update:model-value="(value) => saveSlot({ startMin: value === '' || value === undefined ? null : Number(value) })"
-						/>
-						<FormControl
-							v-if="startMinutes !== null"
-							type="select"
-							class="w-28"
-							aria-label="How long it takes"
-							:model-value="durationMinutes"
-							:options="DURATION_OPTIONS"
-							@update:model-value="(value) => saveSlot({ durationMin: Number(value) })"
-						/>
-						<Button v-if="startMinutes !== null" variant="ghost" icon="x" label="Clear the time" @click="saveSlot({ startMin: null })" />
-					</template>
-					<span v-else class="text-ink-gray-8">{{ slotLabel }}</span>
+					<ul v-if="sittings.length" class="flex flex-col gap-1">
+						<li v-for="block in sittings" :key="block.name" class="flex flex-wrap items-center gap-x-2 text-ink-gray-8">
+							<span class="tabular-nums">{{ formatDate(block.entry_date) }}</span>
+							<span class="tabular-nums text-ink-gray-6">{{ formatTime(block.from_time) }}–{{ formatTime(block.to_time) }}</span>
+							<span class="text-ink-gray-6">{{ block.person?.full_name }}</span>
+							<Chip v-if="block.locked" tone="green" icon="check-check" label="Submitted" />
+						</li>
+					</ul>
+					<span v-else class="text-ink-gray-4">Not on anyone's day yet — give it a time in My Day or Team.</span>
 				</dd>
 			</template>
 
@@ -145,7 +125,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Button, DatePicker, FormControl, Tooltip } from 'frappe-ui'
+import { Button, DatePicker, Tooltip } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
 import AvatarStack from '@/components/ui/AvatarStack.vue'
 import Chip from '@/components/ui/Chip.vue'
@@ -153,29 +133,18 @@ import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import RichTextEditor from '@/components/ui/RichTextEditor.vue'
 import { callForTask } from '@/api'
+import { useQuery } from '@/composables/useQuery'
 import { emitChange } from '@/realtime'
-import { formatDate, toISODateTime } from '@/design/dates'
-import { atMinutes, clockLabel, formatDuration, minutesOfDay, plannedDuration, sizeDuration } from '@/design/schedule'
+import { formatDate, formatTime } from '@/design/dates'
 import { priorityMeta } from '@/design/priority'
 import { moduleOptions, projectOptions, sizeLabel, sizeOptions, useMeta } from '@/stores/meta'
 
 const props = defineProps({ detail: { type: Object, required: true } })
 
-// The timeline reads the slot, so it is editable here too: a start time every
-// quarter of an hour through the day, and the lengths a task usually takes.
-const START_OPTIONS = [
-	{ label: 'Any time', value: '' },
-	...Array.from({ length: (22 - 6) * 4 }, (_, step) => 6 * 60 + step * 15).map((minutes) => ({
-		label: clockLabel(minutes),
-		value: minutes,
-	})),
-]
-const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((minutes) => ({
-	label: formatDuration(minutes),
-	value: minutes,
-}))
-
 const meta = useMeta()
+// Where the work sits on people's days: one row per sitting.
+const sittingsQuery = useQuery('ob_projects.api.blocks.get_task_blocks', () => ({ task_name: props.detail.task.name }))
+const sittings = computed(() => sittingsQuery.data || [])
 const saving = ref(false)
 const editingDescription = ref(false)
 const draftDescription = ref('')
@@ -189,27 +158,6 @@ const ownerName = computed(
 const deskLink = computed(
 	() => `/app/${task.value.context_doctype.toLowerCase().replace(/ /g, '-')}/${encodeURIComponent(task.value.context_record)}`,
 )
-
-const startMinutes = computed(() =>
-	task.value.planned_start ? minutesOfDay(new Date(String(task.value.planned_start).replace(' ', 'T'))) : null,
-)
-const durationMinutes = computed(() => plannedDuration(task.value))
-const slotLabel = computed(() => {
-	if (startMinutes.value === null) return 'Any time'
-	return `${clockLabel(startMinutes.value)}–${clockLabel(startMinutes.value + durationMinutes.value)}`
-})
-
-/** Save the slot from whichever half the person changed, keeping the other. */
-function saveSlot({ startMin, durationMin }) {
-	if (startMin === null) return save({ planned_start: null, planned_end: null })
-	const start = startMin ?? startMinutes.value
-	if (start === null || start === undefined) return undefined
-	const length = durationMin ?? (startMinutes.value === null ? sizeDuration(task.value) : durationMinutes.value)
-	return save({
-		planned_start: toISODateTime(atMinutes(task.value.planned_date, start)),
-		planned_end: toISODateTime(atMinutes(task.value.planned_date, start + length)),
-	})
-}
 
 function dateOnly(value) {
 	return value ? String(value).slice(0, 10) : ''

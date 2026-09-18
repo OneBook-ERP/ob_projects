@@ -86,11 +86,15 @@ class TestTaskAPIs(IntegrationTestCase):
 		project = self._make_project()
 		card = quick_add_task("Editable", project.name)
 
-		card = update_task(card["name"], {"subject": "Edited", "task_type": "Report", "planned_start": "2026-09-20 10:00:00"})
+		card = update_task(card["name"], {"subject": "Edited", "task_type": "Report", "priority": "High"})
 
 		self.assertEqual(card["subject"], "Edited")
 		self.assertEqual(card["task_type"], "Report")
-		self.assertEqual(str(card["planned_date"]), "2026-09-20")
+		self.assertEqual(card["priority"], "High")
+		# When a task is scheduled is a matter for its blocks, not this endpoint.
+		self.assertRaises(
+			frappe.ValidationError, update_task, card["name"], {"planned_start": "2026-09-20 10:00:00"}
+		)
 
 	def test_checklist_round_trip(self):
 		project = self._make_project()

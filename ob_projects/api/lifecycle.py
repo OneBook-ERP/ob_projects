@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime, today
 
+from frappe.desk.form import assign_to
+
 from ob_projects.api.access import is_project_owner
 from ob_projects.api.concurrency import retry_on_conflict
 from ob_projects.notifications import notify_transition
@@ -82,8 +84,12 @@ def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
 	if to_status in REJECTION_STATUSES:
 		return _reject(task, current_status, to_status, reason, actor_role)
 
+	if to_status == "Submitted for Review":
+		_open_review_task(task)
 	if to_status == "UAT Queued":
 		_queue_for_uat(task)
+	if to_status == "UAT Queued":
+		_finish_review_tasks(task)
 	if to_status == "Closed":
 		task.status = "Completed"
 		task.completed_by = frappe.session.user
@@ -94,6 +100,56 @@ def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
 	_log_transition(task.name, current_status, to_status, actor_role, reason)
 	notify_transition(task, to_status, reason)
 	return task.cycle_status
+
+
+def _open_review_task(task):
+	"""Reviewing is work too. The owner gets their own task for it, so the review
+	shows in their day and its time is logged like anything else. Each round of
+	review gets a fresh one; a review task never asks for a review of its own."""
+	settings = frappe.get_cached_doc("OB Projects Settings")
+	if not settings.create_review_tasks or task.get("ob_review_for") or not task.project_owner:
+		return
+
+	review = frappe.get_doc(
+		doctype="Task",
+		subject=_("Review: {0}").format(task.subject),
+		project=task.project,
+		ob_review_for=task.name,
+		task_size=settings.review_task_size or None,
+		exp_end_date=task.exp_end_date,
+		priority=task.priority,
+		cycle_status="Assigned",
+	)
+	review.insert(ignore_permissions=True)
+	assign_to.add(
+		{
+			"assign_to": [task.project_owner],
+			"doctype": "Task",
+			"name": review.name,
+			"description": review.subject,
+		}
+	)
+	_log_transition(review.name, "Created", "Assigned", "System", _("Review of {0}").format(task.name))
+	return review
+
+
+def _finish_review_tasks(task):
+	"""The decision is made, so the owner's review task is done with."""
+	for name in frappe.get_all(
+		"Task", filters={"ob_review_for": task.name, "cycle_status": ["!=", "Closed"]}, pluck="name"
+	):
+		review = frappe.get_doc("Task", name)
+		previous = review.cycle_status
+		review.update(
+			{
+				"cycle_status": "Closed",
+				"status": "Completed",
+				"completed_by": frappe.session.user,
+				"completed_on": today(),
+			}
+		)
+		review.save(ignore_permissions=True)
+		_log_transition(name, previous, "Closed", "System", _("Review finished on {0}").format(task.name))
 
 
 def allowed_transitions(task, user=None):
@@ -139,6 +195,9 @@ def _reject(task, current_status, to_status, reason, actor_role):
 		task.needs_clarification = 1
 	task.cycle_status = "In Progress"
 	task.save(ignore_permissions=True)
+
+	if to_status == "Owner Rejected":
+		_finish_review_tasks(task)
 
 	_log_transition(task.name, to_status, "In Progress", actor_role, None)
 	notify_transition(task, to_status, reason)

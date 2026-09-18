@@ -46,6 +46,8 @@ def get_workspace_settings():
 		"capacity_hours": flt(settings.capacity_hours),
 		"daily_digest": bool(settings.daily_digest),
 		"default_activity_type": settings.default_activity_type,
+		"create_review_tasks": bool(settings.create_review_tasks),
+		"review_task_size": settings.review_task_size,
 		"activity_types": frappe.get_all("Activity Type", filters={"disabled": 0}, pluck="name", order_by="name asc"),
 		"activity_type_map": [
 			{"task_type": row.task_type, "activity_type": row.activity_type} for row in settings.activity_type_map
@@ -76,11 +78,14 @@ def save_working_hours(workday_start_hour, workday_end_hour, capacity_hours, dai
 
 
 @frappe.whitelist(methods=["POST"])
-def save_timesheet_settings(default_activity_type, activity_type_map):
-	"""Which activity each kind of task is logged as when a day is submitted."""
+def save_timesheet_settings(default_activity_type, activity_type_map, create_review_tasks=None, review_task_size=None):
+	"""Which activity each kind of task is logged as, and whether reviewing is a task of its own."""
 	_assert_can_manage()
 	settings = frappe.get_doc("OB Projects Settings")
 	settings.default_activity_type = default_activity_type or None
+	if create_review_tasks is not None:
+		settings.create_review_tasks = 1 if frappe.parse_json(create_review_tasks) else 0
+	settings.review_task_size = review_task_size or None
 	settings.set("activity_type_map", [])
 	seen = set()
 	for row in frappe.parse_json(activity_type_map) or []:

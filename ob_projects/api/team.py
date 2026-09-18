@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils import getdate, today
 
 from ob_projects.api.access import assert_internal
+from ob_projects.api.blocks import blocks_for
 from ob_projects.api.boards import DONE_STATUSES
 from ob_projects.api.cards import get_task_cards
 from ob_projects.api.meta import team_members
@@ -13,7 +14,7 @@ MAX_RANGE_DAYS = 14
 
 @frappe.whitelist()
 def get_team_schedule(start, end=None, project=None):
-	"""Every team member's scheduled tasks between two dates, their open load, and the work not yet placed."""
+	"""Every team member's blocks between two dates, their open load, and the work not yet placed."""
 	assert_internal()
 	start_date = getdate(start)
 	end_date = getdate(end or start)
@@ -25,19 +26,17 @@ def get_team_schedule(start, end=None, project=None):
 	# Administrator holds an Employee record on some sites but is not a resource.
 	people = [person for person in team_members() if person["user"] != "Administrator"]
 	tasks_by_user, assigned_tasks = _open_assignments()
-	team_tasks = set().union(*(tasks_by_user.get(person["user"], set()) for person in people))
+	team_tasks = set().union(*(tasks_by_user.get(person["user"], set()) for person in people)) if people else set()
 	scope = [["project", "=", project]] if project else []
 	names = list(team_tasks) or [""]
 
-	scheduled = get_task_cards(
-		[["name", "in", names], ["planned_date", ">=", start_date], ["planned_date", "<=", end_date], *scope],
-		order_by="planned_start asc",
-	)
+	blocks = blocks_for([person["user"] for person in people], start_date, end_date, project=project)
 	open_tasks = frappe.get_all(
 		"Task",
 		filters=[["name", "in", names], ["cycle_status", "not in", DONE_STATUSES], *scope],
 		fields=["name", "planned_date", "exp_end_date", "bounce_count"],
 	)
+	blocked_tasks = {block.task for block in blocks if block.task}
 
 	now = getdate(today())
 	rows = []
@@ -47,9 +46,9 @@ def get_team_schedule(start, end=None, project=None):
 		rows.append(
 			{
 				**person,
-				"tasks": [card for card in scheduled if card.name in mine],
+				"blocks": [block for block in blocks if block.user == person["user"]],
 				"open_count": len(their_open),
-				"unscheduled_count": sum(1 for task in their_open if not task.planned_date),
+				"unscheduled_count": sum(1 for task in their_open if task.name not in blocked_tasks),
 				"overdue_count": sum(1 for task in their_open if task.exp_end_date and getdate(task.exp_end_date) < now),
 				"bounced_count": sum(1 for task in their_open if task.bounce_count),
 			}
@@ -69,7 +68,10 @@ def get_team_schedule(start, end=None, project=None):
 			),
 			"unscheduled": _by_due_date(
 				get_task_cards(
-					[["name", "in", names], ["planned_date", "is", "not set"], ["cycle_status", "not in", DONE_STATUSES], *scope],
+					[
+						["name", "in", [task.name for task in open_tasks if task.name not in blocked_tasks] or [""]],
+						*scope,
+					],
 					limit=200,
 				)
 			),

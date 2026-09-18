@@ -85,7 +85,8 @@ def ensure_settings():
 def ensure_timesheet_defaults():
 	"""Timesheets are built from My Day, where blocks may overlap, so the native
 	overlap checks are switched off. Rows still need an activity type, so a
-	default and a first mapping from task types are seeded here."""
+	default and a first mapping from task types are seeded here, along with the
+	settings for the owner's review tasks."""
 	projects_settings = frappe.get_single("Projects Settings")
 	if not (projects_settings.ignore_user_time_overlap and projects_settings.ignore_employee_time_overlap):
 		projects_settings.ignore_user_time_overlap = 1
@@ -94,6 +95,12 @@ def ensure_timesheet_defaults():
 
 	settings = frappe.get_doc("OB Projects Settings")
 	changed = False
+	if settings.create_review_tasks is None:
+		settings.create_review_tasks = 1
+		changed = True
+	if not settings.review_task_size and frappe.db.exists("Task Size", "XS"):
+		settings.review_task_size = "XS"
+		changed = True
 	if not settings.default_activity_type and frappe.db.exists("Activity Type", DEFAULT_ACTIVITY_TYPE):
 		settings.default_activity_type = DEFAULT_ACTIVITY_TYPE
 		changed = True
