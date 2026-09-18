@@ -19,12 +19,11 @@ export function snap(minutes, step = SLOT_MINUTES) {
 	return Math.round(minutes / step) * step
 }
 
-/** A task's timed span, or null when it is planned for a day but has no start time. */
-export function taskSpan(task) {
-	if (!task.planned_start) return null
-	const start = parseDate(task.planned_start)
-	let end = task.planned_end ? parseDate(task.planned_end) : null
-	if (!end || end <= start) end = new Date(start.getTime() + sizeDuration(task) * 60000)
+/** Where a block sits in its day, in minutes. */
+export function blockSpan(block) {
+	const start = parseDate(block.from_time)
+	let end = parseDate(block.to_time)
+	if (!end || end <= start) end = new Date(start.getTime() + MIN_DURATION * 60000)
 	return { startMin: minutesOfDay(start), endMin: Math.min(24 * 60, minutesOfDay(start) + (end - start) / 60000) }
 }
 
@@ -144,8 +143,8 @@ export function sizeDuration(task, fallback = 60) {
 	return Math.min(MAX_DURATION, Math.max(MIN_DURATION, Math.round(minutes)))
 }
 
-/** The span of a task already on the timeline, in minutes, or its size if it has none. */
-export function plannedDuration(task) {
-	const span = taskSpan(task)
-	return span ? span.endMin - span.startMin : sizeDuration(task)
+/** How long a block runs, in minutes. */
+export function blockDuration(block) {
+	const span = blockSpan(block)
+	return span.endMin - span.startMin
 }

@@ -1,7 +1,8 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_my_day, get_delivery_pipeline, get_standup_radar
+from ob_projects.api.blocks import create_block
+from ob_projects.api.boards import get_client_board, get_resource_board, get_owner_queue, get_uat_queue, get_cycle_log, get_home_summary, get_schedule, get_delivery_pipeline, get_standup_radar
 
 
 class TestBoardAPIs(IntegrationTestCase):
@@ -402,33 +403,39 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertEqual(result["overdue"], 1)
 		self.assertEqual(result["completion_pct"], 50.0)
 
-	def test_my_day_returns_only_todays_assigned_tasks(self):
+	def test_my_day_holds_todays_blocks_and_what_needs_a_place(self):
 		project = frappe.get_doc(doctype="Project", project_name="My Day Test Project").insert()
 		today = frappe.utils.today()
 		tomorrow = frappe.utils.add_days(today, 1)
+		yesterday = frappe.utils.add_days(today, -1)
 
 		from frappe.desk.form.assign_to import add as assign_to
 
-		today_task = frappe.get_doc(
-			doctype="Task",
-			subject="Today Task",
-			project=project.name,
-			planned_date=today,
-			planned_start=f"{today} 09:00:00",
-			planned_end=f"{today} 10:00:00",
-		).insert()
-		assign_to({"doctype": "Task", "name": today_task.name, "assign_to": [frappe.session.user]})
+		def task(subject, cycle_status="Assigned"):
+			doc = frappe.get_doc(
+				doctype="Task", subject=subject, project=project.name, cycle_status=cycle_status
+			).insert()
+			assign_to({"doctype": "Task", "name": doc.name, "assign_to": [frappe.session.user]})
+			return doc
 
-		tomorrow_task = frappe.get_doc(
-			doctype="Task", subject="Tomorrow Task", project=project.name, planned_date=tomorrow
-		).insert()
-		assign_to({"doctype": "Task", "name": tomorrow_task.name, "assign_to": [frappe.session.user]})
+		worked_today = task("Today Task")
+		create_block(f"{today} 09:00:00", f"{today} 10:00:00", task=worked_today.name)
+		planned_tomorrow = task("Tomorrow Task")
+		create_block(f"{tomorrow} 09:00:00", f"{tomorrow} 10:00:00", task=planned_tomorrow.name)
+		started_yesterday = task("Still going", cycle_status="In Progress")
+		create_block(f"{yesterday} 09:00:00", f"{yesterday} 10:00:00", task=started_yesterday.name)
+		never_planned = task("Nowhere yet")
 
-		result = get_my_day(date=today)
-		names = [row["name"] for row in result]
+		day = get_schedule(date=today)
 
-		self.assertIn(today_task.name, names)
-		self.assertNotIn(tomorrow_task.name, names)
+		self.assertEqual([block["task"] for block in day["blocks"]], [worked_today.name])
+		# Yesterday's unfinished work asks to be placed again; tomorrow's already has a place.
+		self.assertIn(started_yesterday.name, [row["name"] for row in day["carried_over"]])
+		self.assertNotIn(planned_tomorrow.name, [row["name"] for row in day["carried_over"]])
+		unscheduled = [row["name"] for row in day["unscheduled"]]
+		self.assertIn(never_planned.name, unscheduled)
+		self.assertNotIn(planned_tomorrow.name, unscheduled)
+		self.assertNotIn(started_yesterday.name, unscheduled)
 
 	def test_delivery_pipeline_groups_projects_by_stage(self):
 		onboarding_project = frappe.get_doc(

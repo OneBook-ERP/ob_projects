@@ -13,8 +13,8 @@
 					v-if="submitted"
 					tone="green"
 					icon="check-check"
-					:label="`${submitted.name} · ${formatDuration(submitted.total_hours * 60)}`"
-					:title="`Submitted. Corrections are made in Desk.`"
+					:label="`${submitted.name} · ${formatDuration(totalHours * 60)}`"
+					title="Submitted. Corrections are made in Desk."
 				/>
 				<template v-else>
 					<Button icon-left="timer" label="Log time" @click="openEntry(null)" />
@@ -35,20 +35,38 @@
 				<aside
 					:class="[
 						'max-h-72 overflow-y-auto border-b p-4 transition-colors lg:max-h-none lg:border-b-0 lg:border-r',
-						unscheduling ? 'border-outline-green-2 bg-surface-green-1' : 'border-outline-gray-2',
+						removing ? 'border-outline-green-2 bg-surface-green-1' : 'border-outline-gray-2',
 					]"
 					aria-labelledby="unscheduled-heading"
-					@dragover="onBacklogDragOver"
-					@dragleave="onBacklogDragLeave"
-					@drop.prevent="onBacklogDrop"
+					@dragover="onAsideDragOver"
+					@dragleave="onAsideDragLeave"
+					@drop.prevent="onAsideDrop"
 				>
+					<section v-if="carriedOver.length" class="mb-5">
+						<h2 class="flex items-baseline gap-2 text-base font-semibold text-ink-gray-8">
+							Carried over
+							<span class="text-sm font-normal tabular-nums text-ink-gray-5">{{ carriedOver.length }}</span>
+						</h2>
+						<p class="mb-3 text-sm text-ink-gray-5">Started on an earlier day and not finished. Give it a time today.</p>
+						<ul class="flex flex-col gap-2">
+							<li v-for="task in carriedOver" :key="task.name" :draggable="!locked" class="rounded-md border border-outline-amber-2 bg-surface-amber-1 p-2.5" :class="locked ? '' : 'cursor-grab active:cursor-grabbing'" @dragstart="startDrag($event, { task })">
+								<button type="button" class="w-full text-left focus-visible:outline-none" @click="openTask(task.name)">
+									<StatusDot :status="task.cycle_status" />
+									<span class="mt-1 block text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
+								</button>
+								<div class="mt-2 flex items-center gap-1.5">
+									<Chip icon="timer" :label="formatDuration(sizeDuration(task))" />
+									<Button v-if="!locked" class="ml-auto" variant="ghost" icon-left="lucide-calendar-plus" label="Today" @click="pickUp(task)" />
+								</div>
+							</li>
+						</ul>
+					</section>
+
 					<h2 id="unscheduled-heading" class="flex items-baseline gap-2 text-base font-semibold text-ink-gray-8">
 						Not scheduled
 						<span class="text-sm font-normal tabular-nums text-ink-gray-5">{{ unscheduled.length }}</span>
 					</h2>
-					<p class="mb-3 text-sm text-ink-gray-5">
-						{{ hint }}
-					</p>
+					<p class="mb-3 text-sm text-ink-gray-5">{{ hint }}</p>
 					<ul v-if="unscheduled.length" class="flex flex-col gap-2">
 						<li
 							v-for="task in unscheduled"
@@ -56,7 +74,7 @@
 							:draggable="!locked"
 							class="rounded-md border border-outline-gray-2 bg-surface-white p-2.5"
 							:class="locked ? '' : 'cursor-grab active:cursor-grabbing'"
-							@dragstart="startDrag($event, { kind: 'task', task })"
+							@dragstart="startDrag($event, { task })"
 						>
 							<button type="button" class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" @click="openTask(task.name)">
 								<StatusDot :status="task.cycle_status" />
@@ -79,21 +97,7 @@
 				<div ref="timelineRef" class="min-h-0 overflow-y-auto">
 					<div v-if="submitted" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-green-2 bg-surface-green-1 px-4 py-2 text-sm text-ink-green-3">
 						<Icon icon="lucide-check-check" class="size-4" />
-						This day is on timesheet {{ submitted.name }} ({{ formatDuration(submitted.total_hours * 60) }}). Corrections are made in Desk.
-					</div>
-					<div v-else-if="anyTime.length" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-gray-2 bg-surface-white px-4 py-2">
-						<span class="text-sm text-ink-gray-5">Any time</span>
-						<button
-							v-for="task in anyTime"
-							:key="task.name"
-							type="button"
-							draggable="true"
-							class="rounded bg-surface-gray-2 px-2 py-0.5 text-sm text-ink-gray-8 hover:bg-surface-gray-3"
-							@dragstart="startDrag($event, { kind: 'task', task })"
-							@click="openTask(task.name)"
-						>
-							{{ task.subject }}
-						</button>
+						This day is on timesheet {{ submitted.name }} ({{ formatDuration(totalHours * 60) }}). Corrections are made in Desk.
 					</div>
 
 					<div class="relative" :style="{ height: `${HOURS.length * HOUR_PX}px` }" role="list" aria-label="Timeline">
@@ -116,15 +120,15 @@
 
 						<article
 							v-for="block in blocks"
-							:key="block.key"
+							:key="block.record.name"
 							role="listitem"
 							tabindex="0"
 							:draggable="!locked && !resize.preview"
-							:class="['absolute cursor-pointer overflow-hidden rounded-md border-l-4 px-2 py-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4', blockClass(block)]"
+							:class="['group absolute cursor-pointer overflow-hidden rounded-md border-l-4 px-2 py-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4', blockClass(block.record)]"
 							:style="block.style"
-							@dragstart="startDrag($event, block)"
-							@click="open(block)"
-							@keydown.enter="open(block)"
+							@dragstart="startDrag($event, { block: block.record })"
+							@click="open(block.record)"
+							@keydown.enter="open(block.record)"
 						>
 							<p v-if="block.compact" class="truncate text-sm">
 								<span class="font-medium text-ink-gray-9">{{ block.title }}</span>
@@ -136,6 +140,16 @@
 									{{ formatTime(block.start) }}–{{ formatTime(block.end) }} · {{ block.subtitle }}
 								</p>
 							</template>
+							<button
+								v-if="!locked && block.record.task && block.minutes > 30"
+								type="button"
+								class="absolute right-1 top-1 rounded bg-surface-white/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100"
+								title="Stopped part way — split this sitting"
+								aria-label="Split this sitting"
+								@click.stop="splitAt(block)"
+							>
+								<Icon icon="scissors" class="size-3.5" />
+							</button>
 							<span
 								v-if="!locked"
 								class="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"
@@ -151,13 +165,13 @@
 
 		<TimeEntryDialog
 			v-model:open="entryOpen"
-			:entry="editingEntry"
+			:block="editingBlock"
 			:date="date"
-			:activity-types="activityTypes"
+			:activity-types="day.data?.activity_types || []"
 			:default-activity-type="day.data?.default_activity_type"
-			@saved="onDayChanged"
+			@saved="reload"
 		/>
-		<SubmitDayDialog v-model:open="submitOpen" :date="date" :rows="timesheetRows" :total-hours="totalHours" @submitted="onDayChanged" />
+		<SubmitDayDialog v-model:open="submitOpen" :date="date" :rows="timesheetRows" :total-hours="totalHours" @submitted="onSubmitted" />
 	</div>
 </template>
 
@@ -173,14 +187,14 @@ import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
-import { call, callForTask } from '@/api'
+import { call } from '@/api'
 import { emitChange, onChange } from '@/realtime'
 import { openCreateTask } from '@/composables/useCreate'
 import { useBlockResize } from '@/composables/useBlockResize'
 import { useQuery } from '@/composables/useQuery'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { addDays, dueInfo, formatTime, parseDate, toISODateTime, todayISO } from '@/design/dates'
-import { atMinutes, formatDuration, minutesOfDay, plannedDuration, sizeDuration } from '@/design/schedule'
+import { atMinutes, blockDuration, formatDuration, minutesOfDay, sizeDuration } from '@/design/schedule'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'
 import { session } from '@/stores/session'
@@ -201,81 +215,59 @@ const now = ref(new Date())
 const date = computed(() => route.query.date || today.value)
 const isToday = computed(() => date.value === today.value)
 
-const schedule = useQuery('ob_projects.api.boards.get_schedule', () => ({ start: date.value, end: date.value }))
-// The day as a timesheet: its rows, the time logged against no task, and whether it went in.
+const schedule = useQuery('ob_projects.api.boards.get_schedule', () => ({ date: date.value }))
+// The same day as a timesheet: its rows, and whether it has gone in.
 const day = useQuery('ob_projects.api.timesheets.get_day', () => ({ date: date.value }))
-onChange('task', () => {
-	schedule.reload()
-	day.reload()
-})
+onChange('task', reload)
 
-const scheduled = computed(() => schedule.data?.scheduled || [])
+const dayBlocks = computed(() => schedule.data?.blocks || [])
 const unscheduled = computed(() => schedule.data?.unscheduled || [])
-const anyTime = computed(() => scheduled.value.filter((task) => !task.planned_start))
-const entries = computed(() => day.data?.entries || [])
+const carriedOver = computed(() => schedule.data?.carried_over || [])
 const timesheetRows = computed(() => day.data?.rows || [])
 const totalHours = computed(() => day.data?.total_hours || 0)
 const submitted = computed(() => day.data?.timesheet || null)
 // A submitted day is a record of what happened, so it stops being editable here.
 const locked = computed(() => Boolean(submitted.value))
-const activityTypes = computed(() => day.data?.activity_types || [])
 
 const hint = computed(() => {
 	if (locked.value) return 'This day is submitted. Corrections are made in Desk.'
-	if (unscheduling.value) return 'Drop here to take it off the timeline.'
-	return 'Drag a task onto the timeline, or drag one back here to unschedule it.'
+	if (removing.value) return 'Drop here to take it off the timeline.'
+	return 'Drag a task onto the timeline, or drag a block back here to take it off.'
 })
 
 const resize = useBlockResize({
 	axis: 'y',
 	minutesPerPixel: () => 60 / HOUR_PX,
-	save: ({ item, startMin, endMin }) => saveSlot(item, startMin, endMin),
+	save: ({ item, startMin, endMin }) => moveBlock(item, startMin, endMin),
 })
 
 const subtitle = computed(() => {
 	const label = parseDate(date.value).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 	if (!schedule.loaded) return label
 	const logged = totalHours.value ? ` · ${formatDuration(totalHours.value * 60)} logged` : ''
-	return `${label} · ${scheduled.value.length} planned${logged}`
-})
-
-/** Everything drawn on the timeline: scheduled tasks, plus time logged against none. */
-const timedItems = computed(() => {
-	const items = scheduled.value
-		.filter((task) => task.planned_start)
-		.map((task) => {
-			const start = parseDate(task.planned_start)
-			const planned = task.planned_end ? parseDate(task.planned_end) : null
-			return {
-				kind: 'task',
-				key: `task:${task.name}`,
-				task,
-				title: task.subject,
-				subtitle: task.project_name,
-				start,
-				end: planned && planned > start ? planned : new Date(start.getTime() + sizeDuration(task) * 60000),
-			}
-		})
-	const logged = entries.value.map((entry) => ({
-		kind: 'entry',
-		key: `entry:${entry.name}`,
-		entry,
-		title: entry.title,
-		subtitle: entry.activity_type || 'Your own time',
-		start: parseDate(entry.from_time),
-		end: parseDate(entry.to_time),
-	}))
-	return [...items, ...logged].sort((a, b) => a.start - b.start)
+	return `${label} · ${dayBlocks.value.length} ${dayBlocks.value.length === 1 ? 'block' : 'blocks'}${logged}`
 })
 
 const blocks = computed(() => {
-	const timed = timedItems.value.map((item) => {
-		// While its edge is being dragged the block follows the pointer, not what is saved.
-		if (resize.preview?.id !== item.key) return item
-		const end = new Date(item.start)
-		end.setHours(0, resize.preview.endMin, 0, 0)
-		return { ...item, end }
-	})
+	const timed = dayBlocks.value
+		.map((record) => {
+			const start = parseDate(record.from_time)
+			let end = parseDate(record.to_time)
+			// While its edge is being dragged the block follows the pointer, not what is saved.
+			if (resize.preview?.id === record.name) {
+				end = new Date(start)
+				end.setHours(0, resize.preview.endMin, 0, 0)
+			}
+			return {
+				record,
+				start,
+				end,
+				minutes: Math.round((end - start) / 60000),
+				title: record.subject || record.title,
+				subtitle: record.project_name || record.activity_type || 'Your own time',
+			}
+		})
+		.sort((a, b) => a.start - b.start)
 
 	// Overlapping work shares the row side by side.
 	const lanesEnd = []
@@ -289,7 +281,7 @@ const blocks = computed(() => {
 
 	return timed.map((block) => {
 		const top = Math.max(0, minutesFromStart(block.start)) * (HOUR_PX / 60)
-		const height = Math.max(26, ((block.end - block.start) / 60000) * (HOUR_PX / 60) - 2)
+		const height = Math.max(26, (block.minutes * HOUR_PX) / 60 - 2)
 		return {
 			...block,
 			// A quarter-hour block has room for one line, not two.
@@ -313,9 +305,9 @@ const nowTop = computed(() => {
 const dropHour = ref(null)
 const timelineRef = ref(null)
 const dragging = ref(null)
-const unscheduling = ref(false)
+const removing = ref(false)
 const entryOpen = ref(false)
-const editingEntry = ref(null)
+const editingBlock = ref(null)
 const submitOpen = ref(false)
 
 function minutesFromStart(value) {
@@ -326,141 +318,151 @@ function hourLabel(hour) {
 	return new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, { hour: 'numeric' })
 }
 
-function blockClass(block) {
-	if (block.kind === 'entry') return 'border-violet-500 bg-surface-violet-1'
-	if (isDone(block.task.cycle_status)) return 'border-green-500 bg-surface-green-1'
-	if (block.task.bounce_count) return 'border-red-500 bg-surface-red-1'
+function blockClass(record) {
+	if (!record.task) return 'border-violet-500 bg-surface-violet-1'
+	if (isDone(record.cycle_status)) return 'border-green-500 bg-surface-green-1'
+	if (record.bounce_count) return 'border-red-500 bg-surface-red-1'
 	return 'border-blue-500 bg-surface-blue-1'
 }
 
-function open(block) {
-	if (block.kind === 'entry') return openEntry(block.entry)
-	openTask(block.task.name)
+function reload() {
+	schedule.reload()
+	day.reload()
 }
 
-function openEntry(entry) {
+function open(record) {
+	if (record.task) return openTask(record.task)
+	openEntry(record)
+}
+
+function openEntry(record) {
 	if (locked.value) return
-	editingEntry.value = entry
+	editingBlock.value = record
 	entryOpen.value = true
 }
 
-function onDayChanged(data) {
+function onSubmitted(data) {
 	day.setData(data)
 	schedule.reload()
 }
 
-function startDrag(event, block) {
-	if (locked.value) return event.preventDefault()
-	dragging.value = block
-	event.dataTransfer.setData('text/plain', block.key || block.task.name)
+function startDrag(event, payload) {
+	if (locked.value || payload.block?.locked) return event.preventDefault()
+	dragging.value = payload
+	event.dataTransfer.setData('text/plain', payload.block?.name || payload.task.name)
 	event.dataTransfer.effectAllowed = 'move'
 }
 
-function onBacklogDragOver(event) {
-	if (locked.value || dragging.value?.kind !== 'task' || !dragging.value.task.planned_start) return
+function onAsideDragOver(event) {
+	if (locked.value || !dragging.value?.block) return
 	event.preventDefault()
 	event.dataTransfer.dropEffect = 'move'
-	unscheduling.value = true
+	removing.value = true
 }
 
-function onBacklogDragLeave(event) {
-	if (!event.currentTarget.contains(event.relatedTarget)) unscheduling.value = false
+function onAsideDragLeave(event) {
+	if (!event.currentTarget.contains(event.relatedTarget)) removing.value = false
 }
 
-function onBacklogDrop() {
-	const block = dragging.value
-	unscheduling.value = false
+function onAsideDrop() {
+	const payload = dragging.value
+	removing.value = false
 	dragging.value = null
-	if (block?.kind === 'task' && block.task.planned_start) unschedule(block.task)
+	if (payload?.block) removeBlock(payload.block)
 }
 
 function onDrop(event, hour) {
 	dropHour.value = null
-	const block = dragging.value
+	const payload = dragging.value
 	dragging.value = null
-	if (locked.value) return
+	if (locked.value || !payload) return
 	const rect = event.currentTarget.getBoundingClientRect()
-	const minute = event.clientY - rect.top >= HOUR_PX / 2 ? 30 : 0
-	const startMin = hour * 60 + minute
-	if (block) return moveBlock(block, startMin)
-
-	// Dropped from the not-scheduled list, which carries the task's name.
-	const task = unscheduled.value.find((row) => row.name === event.dataTransfer.getData('text/plain'))
-	if (task) scheduleAt(task, startMin, plannedDuration(task))
-}
-
-function moveBlock(block, startMin) {
-	const minutes = Math.round((block.end - block.start) / 60000)
-	if (block.kind === 'entry') return saveEntryTimes(block.entry, startMin, startMin + minutes)
-	scheduleAt(block.task, startMin, minutes)
-}
-
-function saveSlot(item, startMin, endMin) {
-	if (item.kind === 'entry') return saveEntryTimes(item.entry, startMin, endMin)
-	return scheduleAt(item.task, startMin, endMin - startMin)
+	const startMin = hour * 60 + (event.clientY - rect.top >= HOUR_PX / 2 ? 30 : 0)
+	if (payload.block) return moveBlock(payload.block, startMin, startMin + blockDuration(payload.block))
+	scheduleTask(payload.task, startMin)
 }
 
 function timeOptions(task) {
 	return [9, 10, 11, 12, 14, 15, 16, 17].map((hour) => ({
 		label: hourLabel(hour),
-		onClick: () => scheduleAt(task, hour * 60, plannedDuration(task)),
+		onClick: () => scheduleTask(task, hour * 60),
 	}))
 }
 
-async function scheduleAt(task, startMin, durationMin) {
-	const start = atMinutes(date.value, startMin)
-	const end = new Date(start.getTime() + durationMin * 60000)
+function pickUp(task) {
+	// Carried over: put it back on the day at the next half hour.
+	const startMin = isToday.value ? Math.ceil(minutesOfDay(now.value) / 30) * 30 : 9 * 60
+	scheduleTask(task, startMin)
+}
+
+async function scheduleTask(task, startMin) {
+	const minutes = sizeDuration(task)
 	try {
-		await callForTask(task.name, 'ob_projects.api.scheduling.reschedule_task', {
-			task_name: task.name,
-			planned_start: toISODateTime(start),
-			planned_end: toISODateTime(end),
+		await call('ob_projects.api.blocks.create_block', {
+			task: task.name,
+			from_time: toISODateTime(atMinutes(date.value, startMin)),
+			to_time: toISODateTime(atMinutes(date.value, startMin + minutes)),
 		})
 		emitChange('task', task.name)
-		showToast({
-			title: `Scheduled ${formatTime(start)}–${formatTime(end)}`,
-			text: `${task.subject} · ${formatDuration(durationMin)}`,
-			icon: 'check',
-		})
+		showToast({ title: `Scheduled ${clockRange(startMin, minutes)}`, text: task.subject, icon: 'check' })
 	} catch (error) {
 		showToast({ title: "Couldn't schedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	}
 }
 
-async function saveEntryTimes(entry, startMin, endMin) {
+async function moveBlock(record, startMin, endMin) {
 	try {
-		onDayChanged(
-			await call('ob_projects.api.timesheets.save_time_entry', {
-				name: entry.name,
-				title: entry.title,
-				activity_type: entry.activity_type,
-				from_time: toISODateTime(atMinutes(date.value, startMin)),
-				to_time: toISODateTime(atMinutes(date.value, endMin)),
-			}),
-		)
+		await call('ob_projects.api.blocks.move_block', {
+			name: record.name,
+			from_time: toISODateTime(atMinutes(date.value, startMin)),
+			to_time: toISODateTime(atMinutes(date.value, endMin)),
+		})
+		emitChange('task', record.task)
+		reload()
 	} catch (error) {
-		showToast({ title: "Couldn't move the time", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
-		day.reload()
+		showToast({ title: "Couldn't move the block", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		reload()
 	}
 }
 
-async function unschedule(task) {
+async function removeBlock(record) {
 	try {
-		await callForTask(task.name, 'ob_projects.api.scheduling.unschedule_task', { task_name: task.name })
-		emitChange('task', task.name)
-		showToast({ title: 'Back on the not-scheduled list', text: task.subject, icon: 'check' })
+		await call('ob_projects.api.blocks.delete_block', { name: record.name })
+		emitChange('task', record.task)
+		showToast({ title: 'Off the timeline', text: record.subject || record.title, icon: 'check' })
+		reload()
 	} catch (error) {
-		showToast({ title: "Couldn't unschedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
-		schedule.reload()
+		showToast({ title: "Couldn't take it off", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		reload()
 	}
+}
+
+async function splitAt(block) {
+	// Split in the middle, to the nearest quarter hour: drag the second sitting
+	// to when the work actually picked up again.
+	const half = Math.min(Math.max(Math.round(block.minutes / 2 / 15) * 15, 15), block.minutes - 15)
+	const at = new Date(block.start.getTime() + half * 60000)
+	try {
+		await call('ob_projects.api.blocks.split_block', { name: block.record.name, at_time: toISODateTime(at) })
+		emitChange('task', block.record.task)
+		showToast({ title: `Split at ${formatTime(at)}`, text: 'Drag the second sitting to when you picked it up again.', icon: 'scissors' })
+		reload()
+	} catch (error) {
+		showToast({ title: "Couldn't split the block", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+	}
+}
+
+function clockRange(startMin, minutes) {
+	const start = atMinutes(date.value, startMin)
+	return `${formatTime(start)}–${formatTime(new Date(start.getTime() + minutes * 60000))}`
 }
 
 function startResize(event, block) {
 	resize.start(event, {
-		id: block.key,
+		id: block.record.name,
 		startMin: minutesOfDay(block.start),
 		endMin: minutesOfDay(block.end),
-		item: block,
+		item: block.record,
 	})
 }
 

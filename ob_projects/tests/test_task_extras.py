@@ -7,7 +7,6 @@ from ob_projects.api.lifecycle import transition_task
 from ob_projects.api.meta import get_board_meta
 from ob_projects.api.settings import get_workspace_settings, save_task_sizes, save_task_types, save_working_hours
 from ob_projects.api.tasks import (
-	assign_and_schedule,
 	assign_task,
 	delete_task,
 	get_task_detail,
@@ -70,14 +69,6 @@ class TestTaskExtras(IntegrationTestCase):
 		self.assertEqual(self._assignees(card["name"]), sorted([ben, cy]))
 		self.assertEqual(len(card["assignees"]), 2)
 
-	def test_team_drag_swaps_only_the_person_moved_from(self):
-		ana, ben, cy = _member("ana"), _member("ben"), _member("cy")
-		card = quick_add_task("Pair task", self.project, assignees=[ana, ben])
-
-		assign_and_schedule(card["name"], cy, f"{today()} 10:00:00", f"{today()} 11:00:00", from_user=ana)
-
-		self.assertEqual(self._assignees(card["name"]), sorted([ben, cy]))
-
 	def test_priority_and_size_set_expected_time(self):
 		card = quick_add_task("Sized", self.project, priority="High", task_size="L")
 		self.assertEqual((card["priority"], card["task_size"], card["size_minutes"]), ("High", "L", 120))
@@ -136,7 +127,7 @@ class TestTaskExtras(IntegrationTestCase):
 		self.assertIn("Report", meta["task_types"])
 		self.assertIn("Sales", [row.module_name for row in meta["modules"]])
 
-	def test_resizing_the_task_stretches_the_block_it_occupies(self):
+	def test_resizing_a_task_resizes_the_sittings_it_has(self):
 		card = quick_add_task(
 			"Sized on the timeline",
 			self.project,
@@ -147,44 +138,11 @@ class TestTaskExtras(IntegrationTestCase):
 
 		update_task(card["name"], {"task_size": "L"})
 
-		task = frappe.db.get_value("Task", card["name"], ["planned_start", "planned_end"], as_dict=True)
-		self.assertEqual(str(task.planned_start), f"{today()} 09:00:00")
-		self.assertEqual(str(task.planned_end), f"{today()} 11:00:00")
-
-	def test_an_unscheduled_task_is_not_given_a_slot_by_its_size(self):
-		card = quick_add_task("Sized but unplanned", self.project, task_size="M")
-
-		update_task(card["name"], {"task_size": "L"})
-
-		task = frappe.db.get_value("Task", card["name"], ["planned_start", "planned_end"], as_dict=True)
-		self.assertIsNone(task.planned_start)
-		self.assertIsNone(task.planned_end)
-
-	def test_moving_the_planned_day_carries_the_time_and_length(self):
-		card = quick_add_task(
-			"Moves day",
-			self.project,
-			planned_start=f"{today()} 14:00:00",
-			planned_end=f"{today()} 15:30:00",
-		)
-		tomorrow = add_days(today(), 1)
-
-		update_task(card["name"], {"planned_date": tomorrow})
-
-		task = frappe.db.get_value("Task", card["name"], ["planned_date", "planned_start", "planned_end"], as_dict=True)
-		self.assertEqual(str(task.planned_date), tomorrow)
-		self.assertEqual(str(task.planned_start), f"{tomorrow} 14:00:00")
-		self.assertEqual(str(task.planned_end), f"{tomorrow} 15:30:00")
-
-	def test_clearing_the_planned_day_takes_the_task_off_the_timeline(self):
-		card = quick_add_task("Planned then not", self.project, planned_start=f"{today()} 09:00:00", planned_end=f"{today()} 10:00:00")
-
-		update_task(card["name"], {"planned_date": None})
-
-		task = frappe.db.get_value("Task", card["name"], ["planned_date", "planned_start", "planned_end"], as_dict=True)
-		self.assertIsNone(task.planned_date)
-		self.assertIsNone(task.planned_start)
-		self.assertIsNone(task.planned_end)
+		block = frappe.get_all(
+			"OB Time Entry", filters={"task": card["name"]}, fields=["from_time", "to_time"], limit=1
+		)[0]
+		self.assertEqual(str(block.from_time), f"{today()} 09:00:00")
+		self.assertEqual(str(block.to_time), f"{today()} 11:00:00")
 
 
 class TestWorkspaceSettings(IntegrationTestCase):

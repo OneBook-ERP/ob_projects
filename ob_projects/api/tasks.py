@@ -24,9 +24,6 @@ EDITABLE_TASK_FIELDS = (
 	"ob_module",
 	"ob_activity_type",
 	"priority",
-	"planned_date",
-	"planned_start",
-	"planned_end",
 	"exp_end_date",
 	"context_module",
 	"context_doctype",
@@ -42,7 +39,6 @@ def quick_add_task(
 	assignee=None,
 	assignees=None,
 	exp_end_date=None,
-	planned_date=None,
 	task_type=None,
 	task_size=None,
 	ob_module=None,
@@ -69,7 +65,6 @@ def quick_add_task(
 		subject=subject,
 		project=project,
 		exp_end_date=exp_end_date or None,
-		planned_date=planned_date or None,
 		task_type=task_type or None,
 		task_size=task_size or None,
 		ob_module=ob_module or None,
@@ -77,9 +72,6 @@ def quick_add_task(
 	)
 	if priority:
 		task.priority = priority
-	if planned_start:
-		start, end = _slot(planned_start, planned_end)
-		task.update({"planned_start": start, "planned_end": end, "planned_date": start.date()})
 	for label in frappe.parse_json(checklist) or []:
 		label = str(label).strip()
 		if label:
@@ -88,6 +80,12 @@ def quick_add_task(
 
 	if people:
 		_set_assignees(task, people)
+	if planned_start:
+		# A task created with a time goes straight into someone's day.
+		from ob_projects.api.blocks import create_block
+
+		start, end = _slot(planned_start, planned_end)
+		create_block(from_time=start, to_time=end, task=task.name, user=people[0] if people else frappe.session.user)
 	return _card(task.name)
 
 
@@ -97,39 +95,6 @@ def assign_task(task_name, assignee=None, assignees=None):
 	"""Set who works on a task. `assignees` replaces the whole list; a lone `assignee` replaces it with one person."""
 	task = _writable_task(task_name)
 	_set_assignees(task, _people(assignee, assignees))
-	return _card(task.name)
-
-
-@frappe.whitelist(methods=["POST"])
-@retry_on_conflict
-def assign_and_schedule(task_name, assignee, planned_start, planned_end, from_user=None, keep_others=False):
-	"""Put a task in someone's time slot — the Team view's single move.
-
-	Dragged from another person's row (`from_user`), only that person is swapped
-	and co-assignees stay. Dropped from the backlog or picked in a slot, the task
-	goes to `assignee` alone, unless they are already on it or `keep_others` says
-	to add them to the people already working on it.
-	"""
-	task = _writable_task(task_name)
-	start, end = _slot(planned_start, planned_end)
-	[assignee] = _people(assignee, None) or [None]
-	if not assignee:
-		frappe.throw(_("Pick who should do this task."))
-
-	current = _open_assignees(task.name)
-	if from_user and from_user in current:
-		people = list(dict.fromkeys(assignee if user == from_user else user for user in current))
-	elif assignee in current:
-		people = current
-	elif frappe.parse_json(keep_others) and current:
-		people = [*current, assignee]
-	else:
-		people = [assignee]
-
-	_set_assignees(task, people)
-	task.reload()
-	task.update({"planned_start": start, "planned_end": end, "planned_date": start.date()})
-	task.save()
 	return _card(task.name)
 
 
@@ -155,38 +120,22 @@ def update_task(task_name, fields):
 
 
 def _align_schedule(task, fields):
-	"""Keep the planned day, the slot on the timeline and the task's size in step.
-
-	The timeline reads `planned_start`/`planned_end`, so an edit elsewhere in the
-	task has to move them too: clearing the day takes the task off the timeline,
-	moving the day carries the slot with it, and resizing the task stretches the
-	block it already occupies.
-	"""
-	if fields.get("planned_start"):
-		task.planned_date = get_datetime(fields["planned_start"]).date()
+	"""Resizing a task resizes the sittings it hasn't been paid for yet: the
+	blocks are what the timeline and the timesheet read."""
+	if "task_size" not in fields or not task.task_size:
 		return
-
-	if "planned_date" in fields and not fields["planned_date"]:
-		task.planned_start = None
-		task.planned_end = None
+	minutes = cint(frappe.db.get_value("Task Size", task.task_size, "minutes"))
+	if not minutes:
 		return
-
-	if not task.planned_start:
-		return
-
-	if fields.get("planned_date"):
-		# The time of day and the length stay; only the date moves.
-		start = get_datetime(task.planned_start)
-		end = get_datetime(task.planned_end) if task.planned_end else None
-		new_day = getdate(fields["planned_date"])
-		task.planned_start = datetime.combine(new_day, start.time())
-		if end:
-			task.planned_end = get_datetime(task.planned_start) + (end - start)
-
-	if "task_size" in fields and "planned_end" not in fields:
-		minutes = frappe.db.get_value("Task Size", task.task_size, "minutes") if task.task_size else None
-		if minutes:
-			task.planned_end = get_datetime(task.planned_start) + timedelta(minutes=cint(minutes))
+	for name, start in frappe.get_all(
+		"OB Time Entry",
+		filters={"task": task.name, "timesheet": ["is", "not set"]},
+		fields=["name", "from_time"],
+		as_list=True,
+	):
+		frappe.db.set_value(
+			"OB Time Entry", name, "to_time", get_datetime(start) + timedelta(minutes=minutes), update_modified=False
+		)
 
 
 @frappe.whitelist(methods=["POST"])

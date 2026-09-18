@@ -15,26 +15,43 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - A side panel for every task (`?task=TASK-…` in the URL). It holds editable fields, a checklist, activity and comments, files, workflow actions, and a **⋯** menu (copy link, delete).
 - **Needs clarification** flag with a question and answer. It is also raised automatically when a task is sent back twice.
 
+**Reviews are work too**
+- When a task is submitted for review, the project owner gets their own task — "Review: …" — so the review lands in their day and its time is logged like anything else.
+- It closes itself when they approve or send the work back, and each round of review gets a fresh one. A review task never asks for a review of its own. Switch it off, or set how long a review takes, in Settings → Timesheets.
+
 **Delivery workflow**
 - `Created → Assigned → In Progress → Submitted for Review → Owner Review → UAT Queued → Client Review → Client Approved → Closed`, with send-backs from owner review and client review returning the task to *In Progress*.
 - Only the project owner (or a System Manager) can approve, send back or close. Client decisions only come from the client.
 - Every move is recorded in the Task Cycle Log.
 
+**Splitting work between people**
+- Three people on one task is three pieces of work with one thing to review. **Split by assignee** in the task panel gives each person a part of their own, inheriting the project, type, module, size, priority and due date.
+- Parts are the work: each person schedules their part, logs time against it and closes it with **My part is done**. A part is never reviewed on its own and never reaches the client.
+- The task is the umbrella: it goes In Progress the moment the first part starts, and can only be submitted for review once every part is closed. From there it is the usual owner review, UAT and client approval — once, for the whole thing.
+- People can join later, and a part nobody has worked on can be removed. Clients see the task, not how the team divided it.
+
+**Blocks: who works on what, when**
+- The schedule is made of blocks — one sitting of one person's day. A task can have several: split across a day when work is interrupted, carried across days, and one per person when two people share it.
+- A block may carry no task at all: standup, admin, an interview. Those can still name a project, so the hours land somewhere.
+- Scheduling work for someone puts them on the task; moving a block to another row hands that sitting over; dragging it to the backlog takes it off and leaves the people in place.
+
 **Team view** (`/team`)
 - Everyone's day on a horizontal timeline: booked blocks, free slots, double-booking warnings and a "now" line. There is also a week view of hours booked against capacity.
-- Drag tasks between people and times, or from the backlog of unassigned and unscheduled work. Dragging a block back onto the backlog unschedules it and leaves the people on it; My Day works the same way.
-- A task shared by two people keeps both when it is scheduled, and shows in both their rows. Dragging it from one person's row to another swaps only that person.
+- Logged time shows alongside task work, so a person's row is their whole day.
+- Drag between people and times, or from the backlog of unassigned and unplaced work.
 
 **Client portal**
 - Clients log in to `/ob-projects`, see only their own projects' tasks, and approve work or request changes under **Approvals**.
 - Managers invite client contacts from **Clients → Client access**. A System Manager can create a set-password link when the site can't send email.
 
 **Timesheets from My Day**
-- The blocks on My Day *are* the hours: drag and resize them until the day reads true, then **Submit day** writes one ERPNext Timesheet for you, submitted, with a row per block.
+- The blocks on My Day *are* the hours: drag, resize and split them until the day reads true, then **Submit day** writes one ERPNext Timesheet for you, submitted, with a row per block.
+- **Carried over** lists work started on an earlier day and not finished; one click puts it back on today.
+- Scissors on a block split the sitting in two, for when something interrupted the work and it picked up again later.
 - **Log time** records work that was never a task — standup, admin, an interview — as a block with no task, which goes in as a task-less row.
 - Each row's activity type comes from the task's own override, else its task type's mapping, else the default (Settings → Timesheets), because ERPNext needs one on every line and the costing and billing rates hang off it.
 - Hours on the same task add up across days through `Task.actual_time`: four hours today and two tomorrow read as six against the task's expected time.
-- A submitted day is locked in the app; corrections are made in Desk. A row is marked *completed* only for a task this app has closed, since ERPNext closes every assignment on a task it completes.
+- A submitted day is locked, in the app *and* in the API: its blocks can't be moved, resized, split or deleted, and nothing new can be added to it. Corrections are made in Desk. A row is marked *completed* only for a task this app has closed, since ERPNext closes every assignment on a task it completes.
 - Installing switches on *Projects Settings → Ignore User/Employee Time Overlap*, because My Day allows overlapping blocks and the native check would otherwise reject the day.
 
 **Pinned views**
@@ -97,7 +114,7 @@ yarn dev        # Vite dev server; API calls are proxied to your bench
 
 | Path | What lives there |
 |---|---|
-| `ob_projects/api/` | Whitelisted APIs: `tasks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `scheduling`, `settings`, `meta`, `session` |
+| `ob_projects/api/` | Whitelisted APIs: `tasks`, `parts`, `blocks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `settings`, `meta`, `session` |
 | `ob_projects/api/access.py` | Who counts as a team member or client, and what each may read |
 | `ob_projects/api/concurrency.py` | `@retry_on_conflict` for task writes (see pitfalls below) |
 | `ob_projects/notifications.py` | Notification producers and the morning digest |
@@ -127,6 +144,7 @@ bench --site your-test-site run-tests --app ob_projects
 ## Pitfalls worth knowing
 
 - **Write conflicts.** MariaDB 11.8 with `innodb_snapshot_isolation=ON` makes overlapping saves to the same task fail with error 1020 instead of waiting. Task-writing endpoints use `@retry_on_conflict`, and the frontend sends each task's writes one at a time. Don't nest decorated functions.
+- **User Permissions on the User doctype.** Frappe filters a list by every Link field whose target has a User Permission for that person, so a permission like "this user may only see their own User record" hides tasks owned by anyone else. The app's Link-to-User fields (project owner, who sent it back, who asked for clarification) set `ignore_user_permissions`, which is what keeps tasks visible to the person who created them.
 - **frappe-ui 0.1.278:**
   - `toast` is an object (`toast.create`), not a function. Use `showToast` from `src/utils/toast.js`.
   - `Button` and `Dropdown` string icons come from Feather unless prefixed `lucide-` (e.g. `lucide-ellipsis`).

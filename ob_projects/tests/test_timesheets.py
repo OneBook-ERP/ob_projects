@@ -4,7 +4,8 @@ from frappe.utils import add_days, today
 
 from ob_projects.api.lifecycle import apply_transition
 from ob_projects.api.tasks import quick_add_task
-from ob_projects.api.timesheets import delete_time_entry, get_day, save_time_entry, submit_day
+from ob_projects.api.blocks import create_block, delete_block
+from ob_projects.api.timesheets import get_day, submit_day
 from ob_projects.setup_defaults import ensure_task_sizes, ensure_task_types, ensure_timesheet_defaults
 
 
@@ -72,7 +73,7 @@ class TestDayTimesheets(IntegrationTestCase):
 
 	def test_the_day_reads_as_the_rows_it_would_submit(self):
 		self._task("Morning work", "09:00:00", "11:00:00", task_type="Bug")
-		save_time_entry("Standup", f"{today()} 11:00:00", f"{today()} 11:30:00")
+		create_block(f"{today()} 11:00:00", f"{today()} 11:30:00", title="Standup")
 
 		day = get_day(today())
 
@@ -85,7 +86,7 @@ class TestDayTimesheets(IntegrationTestCase):
 
 	def test_submitting_writes_one_timesheet_for_the_day(self):
 		card = self._task("Billable work", "09:00:00", "10:30:00", task_type="Bug")
-		save_time_entry("Admin", f"{today()} 16:00:00", f"{today()} 16:30:00")
+		create_block(f"{today()} 16:00:00", f"{today()} 16:30:00", title="Admin")
 
 		day = submit_day(today(), note="Good day")
 
@@ -144,15 +145,7 @@ class TestDayTimesheets(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Task", card["name"], "actual_time"), 4.0)
 
 		tomorrow = add_days(today(), 1)
-		frappe.db.set_value(
-			"Task",
-			card["name"],
-			{
-				"planned_date": tomorrow,
-				"planned_start": f"{tomorrow} 09:00:00",
-				"planned_end": f"{tomorrow} 11:00:00",
-			},
-		)
+		create_block(f"{tomorrow} 09:00:00", f"{tomorrow} 11:00:00", task=card["name"])
 
 		submit_day(tomorrow)
 
@@ -168,21 +161,23 @@ class TestDayTimesheets(IntegrationTestCase):
 	def test_an_empty_day_has_nothing_to_submit(self):
 		self.assertRaises(frappe.ValidationError, submit_day, today())
 
-	def test_logged_time_can_be_changed_and_removed_until_it_is_submitted(self):
-		day = save_time_entry("Interview", f"{today()} 14:00:00", f"{today()} 15:00:00")
-		entry = day["entries"][0]
+	def test_logged_time_can_be_removed_until_it_is_submitted(self):
+		block = create_block(f"{today()} 14:00:00", f"{today()} 15:00:00", title="Interview")
+		self.assertEqual(get_day(today())["total_hours"], 1.0)
 
-		day = save_time_entry("Interview round 2", f"{today()} 14:00:00", f"{today()} 14:30:00", name=entry["name"])
-		self.assertEqual(day["entries"][0]["title"], "Interview round 2")
-		self.assertEqual(day["total_hours"], 0.5)
+		delete_block(block["name"])
 
-		day = delete_time_entry(entry["name"])
-		self.assertEqual(day["entries"], [])
+		self.assertEqual(get_day(today())["rows"], [])
 
-	def test_submitted_time_is_left_to_desk(self):
-		save_time_entry("Support call", f"{today()} 15:00:00", f"{today()} 15:30:00")
+	def test_a_submitted_day_is_left_to_desk(self):
+		block = create_block(f"{today()} 15:00:00", f"{today()} 15:30:00", title="Support call")
 		day = submit_day(today())
-		entry = day["entries"][0]
 
-		self.assertEqual(entry["timesheet"], day["timesheet"]["name"])
-		self.assertRaises(frappe.ValidationError, delete_time_entry, entry["name"])
+		self.assertEqual(
+			frappe.db.get_value("OB Time Entry", block["name"], "timesheet"), day["timesheet"]["name"]
+		)
+		self.assertRaises(frappe.ValidationError, delete_block, block["name"])
+		# And nothing new can be put on a day that has gone in.
+		self.assertRaises(
+			frappe.ValidationError, create_block, f"{today()} 17:00:00", f"{today()} 17:30:00", title="Too late"
+		)

@@ -43,7 +43,7 @@
             "fieldname": "actor_role",
             "fieldtype": "Select",
             "label": "Actor Role",
-            "options": "Team Member\nProject Owner\nClient",
+            "options": "Team Member\nProject Owner\nClient\nSystem",
             "reqd": 1
         },
         {

@@ -71,7 +71,8 @@ def get_client_board(customer, filters=None, limit=BOARD_LIMIT):
 		return []
 
 	rows = get_task_cards(
-		[["project", "in", project_names], *_task_filters(filters)],
+		# Clients see the work, not how the team split it up between themselves.
+		[["project", "in", project_names], ["parent_task", "is", "not set"], *_task_filters(filters)],
 		order_by="modified desc",
 		limit=limit,
 	)
@@ -204,35 +205,52 @@ def _submitted_trend(user, days):
 
 
 @frappe.whitelist()
-def get_my_day(date):
-	task_names = _assigned_task_names(frappe.session.user)
-	if not task_names:
-		return []
+def get_schedule(date):
+	"""My Day: the blocks on this day, the assigned work with no block anywhere,
+	and unfinished work whose blocks are all in the past."""
+	from ob_projects.api.blocks import blocks_for
 
-	return frappe.get_all(
-		"Task",
-		filters={"name": ["in", task_names], "planned_date": date},
-		fields=["name", "subject", "project", "cycle_status", "planned_start", "planned_end"],
-		order_by="planned_start asc",
+	user = frappe.session.user
+	day = getdate(date)
+	task_names = _assigned_task_names(user)
+	blocks = blocks_for([user], day, day)
+
+	scheduled_here = {block.task for block in blocks if block.task}
+	planned_elsewhere = set(
+		frappe.get_all(
+			"OB Time Entry",
+			filters=[["user", "=", user], ["task", "in", list(task_names) or [""]], ["entry_date", ">=", day]],
+			pluck="task",
+		)
+	)
+	worked_before = set(
+		frappe.get_all(
+			"OB Time Entry",
+			filters=[["user", "=", user], ["task", "in", list(task_names) or [""]], ["entry_date", "<", day]],
+			pluck="task",
+		)
 	)
 
-
-@frappe.whitelist()
-def get_schedule(start, end):
-	"""The session user's assigned tasks planned between two dates, plus the open ones not yet planned."""
-	task_names = _assigned_task_names(frappe.session.user)
-	if not task_names:
-		return {"scheduled": [], "unscheduled": []}
-
+	open_tasks = get_task_cards(
+		[["name", "in", task_names or [""]], ["cycle_status", "not in", DONE_STATUSES]],
+		order_by="exp_end_date asc",
+	)
 	return {
-		"scheduled": get_task_cards(
-			[["name", "in", task_names], ["planned_date", ">=", start], ["planned_date", "<=", end]],
-			order_by="planned_start asc",
-		),
-		"unscheduled": get_task_cards(
-			[["name", "in", task_names], ["planned_date", "is", "not set"], ["cycle_status", "not in", DONE_STATUSES]],
-			order_by="exp_end_date asc",
-		),
+		"blocks": blocks,
+		"unscheduled": [
+			task
+			for task in open_tasks
+			if task.name not in planned_elsewhere and task.name not in worked_before
+		],
+		# Started, not finished, and every sitting is behind us: it needs a place today.
+		"carried_over": [
+			task
+			for task in open_tasks
+			if task.name in worked_before
+			and task.name not in scheduled_here
+			and task.name not in planned_elsewhere
+			and task.cycle_status not in REVIEW_STATUSES + CLIENT_STATUSES
+		],
 	}
 
 

@@ -9,6 +9,7 @@ def get_custom_fields():
 				"insert_after": "description",
 				"fetch_from": "project.project_owner",
 				"read_only": 1,
+				"ignore_user_permissions": 1,
 			},
 			{
 				"fieldname": "cycle_status",
@@ -45,6 +46,7 @@ def get_custom_fields():
 				"options": "User",
 				"read_only": 1,
 				"insert_after": "last_rejection_reason",
+				"ignore_user_permissions": 1,
 			},
 			{
 				"fieldname": "needs_clarification",
@@ -70,6 +72,7 @@ def get_custom_fields():
 				"read_only": 1,
 				"insert_after": "clarification_question",
 				"depends_on": "needs_clarification",
+				"ignore_user_permissions": 1,
 			},
 			{
 				"fieldname": "planned_date",
@@ -143,11 +146,19 @@ def get_custom_fields():
 				"description": "Overrides the activity this task is logged as on a timesheet",
 			},
 			{
+				"fieldname": "ob_review_for",
+				"label": "Review For",
+				"fieldtype": "Link",
+				"options": "Task",
+				"read_only": 1,
+				"insert_after": "ob_activity_type",
+			},
+			{
 				"fieldname": "checklist_items",
 				"label": "Checklist",
 				"fieldtype": "Table",
 				"options": "Task Checklist Item",
-				"insert_after": "ob_activity_type",
+				"insert_after": "ob_review_for",
 			},
 		],
 		"Project": [
@@ -166,6 +177,7 @@ def get_custom_fields():
 				"fieldtype": "Link",
 				"options": "User",
 				"insert_after": "delivery_stage",
+				"ignore_user_permissions": 1,
 			},
 		],
 		"Customer": [

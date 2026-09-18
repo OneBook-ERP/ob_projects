@@ -69,7 +69,7 @@ const dropping = ref(false)
 // the task keeps its people, it just loses its time.
 function scheduledDrag() {
 	const drag = scheduleDrag.value
-	return drag && (drag.fromUser || drag.task.planned_date) ? drag : null
+	return drag?.block && !drag.block.locked ? drag : null
 }
 
 function onDragOver(event) {
@@ -87,7 +87,7 @@ function onDrop() {
 	const drag = scheduledDrag()
 	dropping.value = false
 	endScheduleDrag()
-	if (drag) emit('unschedule', drag.task)
+	if (drag) emit('unschedule', drag.block)
 }
 
 const items = computed(() => {

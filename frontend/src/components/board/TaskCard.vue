@@ -20,6 +20,7 @@
 			<Chip v-if="task.task_size" icon="timer" :label="task.task_size" :title="`Size ${sizeLabel(task.task_size)}`" />
 			<Chip v-if="task.task_type" :label="task.task_type" />
 			<Chip v-if="task.ob_module" icon="layers" :label="task.ob_module" />
+			<Chip v-if="task.parts_total" icon="lucide-split" :label="`${task.parts_done}/${task.parts_total} parts`" title="Split between people" />
 			<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" :title="due.title" />
 			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
 				<Chip tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
@@ -90,6 +91,7 @@ const hasChips = computed(
 		(props.showProject && props.task.project_name) ||
 		props.task.task_type ||
 		props.task.ob_module ||
+		props.task.parts_total ||
 		props.task.task_size ||
 		priorityOnCard(props.task.priority) ||
 		due.value ||

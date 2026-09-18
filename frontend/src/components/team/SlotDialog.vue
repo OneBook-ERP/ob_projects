@@ -39,7 +39,7 @@ import { showToast } from '@/utils/toast'
 import { Autocomplete, Button, DatePicker, Dialog, FormControl, TabButtons } from 'frappe-ui'
 import Icon from '@/components/Icon.vue'
 import Picker from '@/components/ui/Picker.vue'
-import { call, callForTask } from '@/api'
+import { call } from '@/api'
 import { emitChange } from '@/realtime'
 import { formatDate, toISODateTime } from '@/design/dates'
 import { atMinutes, clockLabel, sizeDuration, timeOptions } from '@/design/schedule'
@@ -125,7 +125,12 @@ async function submit() {
 	try {
 		const card =
 			mode.value === 'existing'
-				? await callForTask(taskName.value, 'ob_projects.api.tasks.assign_and_schedule', { task_name: taskName.value, assignee: props.person.user, ...slot })
+				? await call('ob_projects.api.blocks.create_block', {
+						task: taskName.value,
+						user: props.person.user,
+						from_time: slot.planned_start,
+						to_time: slot.planned_end,
+					})
 				: await call('ob_projects.api.tasks.quick_add_task', {
 						subject: subject.value,
 						project: project.value,
@@ -134,8 +139,12 @@ async function submit() {
 						...slot,
 					})
 		open.value = false
-		emitChange('task', card.name)
-		showToast({ title: `${props.person.full_name} · ${clockLabel(startMin.value)}–${clockLabel(endMin.value)}`, text: card.subject, icon: 'check' })
+		emitChange('task', card.task || card.name)
+		showToast({
+			title: `${props.person.full_name} · ${clockLabel(startMin.value)}–${clockLabel(endMin.value)}`,
+			text: card.subject || card.title,
+			icon: 'check',
+		})
 	} catch (error) {
 		showToast({ title: "Couldn't assign the work", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 	} finally {

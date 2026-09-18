@@ -36,9 +36,9 @@
 				<EmptyState icon="users-round" title="No team members yet" message="People with an active Employee record and login show up here." />
 			</template>
 			<div class="flex min-h-0 flex-1">
-				<TeamDayTimeline v-if="prefs.view === 'day'" :rows="dayRows" :workday="workday" :now-min="nowMin" @slot="openSlot" @move="move" @resize="resizeBlock" />
+				<TeamDayTimeline v-if="prefs.view === 'day'" :rows="dayRows" :workday="workday" :now-min="nowMin" @slot="openSlot" @move="move" @resize="resizeBlock" @open="openBlock" />
 				<TeamWeekGrid v-else :rows="weekRows" :days="days" :workday="workday" :today="today" @pick-day="pickDay" />
-				<TeamBacklog v-if="prefs.showBacklog && schedule.data" class="hidden w-80 shrink-0 lg:flex 2xl:w-96" :backlog="schedule.data.backlog" @unschedule="unschedule" />
+				<TeamBacklog v-if="prefs.showBacklog && schedule.data" class="hidden w-80 shrink-0 lg:flex 2xl:w-96" :backlog="schedule.data.backlog" @unschedule="removeBlock" />
 			</div>
 		</AsyncState>
 
@@ -60,13 +60,14 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import Picker from '@/components/ui/Picker.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
-import { callForTask } from '@/api'
+import { call } from '@/api'
 import { emitChange, onChange } from '@/realtime'
 import { useNow } from '@/composables/useNow'
 import { useQuery } from '@/composables/useQuery'
+import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { addDays, formatDate, toISODateTime } from '@/design/dates'
-import { atMinutes, bookedMinutes, clockLabel, formatDuration, freeSlots, laneCount, layoutLanes, minutesOfDay, taskSpan, weekDays } from '@/design/schedule'
+import { atMinutes, blockSpan, bookedMinutes, clockLabel, formatDuration, freeSlots, laneCount, layoutLanes, minutesOfDay, weekDays } from '@/design/schedule'
 import { projectOptions, useMeta } from '@/stores/meta'
 
 const SORTS = { name: 'Name', free: 'Most free', busy: 'Most booked' }
@@ -75,6 +76,7 @@ const FALLBACK_WORKDAY = { start_hour: 9, end_hour: 18, capacity_hours: 8 }
 const route = useRoute()
 const router = useRouter()
 useMeta()
+const { openTask } = useTaskDrawer()
 const { now, today } = useNow()
 const prefs = useViewPrefs('team', { view: 'day', sort: 'name', project: null, showBacklog: true })
 
@@ -95,9 +97,9 @@ const backlogCount = computed(() => (schedule.data ? schedule.data.backlog.unass
 const nowMin = computed(() => (prefs.view === 'day' && date.value === today.value ? minutesOfDay(now.value) : null))
 
 function spansOn(person, day) {
-	return person.tasks
-		.filter((task) => String(task.planned_date) === day)
-		.map((task) => ({ task, span: taskSpan(task) }))
+	return person.blocks
+		.filter((block) => String(block.entry_date) === day)
+		.map((block) => ({ block, ...blockSpan(block) }))
 }
 
 const dayRows = computed(() => {
@@ -106,8 +108,7 @@ const dayRows = computed(() => {
 	const isToday = date.value === today.value
 	const isPast = date.value < today.value
 	const prepared = people.value.map((person) => {
-		const entries = spansOn(person, date.value)
-		const timed = entries.filter((entry) => entry.span).map((entry) => ({ task: entry.task, ...entry.span }))
+		const timed = spansOn(person, date.value)
 		const blocks = layoutLanes(timed)
 		const notBeforeMin = isPast ? workEnd : isToday ? nowMin.value : 0
 		const free = freeSlots(timed, workStart, workEnd, { notBeforeMin })
@@ -118,7 +119,6 @@ const dayRows = computed(() => {
 			blocks,
 			lanes: laneCount(blocks),
 			free,
-			untimed: entries.filter((entry) => !entry.span).map((entry) => entry.task),
 			bookedMin: bookedMinutes(timed),
 			capacityMin: capacityMin.value,
 			freeNow: inHours && !busyNow,
@@ -131,11 +131,8 @@ const weekRows = computed(() => {
 	const prepared = people.value.map((person) => {
 		const byDay = {}
 		for (const day of days.value) {
-			const entries = spansOn(person, day)
-			byDay[day] = {
-				bookedMin: bookedMinutes(entries.filter((entry) => entry.span).map((entry) => entry.span)),
-				count: entries.length,
-			}
+			const timed = spansOn(person, day)
+			byDay[day] = { bookedMin: bookedMinutes(timed), count: timed.length }
 		}
 		return { ...person, days: byDay, weekBookedMin: Object.values(byDay).reduce((sum, day) => sum + day.bookedMin, 0) }
 	})
@@ -193,63 +190,58 @@ function openSlot(row, slot) {
 	slotOpen.value = true
 }
 
-async function move(task, row, startMin, endMin, fromUser = null) {
-	const current = fromUser || (task.assignees?.length === 1 ? task.assignees[0].user : null)
-	const unchanged = current === row.user && task.planned_start && minutesOfDay(new Date(String(task.planned_start).replace(' ', 'T'))) === startMin && String(task.planned_date) === date.value
-	if (unchanged) return
-	const start = atMinutes(date.value, startMin)
-	const end = atMinutes(date.value, endMin)
+async function move(drag, row, startMin, endMin) {
+	const slot = { from_time: toISODateTime(atMinutes(date.value, startMin)), to_time: toISODateTime(atMinutes(date.value, endMin)) }
 	try {
-		await callForTask(task.name, 'ob_projects.api.tasks.assign_and_schedule', {
-			task_name: task.name,
-			assignee: row.user,
-			from_user: fromUser,
-			// From the backlog: the people already on the task stay on it.
-			keep_others: !fromUser,
-			planned_start: toISODateTime(start),
-			planned_end: toISODateTime(end),
-		})
-		emitChange('task', task.name)
+		if (drag.block) {
+			await call('ob_projects.api.blocks.move_block', { name: drag.block.name, ...slot, user: row.user })
+		} else {
+			await call('ob_projects.api.blocks.create_block', { task: drag.task.name, user: row.user, ...slot })
+		}
+		emitChange('task', drag.block?.task || drag.task?.name)
 		showToast({
-			title: moveTitle(task, row, fromUser),
-			text: `${task.subject} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
+			title: moveTitle(drag, row),
+			text: `${drag.block?.subject || drag.block?.title || drag.task.subject} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
 			icon: 'check',
 		})
 	} catch (error) {
-		showToast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the work", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		schedule.reload()
 	}
 }
 
-function moveTitle(task, row, fromUser) {
-	const people = (task.assignees || []).map((person) => person.user)
-	if (fromUser && fromUser !== row.user) return `Reassigned to ${row.full_name}`
-	// A backlog drop keeps whoever was already on the task, so say so.
-	if (people.length && !people.includes(row.user)) return `Added ${row.full_name}`
+function moveTitle(drag, row) {
+	if (drag.block && drag.block.user !== row.user) return `Handed to ${row.full_name}`
+	if (drag.block) return `Moved in ${row.full_name}'s day`
 	return `Scheduled for ${row.full_name}`
 }
 
-async function resizeBlock(task, startMin, endMin) {
+async function resizeBlock(block, startMin, endMin) {
 	try {
-		await callForTask(task.name, 'ob_projects.api.scheduling.reschedule_task', {
-			task_name: task.name,
-			planned_start: toISODateTime(atMinutes(date.value, startMin)),
-			planned_end: toISODateTime(atMinutes(date.value, endMin)),
+		await call('ob_projects.api.blocks.move_block', {
+			name: block.name,
+			from_time: toISODateTime(atMinutes(date.value, startMin)),
+			to_time: toISODateTime(atMinutes(date.value, endMin)),
 		})
-		emitChange('task', task.name)
+		emitChange('task', block.task)
 	} catch (error) {
-		showToast({ title: "Couldn't resize the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't resize the block", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		schedule.reload()
 	}
 }
 
-async function unschedule(task) {
+function openBlock(block) {
+	if (block.task) return openTask(block.task)
+	showToast({ title: block.title, text: `${block.activity_type || 'Own time'} · ${block.person?.full_name || ''}`, icon: 'timer' })
+}
+
+async function removeBlock(block) {
 	try {
-		await callForTask(task.name, 'ob_projects.api.scheduling.unschedule_task', { task_name: task.name })
-		emitChange('task', task.name)
-		showToast({ title: 'Back in the backlog', text: task.subject, icon: 'check' })
+		await call('ob_projects.api.blocks.delete_block', { name: block.name })
+		emitChange('task', block.task)
+		showToast({ title: 'Back in the backlog', text: block.subject || block.title, icon: 'check' })
 	} catch (error) {
-		showToast({ title: "Couldn't unschedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't take it off the timeline", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
 		schedule.reload()
 	}
 }

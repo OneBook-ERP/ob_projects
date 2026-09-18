@@ -56,12 +56,12 @@
 
 					<button
 						v-for="block in row.blocks"
-						:key="block.task.name"
+						:key="block.block.name"
 						type="button"
-						:draggable="!resize.preview"
+						:draggable="!resize.preview && !block.block.locked"
 						:class="[
 							'absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-2 py-1 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4',
-							blockTone(block.task),
+							blockTone(block.block),
 							block.conflict && 'ring-1 ring-red-500',
 						]"
 						:style="{
@@ -74,20 +74,21 @@
 						:aria-label="blockTitle(block)"
 						@dragstart="onBlockDragStart($event, block, row)"
 						@dragend="endDrag"
-						@click="openTask(block.task.name)"
+						@click="$emit('open', block.block)"
 					>
 						<span class="flex min-w-0 items-center gap-1 text-sm font-medium text-ink-gray-9">
 							<Icon v-if="block.conflict" icon="triangle-alert" class="size-3 shrink-0 text-ink-red-4" />
-							<span class="truncate">{{ block.task.subject }}</span>
+							<Icon v-else-if="!block.block.task" icon="timer" class="size-3 shrink-0 text-ink-gray-5" />
+							<span class="truncate">{{ block.block.subject || block.block.title }}</span>
 						</span>
 						<span class="flex min-w-0 items-center gap-1.5 text-xs text-ink-gray-6">
-							<span class="truncate">{{ clockLabel(block.startMin) }} · {{ block.task.customer_short_name || block.task.project_name }}</span>
-							<!-- Shared work keeps everyone's face on the block, in both their rows. -->
-							<AvatarStack v-if="block.task.assignees?.length > 1" class="ml-auto shrink-0" :people="block.task.assignees" size="xs" :max="2" />
+							<span class="truncate">{{ clockLabel(block.startMin) }} · {{ block.block.project_name || block.block.activity_type || 'Own time' }}</span>
+							<Icon v-if="block.block.locked" icon="lock" class="ml-auto size-3 shrink-0" title="On a submitted timesheet" />
 						</span>
 						<span
+							v-if="!block.block.locked"
 							class="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
-							title="Drag to change how long this takes"
+							title="Drag to change how long this took"
 							@pointerdown.stop.prevent="startResize($event, block)"
 							@click.stop
 						/>
@@ -103,7 +104,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
-import AvatarStack from '@/components/ui/AvatarStack.vue'
 import ResourceRowHeader from './ResourceRowHeader.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { endScheduleDrag, scheduleDrag, startScheduleDrag } from '@/composables/useScheduleDrag'
@@ -123,7 +123,7 @@ const props = defineProps({
 	workday: { type: Object, required: true },
 	nowMin: { type: Number, default: null },
 })
-const emit = defineEmits(['slot', 'move', 'resize'])
+const emit = defineEmits(['slot', 'move', 'resize', 'open'])
 
 const { openTask } = useTaskDrawer()
 
@@ -154,12 +154,17 @@ const resize = useBlockResize({
 })
 
 function startResize(event, block) {
-	resize.start(event, { id: block.task.name, startMin: block.startMin, endMin: block.endMin, item: block.task })
+	resize.start(event, {
+		id: block.block.name,
+		startMin: block.startMin,
+		endMin: block.endMin,
+		item: block.block,
+	})
 }
 
 /** A block being resized ends where the pointer is, not where it is saved. */
 function endOf(block) {
-	return resize.preview?.id === block.task.name ? resize.preview.endMin : block.endMin
+	return resize.preview?.id === block.block.name ? resize.preview.endMin : block.endMin
 }
 
 function x(minutes) {
@@ -170,8 +175,9 @@ function rowHeight(row) {
 	return ROW_PAD * 2 + row.lanes * LANE_H
 }
 
-function blockTone(task) {
-	if (task.bounce_count && groupOf(task.cycle_status) === 'In Progress') return 'border-red-500 bg-surface-red-1'
+function blockTone(block) {
+	if (!block.task) return 'border-violet-500 bg-surface-violet-1'
+	if (block.bounce_count && groupOf(block.cycle_status) === 'In Progress') return 'border-red-500 bg-surface-red-1'
 	return (
 		{
 			'To Do': 'border-gray-400 bg-surface-gray-2',
@@ -179,23 +185,27 @@ function blockTone(task) {
 			'In Review': 'border-amber-500 bg-surface-amber-1',
 			Client: 'border-violet-500 bg-surface-violet-1',
 			Done: 'border-green-500 bg-surface-green-1',
-		}[groupOf(task.cycle_status)] || 'border-gray-400 bg-surface-gray-2'
+		}[groupOf(block.cycle_status)] || 'border-gray-400 bg-surface-gray-2'
 	)
 }
 
 function blockTitle(block) {
-	const task = block.task
-	const people = (task.assignees || []).map((person) => person.full_name).join(', ')
-	const parts = [task.subject, `${clockLabel(block.startMin)}–${clockLabel(block.endMin)}`, task.project_name, task.cycle_status, people]
-	if (block.conflict) parts.push('Overlaps another task')
-	parts.push('Drag to the backlog to unschedule')
+	const record = block.block
+	const parts = [
+		record.subject || record.title,
+		`${clockLabel(block.startMin)}–${clockLabel(block.endMin)}`,
+		record.project_name,
+		record.task ? record.cycle_status : record.activity_type,
+	]
+	if (block.conflict) parts.push('Overlaps another block')
+	parts.push(record.locked ? 'On a submitted timesheet' : 'Drag to the backlog to take it off')
 	return parts.filter(Boolean).join(' · ')
 }
 
 function onBlockDragStart(event, block, row) {
 	const rect = event.currentTarget.getBoundingClientRect()
 	startScheduleDrag(event, {
-		task: block.task,
+		block: block.block,
 		fromUser: row.user,
 		durationMin: block.endMin - block.startMin,
 		grabOffsetMin: ((event.clientX - rect.left) / hourWidth.value) * 60,
@@ -222,7 +232,7 @@ function onDrop(row) {
 	const target = preview.value
 	endDrag()
 	if (!drag || !target || target.user !== row.user) return
-	emit('move', drag.task, row, target.startMin, target.endMin, drag.fromUser)
+	emit('move', drag, row, target.startMin, target.endMin)
 }
 
 function endDrag() {

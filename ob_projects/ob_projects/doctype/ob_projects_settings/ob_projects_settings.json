@@ -47,6 +47,25 @@
             "label": "Task Type Activities",
             "options": "OB Activity Type Map",
             "description": "Which activity a task type is logged as on the timesheet"
+        },
+        {
+            "fieldname": "review_section",
+            "fieldtype": "Section Break",
+            "label": "Reviews"
+        },
+        {
+            "fieldname": "create_review_tasks",
+            "fieldtype": "Check",
+            "label": "Create a review task for the project owner",
+            "default": "1",
+            "description": "When work is submitted for review, the owner gets a task for the review itself"
+        },
+        {
+            "fieldname": "review_task_size",
+            "fieldtype": "Link",
+            "label": "Review Task Size",
+            "options": "Task Size",
+            "description": "How long a review is expected to take"
         }
     ],
     "permissions": [

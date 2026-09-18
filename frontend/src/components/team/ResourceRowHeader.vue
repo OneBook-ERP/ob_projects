@@ -13,7 +13,7 @@
 		</div>
 		<div class="flex flex-wrap gap-1">
 			<Chip :label="`${row.open_count} open`" />
-			<Chip v-if="row.untimed.length" tone="blue" icon="clock-3" :label="`${row.untimed.length} any time`" :title="row.untimed.map((task) => task.subject).join('\n')" />
+			<Chip v-if="row.unscheduled_count" tone="blue" icon="clock-3" :label="`${row.unscheduled_count} to place`" title="Open tasks with no time on the timeline" />
 			<Chip v-if="row.overdue_count" tone="red" :label="`${row.overdue_count} overdue`" />
 			<Chip v-if="row.bounced_count" tone="red" icon="rotate-ccw" :label="row.bounced_count" :title="`${row.bounced_count} sent back`" />
 		</div>
