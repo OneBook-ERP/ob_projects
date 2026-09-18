@@ -68,15 +68,17 @@
 				</section>
 			</div>
 		</AsyncState>
+		<SaleDialog v-model:open="saleOpen" :project="saleProject" @saved="pipeline.reload()" />
 	</div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { showToast } from '@/utils/toast'
 import { useRouter } from 'vue-router'
 import Draggable from 'vuedraggable'
 import { Button } from 'frappe-ui'
+import SaleDialog from '@/components/create/SaleDialog.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -87,6 +89,7 @@ import { call } from '@/api'
 import { onChange } from '@/realtime'
 import { openCreateProject } from '@/composables/useCreate'
 import { useQuery } from '@/composables/useQuery'
+import { session } from '@/stores/session'
 import { dayDiff, formatDate } from '@/design/dates'
 
 const router = useRouter()
@@ -152,6 +155,14 @@ function goLiveTone(project) {
 	const diff = dayDiff(project.expected_end_date)
 	if (diff < 0) return 'red'
 	return diff <= 14 ? 'amber' : 'gray'
+}
+
+const saleOpen = ref(false)
+const saleProject = ref(null)
+
+function openSale(project) {
+	saleProject.value = project.name
+	saleOpen.value = true
 }
 
 function openProject(project) {

@@ -58,10 +58,16 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - A submitted day is locked, in the app *and* in the API: its blocks can't be moved, resized, split or deleted, and nothing new can be added to it. Corrections are made in Desk. A row is marked *completed* only for a task this app has closed, since ERPNext closes every assignment on a task it completes.
 - Installing switches on *Projects Settings → Ignore User/Employee Time Overlap*, because My Day allows overlapping blocks and the native check would otherwise reject the day.
 
+**Money: cost, value and margin**
+- **Cost per hour** comes from HR. A person's **Salary Structure Assignment** says what they are paid and from when, so their hourly cost is that pay divided by the working hours of the period it covers, times the overhead multiplier in Settings.
+- **Value per hour** comes from the sale. A project is agreed as a price for a number of hours, so an hour of it is worth the one divided by the other. Fixed price is the default; time and materials is supported.
+- **Both rates are frozen onto each timesheet row when a day is submitted**, so a raise or a re-negotiation never rewrites hours already booked. From there ERPNext's own costing, billing and project margin do the work.
+- **What was sold** is recorded from the pipeline card: the agreed hours and the contract value, and a **Sales Order** raised against the project, so Accounts bill from the same document delivery is measured against.
+
 **Reports** (System Managers only)
-- **Delivery** — per project: tasks delivered, hours planned against hours logged and hours booked, the variance, how long reviews and clients take to answer, and a read: *on pace*, *ahead*, *burning fast*, *over budget*, *nothing delivered yet*.
-- **People** — per person over a period: capacity, hours logged, billable hours, hours booked but not yet submitted, utilisation, days worked against days submitted, tasks closed and tasks sent back.
-- **Tasks** — the size a task was given against the hours it took, how many sittings and over how many days, and what stands out: a long over-run, a suspiciously short one, rework, work untouched for a week, no size, overdue.
+- **Delivery** — per project: tasks delivered, hours planned against hours logged and hours booked, the variance, what it was sold for, what it has cost, what it has earned and the margin, how long reviews and clients take to answer, and a read: *on pace*, *ahead*, *burning fast*, *over budget*, *nothing delivered yet*.
+- **People** — per person over a period: capacity, hours logged, billable hours, hours booked but not yet submitted, utilisation, days worked against days submitted, their cost per hour and what their hours cost and were worth, tasks closed and tasks sent back.
+- **Tasks** — the size a task was given against the hours it took, what it cost and its margin, how many sittings and over how many days, and what stands out: a long over-run, a suspiciously short one, rework, work untouched for a week, no size, overdue.
 - Every report exports to CSV, and Tasks can be filtered to one flag or one project.
 
 **Pinned views**
@@ -134,8 +140,8 @@ The Standup screen tags each task with why it is on your radar. These are not st
 | Task sizes | The size list (XS 15 min … XL 4 hours). A size sets the task's expected time and the length a dragged block books. Renaming carries the tasks with it; a size in use can't be deleted. |
 | Task types | The kinds of work you do. These are ERPNext Task Types, so Desk and reports share the list. |
 | Modules | The parts of a client's system you deliver (Accounts, Sales, Inventory …), used for filtering, grouping and the Modules screen. |
-| Working hours | The working day and each person's daily capacity, which drive the Team timeline and its free slots, plus the morning digest switch. |
-| Timesheets | The default activity type, a Task Type → Activity Type mapping (ERPNext needs an activity on every timesheet row, and rates hang off it), and whether submitting work for review creates a review task for the project owner, and how long a review is expected to take. |
+| Working hours | The working day, each person's daily capacity, **how many days a week you work** (six for Monday–Saturday) and the **overhead multiplier** used to turn a salary into an hourly cost. Also the morning digest switch. |
+| Timesheets | The service item hours are sold as, the default activity type, a Task Type → Activity Type mapping (ERPNext needs an activity on every timesheet row, and rates hang off it), and whether submitting work for review creates a review task for the project owner, and how long a review is expected to take. |
 
 ## Roadmap
 
@@ -148,6 +154,7 @@ Done and in use:
 - Modules, pinned views, notifications scoped to this app, Desk and app switching
 - Project effort estimates and the pipeline's run rate
 - Reports for System Managers: delivery, people and tasks, with CSV export
+- Cost from HR salaries, value from the agreed price, and margin per project, person and task
 
 Next, roughly in order:
 
@@ -171,7 +178,7 @@ Tasks can be deleted by the project owner, a System Manager, or the person who c
 
 ## Requirements
 
-- Frappe Framework v16 and ERPNext
+- Frappe Framework v16, ERPNext, and Frappe HR (HRMS) for salary-based costing
 - Node.js 18+ and Yarn, to build the frontend
 
 ## Installation

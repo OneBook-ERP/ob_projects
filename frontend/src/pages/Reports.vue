@@ -147,6 +147,7 @@ const rows = computed(() => {
 })
 
 const hours = (value) => (value || value === 0 ? `${Number(value).toFixed(Number(value) % 1 ? 1 : 0)}h` : '—')
+const money = (value) => (value || value === 0 ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value) : '—')
 const percent = (value) => (value || value === 0 ? `${Math.round(value)}%` : '—')
 
 const COLUMNS = {
@@ -160,6 +161,10 @@ const COLUMNS = {
 		{ key: 'logged_hours', label: 'Logged', numeric: true, render: (row) => hours(row.logged_hours) },
 		{ key: 'booked_hours', label: 'Booked', numeric: true, render: (row) => hours(row.booked_hours) },
 		{ key: 'variance_hours', label: 'Variance', numeric: true, render: (row) => (row.variance_hours === null ? '—' : `${row.variance_hours > 0 ? '+' : ''}${hours(row.variance_hours)}`) },
+		{ key: 'contract_value', label: 'Sold for', numeric: true, render: (row) => money(row.contract_value) },
+		{ key: 'cost_amount', label: 'Cost', numeric: true, render: (row) => money(row.cost_amount) },
+		{ key: 'earned_amount', label: 'Earned', numeric: true, render: (row) => money(row.earned_amount) },
+		{ key: 'earned_margin', label: 'Margin', numeric: true, render: (row) => (row.earned_margin === null ? '—' : `${money(row.earned_margin)}${row.earned_margin_pct === null ? '' : ` · ${Math.round(row.earned_margin_pct)}%`}`) },
 		{ key: 'review_hours', label: 'Review wait', numeric: true, render: (row) => hours(row.review_hours) },
 		{ key: 'client_hours', label: 'Client wait', numeric: true, render: (row) => hours(row.client_hours) },
 		{
@@ -182,6 +187,9 @@ const COLUMNS = {
 		{ key: 'utilisation', label: 'Utilisation', numeric: true, render: (row) => percent(row.utilisation) },
 		{ key: 'days_worked', label: 'Days worked', numeric: true },
 		{ key: 'days_unsubmitted', label: 'Not submitted', numeric: true },
+		{ key: 'cost_rate', label: 'Cost/hour', numeric: true, render: (row) => money(row.cost_rate) },
+		{ key: 'cost_amount', label: 'Cost', numeric: true, render: (row) => money(row.cost_amount) },
+		{ key: 'value_amount', label: 'Value', numeric: true, render: (row) => money(row.value_amount) },
 		{ key: 'tasks_closed', label: 'Closed', numeric: true },
 		{ key: 'tasks_sent_back', label: 'Sent back', numeric: true },
 	],
@@ -193,6 +201,8 @@ const COLUMNS = {
 		{ key: 'expected_hours', label: 'Size', numeric: true, render: (row) => hours(row.expected_hours) },
 		{ key: 'logged_hours', label: 'Logged', numeric: true, render: (row) => hours(row.logged_hours) },
 		{ key: 'ratio', label: 'Against size', numeric: true, render: (row) => (row.ratio ? `${row.ratio}×` : '—') },
+		{ key: 'cost_amount', label: 'Cost', numeric: true, render: (row) => money(row.cost_amount) },
+		{ key: 'margin_amount', label: 'Margin', numeric: true, render: (row) => money(row.margin_amount) },
 		{ key: 'sittings', label: 'Sittings', numeric: true },
 		{ key: 'days_spread', label: 'Over days', numeric: true },
 		{ key: 'flags', label: 'What stands out', numeric: true, chips: (row) => row.flags.map((flag) => FLAGS[flag] || { label: flag, tone: 'gray' }) },

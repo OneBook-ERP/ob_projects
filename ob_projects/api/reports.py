@@ -14,6 +14,7 @@ from frappe.utils import add_days, flt, getdate, time_diff_in_hours, today
 from ob_projects.api.access import assert_internal, is_system_manager
 from ob_projects.api.boards import CLIENT_STATUSES, DONE_STATUSES, REVIEW_STATUSES
 from ob_projects.api.cards import users_info
+from ob_projects.api.costing import working_days
 from ob_projects.api.meta import team_members
 from ob_projects.api.settings import workday
 
@@ -47,6 +48,13 @@ def get_delivery_report(stage=None):
 			"project_owner",
 			"expected_end_date",
 			"estimated_hours",
+			"billing_type",
+			"agreed_hours",
+			"contract_value",
+			"total_costing_amount",
+			"total_billable_amount",
+			"total_billed_amount",
+			"company",
 		],
 		order_by="modified desc",
 		limit=500,
@@ -99,9 +107,35 @@ def get_delivery_report(stage=None):
 				"review_hours": turnaround.get(project.name, {}).get("review"),
 				"client_hours": turnaround.get(project.name, {}).get("client"),
 				"verdict": _verdict(done_pct, spent_pct, estimated),
+				**_money(project, done_pct),
 			}
 		)
 	return rows
+
+
+def _money(project, done_pct):
+	"""Cost, value and margin. Earned margin is what the delivered work is worth
+	against what it cost; invoiced margin is ERPNext's, once bills exist."""
+	cost = flt(project.total_costing_amount)
+	value = flt(project.contract_value)
+	# Fixed price earns its value as the work is delivered; time and materials
+	# earns what the hours logged are worth.
+	earned = value * done_pct / 100 if project.billing_type != "Time and Materials" else flt(
+		project.total_billable_amount
+	)
+	return {
+		"contract_value": value,
+		"agreed_hours": flt(project.agreed_hours),
+		"hourly_value": round(value / flt(project.agreed_hours), 2) if flt(project.agreed_hours) else None,
+		"cost_amount": round(cost, 2),
+		"earned_amount": round(earned, 2),
+		"earned_margin": round(earned - cost, 2) if value or earned else None,
+		"earned_margin_pct": round((earned - cost) / earned * 100, 1) if earned else None,
+		"billed_amount": flt(project.total_billed_amount),
+		"currency": frappe.get_cached_value("Company", project.company, "default_currency")
+		if project.company
+		else frappe.defaults.get_global_default("currency"),
+	}
 
 
 @frappe.whitelist()
@@ -115,9 +149,10 @@ def get_people_report(start=None, end=None):
 		return {"start": str(start_date), "end": str(end_date), "people": []}
 
 	capacity_hours = workday()["capacity_hours"]
-	working_days = sum(1 for day in _days(start_date, end_date) if getdate(day).weekday() < 6)
+	days = working_days(start_date, end_date)
 
 	logged, billable = _logged_hours("user", users, start_date, end_date, with_billable=True)
+	amounts = _logged_amounts("user", users, start_date, end_date)
 	booked = _booked_hours("user", users, start_date, end_date)
 	submitted = _submitted_days(users, start_date, end_date)
 	worked = _worked_days(users, start_date, end_date)
@@ -126,7 +161,7 @@ def get_people_report(start=None, end=None):
 	rows = []
 	for person in people:
 		user = person["user"]
-		capacity = working_days * capacity_hours
+		capacity = days * capacity_hours
 		hours = round(flt(logged.get(user)), 2)
 		rows.append(
 			{
@@ -141,12 +176,15 @@ def get_people_report(start=None, end=None):
 				"days_unsubmitted": len(worked.get(user, set()) - submitted.get(user, set())),
 				"tasks_closed": closed.get(user, {}).get("closed", 0),
 				"tasks_sent_back": closed.get(user, {}).get("bounced", 0),
+				"cost_amount": round(flt(amounts.get(user, {}).get("cost")), 2),
+				"value_amount": round(flt(amounts.get(user, {}).get("value")), 2),
+				"cost_rate": round(flt(amounts.get(user, {}).get("cost")) / hours, 2) if hours else None,
 			}
 		)
 	return {
 		"start": str(start_date),
 		"end": str(end_date),
-		"working_days": working_days,
+		"working_days": days,
 		"capacity_per_day": capacity_hours,
 		"people": rows,
 	}
@@ -200,6 +238,7 @@ def get_task_report(start=None, end=None, project=None, user=None, flag=None, li
 		fields=["name", "project_name"], as_list=True)
 	)
 	logged = _logged_hours("task", names)
+	amounts = _logged_amounts("task", names)
 	people = users_info({block.user for block in blocks})
 
 	rows = []
@@ -225,6 +264,11 @@ def get_task_report(start=None, end=None, project=None, user=None, flag=None, li
 			"first_day": days[0],
 			"last_day": days[-1],
 			"unsubmitted": sum(1 for block in mine if not block.timesheet),
+			"cost_amount": round(flt(amounts.get(name, {}).get("cost")), 2),
+			"value_amount": round(flt(amounts.get(name, {}).get("value")), 2),
+			"margin_amount": round(
+				flt(amounts.get(name, {}).get("value")) - flt(amounts.get(name, {}).get("cost")), 2
+			),
 		}
 		row["flags"] = _task_flags(row, task, last_day)
 		rows.append(row)
@@ -326,6 +370,24 @@ def _logged_hours(field, values, start=None, end=None, with_billable=False):
 	return (hours, billable) if with_billable else hours
 
 
+def _logged_amounts(field, values, start=None, end=None):
+	"""What submitted hours cost, and what they were worth, by task or person."""
+	detail = frappe.qb.DocType("Timesheet Detail")
+	timesheet = frappe.qb.DocType("Timesheet")
+	column = timesheet.user if field == "user" else detail[field]
+	query = (
+		frappe.qb.from_(detail)
+		.join(timesheet)
+		.on(detail.parent == timesheet.name)
+		.select(column, Sum(detail.costing_amount), Sum(detail.billing_amount))
+		.where(column.isin(values) & (timesheet.docstatus == 1))
+		.groupby(column)
+	)
+	if start:
+		query = query.where(timesheet.start_date >= start).where(timesheet.start_date <= end)
+	return {key: {"cost": flt(cost), "value": flt(value)} for key, cost, value in query.run()}
+
+
 def _booked_hours(field, values, start=None, end=None):
 	"""Hours on people's days that have not gone to a timesheet yet."""
 	filters = [[field, "in", values], ["timesheet", "is", "not set"]]
@@ -425,8 +487,3 @@ def _range(start, end):
 	if start_date > end_date:
 		frappe.throw(_("The start of the period has to come before its end."))
 	return start_date, end_date
-
-
-def _days(start, end):
-	count = (end - start).days + 1
-	return [add_days(start, offset) for offset in range(count)]

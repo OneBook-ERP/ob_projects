@@ -63,6 +63,19 @@ blocks, so `setup_defaults.ensure_timesheet_defaults()` turns on *Projects
 Settings → Ignore User/Employee Time Overlap*. That is a site-wide ERPNext
 setting; mention it if you touch it.
 
+**Money is two rates, frozen at submit.** `api/costing.py` reads a person's
+cost from their **Salary Structure Assignment** (HRMS) — base ÷ the working
+hours of the period it covers × the overhead multiplier — and a project's value
+from its agreed hours and contract value. `submit_day` writes both onto each
+Timesheet Detail row, and from there ERPNext computes `costing_amount`,
+`billing_amount`, `Task.total_costing_amount` and the project's margin on its
+own. Never recompute money from today's rates: rows submitted before a rate
+existed legitimately carry zero.
+
+**Working days come from Settings.** `working_days_per_week` (six by default)
+drives capacity, the People report and the divisor in the cost rate. Do not
+hardcode a five-day week.
+
 ## frappe-ui 0.1.278, the parts that bite
 
 - `toast` is an object. Use `showToast` from `src/utils/toast.js`, never `toast(...)`.
