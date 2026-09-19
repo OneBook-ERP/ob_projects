@@ -2,7 +2,8 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { get } from '../api'
 
 /**
- * Reactive GET against a whitelisted method. Refetches when `params()` changes,
+ * Reactive GET against a whitelisted method, given as a string or as a function
+ * for a screen that switches between several. Refetches when either changes,
  * keeps the last good data while refetching (so boards never flash empty), and
  * exposes one `status` — 'loading' | 'error' | 'ready' — for the page to branch on.
  */
@@ -12,13 +13,14 @@ export function useQuery(method, params = () => ({}), { enabled = () => true, in
 	const loading = ref(false)
 	const loaded = ref(false)
 	let latestRequest = 0
+	const path = () => (typeof method === 'function' ? method() : method)
 
 	async function reload() {
 		if (!enabled()) return
 		const requestId = ++latestRequest
 		loading.value = true
 		try {
-			const result = await get(method, params())
+			const result = await get(path(), params())
 			if (requestId !== latestRequest) return
 			data.value = result
 			error.value = null
@@ -35,7 +37,7 @@ export function useQuery(method, params = () => ({}), { enabled = () => true, in
 		data.value = typeof updater === 'function' ? updater(data.value) : updater
 	}
 
-	watch(() => [enabled(), JSON.stringify(params())], reload, { immediate: true })
+	watch(() => [enabled(), path(), JSON.stringify(params())], reload, { immediate: true })
 
 	const status = computed(() => {
 		if (!enabled()) return 'idle'

@@ -44,6 +44,7 @@ declare module 'vue' {
     RichTextEditor: typeof import('./src/components/ui/RichTextEditor.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SaleDialog: typeof import('./src/components/create/SaleDialog.vue')['default']
     SavedViewDialog: typeof import('./src/components/shell/SavedViewDialog.vue')['default']
     SettingsSection: typeof import('./src/components/Settings/SettingsSection.vue')['default']
     SkeletonBoard: typeof import('./src/components/ui/SkeletonBoard.vue')['default']

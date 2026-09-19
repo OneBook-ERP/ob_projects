@@ -1,0 +1,103 @@
+# Working in this repo
+
+OB Projects is a Frappe app with a Vue 3 single-page frontend. The backend is
+thin: whitelisted APIs over ERPNext's own Task, Project, Customer, Timesheet and
+ToDo, plus a handful of doctypes of its own. Almost every decision below exists
+because something in that stack behaves in a way you would not guess.
+
+## The shape of it
+
+| Layer | Where | Notes |
+|---|---|---|
+| APIs | `ob_projects/api/*.py` | One module per area, all `@frappe.whitelist()`. The frontend calls nothing else. |
+| Doctypes | `ob_projects/ob_projects/doctype/` | `OB Time Entry` (a block), `Task Size`, `Task Checklist Item`, `Task Cycle Log`, `Client UAT Queue`, `OB Saved View`, `OB Project Module`, `OB Projects Settings` (single) |
+| Custom fields | `ob_projects/custom_fields.py` | Everything the app adds to Task, Project and Customer. Applied by `install.py` on install **and** on every migrate. |
+| Defaults | `ob_projects/setup_defaults.py` | Task types, sizes, modules, activity mapping, the Desk workspace, the overlap switches |
+| Frontend | `frontend/src/` | `pages/` one per screen, `components/`, `composables/`, `design/` (pure helpers), `stores/` |
+
+Run `bench --site <site> migrate` after touching custom fields, doctypes or
+`setup_defaults.py`; `after_migrate` re-runs the installer.
+
+## Facts that shape the code
+
+**A task's schedule lives in blocks, not on the task.** `OB Time Entry` is one
+sitting of one person's day: `user`, `from_time`, `to_time`, optional `task` and
+`project`. A task has as many blocks as the work took — several in a day, across
+days, one per person. `Task.planned_date`/`planned_start`/`planned_end` are kept
+in sync (`blocks._sync_task_plan`) as the *earliest* block, only so the boards
+can filter by day. Never write them directly; go through `api/blocks.py`.
+
+**Two statuses, one of them ours.** `cycle_status` (custom) is the app's
+lifecycle and the only one the UI reads. ERPNext's own `Task.status` is written
+in exactly two places: closing a task, and ERPNext itself when a timesheet row
+is marked `completed`. Both matter, because **`status = "Completed"` closes every
+assignment on the task** (`close_all_assignments`), and this app reads assignees
+from *open* ToDos — so a task that gets completed silently loses its people from
+every board. That is why timesheet rows are only marked completed for tasks the
+lifecycle has already closed.
+
+**Assignment is ToDos.** Assignees come from `ToDo` rows with
+`reference_type = "Task"` and `status = "Open"`. Anything counting "who is on
+this" queries ToDo, never a field on the task.
+
+**Splitting.** A task shared by several people can be split into a part per
+person — child tasks via ERPNext's own `parent_task` tree, with the parent set
+`is_group`. Parts have a short lifecycle of their own (`PART_ACTIONS` in
+`lifecycle.py`), are never reviewed separately, and never reach the client. A
+child adds itself to the parent's `depends_on`, which is why removing a part has
+to unlink it first.
+
+**Write conflicts are real.** MariaDB 11.8 with `innodb_snapshot_isolation=ON`
+fails overlapping saves to one document with error 1020 instead of waiting.
+Every task-writing endpoint wears `@retry_on_conflict` (`api/concurrency.py`) —
+do not nest decorated functions — and the frontend serialises one task's writes
+through `callForTask` in `src/api.js`.
+
+**User Permissions filter by every Link field.** A User Permission on the User
+doctype hides any task whose `project_owner` (or `last_rejection_by`, or
+`clarification_requested_by`) points at someone else. Those fields set
+`ignore_user_permissions: 1`. If you add another Link to User, do the same.
+
+**Timesheet overlaps are switched off deliberately.** My Day allows overlapping
+blocks, so `setup_defaults.ensure_timesheet_defaults()` turns on *Projects
+Settings → Ignore User/Employee Time Overlap*. That is a site-wide ERPNext
+setting; mention it if you touch it.
+
+**Money is two rates, frozen at submit.** `api/costing.py` reads a person's
+cost from their **Salary Structure Assignment** (HRMS) — base ÷ the working
+hours of the period it covers × the overhead multiplier — and a project's value
+from its agreed hours and contract value. `submit_day` writes both onto each
+Timesheet Detail row, and from there ERPNext computes `costing_amount`,
+`billing_amount`, `Task.total_costing_amount` and the project's margin on its
+own. Never recompute money from today's rates: rows submitted before a rate
+existed legitimately carry zero.
+
+**Working days come from Settings.** `working_days_per_week` (six by default)
+drives capacity, the People report and the divisor in the cost rate. Do not
+hardcode a five-day week.
+
+## frappe-ui 0.1.278, the parts that bite
+
+- `toast` is an object. Use `showToast` from `src/utils/toast.js`, never `toast(...)`.
+- `Button`/`Dropdown` string icons are **Feather**; our own `Icon.vue` uses the **lucide** sprite. Prefix `lucide-` to get a lucide icon in a frappe-ui component, and check the id exists in `node_modules/lucide-static/sprite.svg` before using it.
+- Dialogs and popper layers have no z-index of their own. `src/index.css` defines the whole scale (10–20 page, 30/40 panels, 60 dialogs, 100 pickers). Put new overlays on it rather than inventing a number.
+- `FormControl type="select"` renders a reka-ui select: it emits `update:modelValue`, not a DOM `change`, and values come back as strings.
+- Picker and editor-toolbar buttons have no `type`, so inside a `<form>` with a submit handler they submit it. App dialogs use `@submit.prevent` with no handler and save from their own buttons.
+- `Autocomplete` with `multiple` needs whole option objects as its value, not plain strings.
+- `theme.extend.screens` does not reach frappe-ui's plugin-provided screens; `tailwind.config.js` declares the full map, including the `2xl` this app added.
+
+## Working habits
+
+- **Tests run on the test site only:** `bench --site project-test.localhost run-tests --app ob_projects`. Never point them at a site with real data — they create and delete documents.
+- The dev site is `project.localhost` (bench on port 8002). `bench --site project.localhost migrate` after model changes.
+- The frontend must be rebuilt for changes to show: `cd frontend && yarn build`. The output is git-ignored.
+- Add a test with behaviour, in the app's own voice: name the behaviour, not the function (`test_slipped_means_nothing_booked_since`).
+- Comments explain *why*, especially where the reason is a quirk above. Code that reads plainly gets none.
+- When an ERPNext or Frappe behaviour surprises you, read its source in `apps/frappe` or `apps/erpnext` before working around it; most of this app's bugs were guesses about that stack.
+
+## Checking work in the browser
+
+The app is at `http://project.localhost:8002/ob-projects`. Verify real flows by
+clicking them, not only by reading the diff — several bugs here (dropdowns that
+never emitted, dialogs behind panels, blocks that lost their preview) looked
+perfectly correct in code.

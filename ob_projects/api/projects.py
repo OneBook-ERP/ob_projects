@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 from ob_projects.api.access import assert_internal
 from ob_projects.api.concurrency import retry_on_conflict
@@ -7,7 +8,14 @@ from ob_projects.api.client_access import grant_client_access
 
 
 @frappe.whitelist(methods=["POST"])
-def create_project(project_name, customer, project_owner=None, delivery_stage=None, expected_end_date=None):
+def create_project(
+	project_name,
+	customer,
+	project_owner=None,
+	delivery_stage=None,
+	expected_end_date=None,
+	estimated_hours=None,
+):
 	assert_internal()
 	if not frappe.has_permission("Project", "create"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
@@ -24,6 +32,7 @@ def create_project(project_name, customer, project_owner=None, delivery_stage=No
 		project_owner=project_owner or frappe.session.user,
 		delivery_stage=delivery_stage or "Onboarding",
 		expected_end_date=expected_end_date or None,
+		estimated_hours=flt(estimated_hours) or 0,
 	).insert()
 	return project.as_dict(no_default_fields=False)
 

@@ -12,6 +12,7 @@ from frappe.utils import flt, get_datetime, getdate, time_diff_in_hours
 
 from ob_projects.api.access import assert_internal
 from ob_projects.api.concurrency import retry_on_conflict
+from ob_projects.api.costing import billing_rate, cost_rate
 
 # Only a task our own lifecycle has finished counts as completed on the timesheet:
 # ERPNext closes every assignment on a task it marks Completed, which would take
@@ -60,6 +61,7 @@ def submit_day(date, note=None):
 			_("These need an activity type before the day can go in: {0}").format(", ".join(missing[:5]))
 		)
 
+	cost = cost_rate(user, day)
 	timesheet = frappe.new_doc("Timesheet")
 	timesheet.update(
 		{"employee": employee["name"], "company": employee["company"], "user": user, "note": note or None}
@@ -78,6 +80,10 @@ def submit_day(date, note=None):
 				"description": row["title"],
 				"is_billable": 1 if row["is_billable"] else 0,
 				"completed": 1 if row["completed"] else 0,
+				# Rates are read now and frozen here: a raise or a re-negotiation
+				# never rewrites hours that have already gone in.
+				"costing_rate": cost,
+				"billing_rate": billing_rate(row["project"]) if row["is_billable"] else 0,
 			},
 		)
 	timesheet.insert()

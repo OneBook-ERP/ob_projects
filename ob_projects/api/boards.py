@@ -1,5 +1,6 @@
 import frappe
-from frappe.utils import add_days, getdate, today
+from frappe.query_builder.functions import Sum
+from frappe.utils import add_days, flt, getdate, time_diff_in_hours, today
 
 from ob_projects.api.access import assert_can_access_customer, assert_can_read_task, is_internal
 from ob_projects.api.cards import get_task_cards, users_info
@@ -259,25 +260,31 @@ def get_standup_radar(user=None, date=None):
 	user = user or frappe.session.user
 	_assert_self_or_system_manager(user)
 
-	date = date or today()
+	date = getdate(date or today())
 	task_names = _assigned_task_names(user)
 	if not task_names:
 		return []
 
+	sittings = frappe.get_all(
+		"OB Time Entry",
+		filters={"user": user, "task": ["in", task_names]},
+		fields=["task", "entry_date"],
+	)
+	on_the_day = {row.task for row in sittings if getdate(row.entry_date) == date}
+	later = {row.task for row in sittings if getdate(row.entry_date) > date}
+	# Slipped: worked on an earlier day, with nothing booked since.
+	slipped = {row.task for row in sittings if getdate(row.entry_date) < date} - on_the_day - later
+
 	rows = get_task_cards(
-		{
-			"name": ["in", task_names],
-			"planned_date": ["<=", date],
-			"cycle_status": ["not in", DONE_STATUSES],
-		},
-		order_by="bounce_count desc, planned_date asc",
+		{"name": ["in", list(on_the_day | slipped) or [""]], "cycle_status": ["not in", DONE_STATUSES]},
+		order_by="bounce_count desc, modified asc",
 	)
 	for row in rows:
-		row.reasons = _radar_reasons(row, getdate(date))
+		row.reasons = _radar_reasons(row, date, slipped=row.name in slipped)
 	return rows
 
 
-def _radar_reasons(row, date):
+def _radar_reasons(row, date, slipped=False):
 	reasons = []
 	if row.bounce_count:
 		reasons.append("bounced")
@@ -285,7 +292,7 @@ def _radar_reasons(row, date):
 		reasons.append("needs_clarification")
 	if row.exp_end_date and getdate(row.exp_end_date) < date:
 		reasons.append("overdue")
-	if row.planned_date and getdate(row.planned_date) < date:
+	if slipped:
 		reasons.append("slipped")
 	if row.cycle_status in REVIEW_STATUSES + CLIENT_STATUSES:
 		reasons.append("waiting")
@@ -297,7 +304,15 @@ def get_delivery_pipeline():
 	# get_list (not get_all) so User Permissions on Project are respected.
 	projects = frappe.get_list(
 		"Project",
-		fields=["name", "project_name", "customer", "delivery_stage", "project_owner", "expected_end_date"],
+		fields=[
+			"name",
+			"project_name",
+			"customer",
+			"delivery_stage",
+			"project_owner",
+			"expected_end_date",
+			"estimated_hours",
+		],
 		order_by="modified desc",
 	)
 
@@ -310,6 +325,35 @@ def get_delivery_pipeline():
 			continue
 		pipeline[stage].append(project)
 	return pipeline
+
+
+def _attach_effort(projects):
+	"""Hours against the estimate: what has been logged, and what is booked but
+	not yet submitted. Together they say how fast the budget is going."""
+	names = [project.name for project in projects]
+	detail = frappe.qb.DocType("Timesheet Detail")
+	timesheet = frappe.qb.DocType("Timesheet")
+	logged = dict(
+		frappe.qb.from_(detail)
+		.join(timesheet)
+		.on(detail.parent == timesheet.name)
+		.select(detail.project, Sum(detail.hours))
+		.where(detail.project.isin(names) & (timesheet.docstatus == 1))
+		.groupby(detail.project)
+		.run()
+	)
+
+	booked = {}
+	for block in frappe.get_all(
+		"OB Time Entry",
+		filters={"project": ["in", names or [""]], "timesheet": ["is", "not set"]},
+		fields=["project", "from_time", "to_time"],
+	):
+		booked[block.project] = booked.get(block.project, 0) + time_diff_in_hours(block.to_time, block.from_time)
+
+	for project in projects:
+		project.logged_hours = round(flt(logged.get(project.name)), 2)
+		project.booked_hours = round(flt(booked.get(project.name)), 2)
 
 
 def _attach_pipeline_rollups(projects):
@@ -334,6 +378,7 @@ def _attach_pipeline_rollups(projects):
 		if status in CLIENT_STATUSES:
 			tally["task_in_client"] += count
 
+	_attach_effort(projects)
 	customers = dict(
 		frappe.get_all(
 			"Customer",

@@ -6,6 +6,7 @@ import MyDay from './pages/MyDay.vue'
 import MyTasks from './pages/MyTasks.vue'
 import Clients from './pages/Clients.vue'
 import Modules from './pages/Modules.vue'
+import Reports from './pages/Reports.vue'
 import OwnerQueue from './pages/OwnerQueue.vue'
 import Pipeline from './pages/Pipeline.vue'
 import Standup from './pages/Standup.vue'
@@ -28,6 +29,7 @@ const internalRoutes = [
 			{ path: 'modules', name: 'Modules', component: Modules },
 			{ path: 'owner-queue', name: 'OwnerQueue', component: OwnerQueue },
 			{ path: 'pipeline', name: 'Pipeline', component: Pipeline },
+			{ path: 'reports', name: 'Reports', component: Reports },
 			{ path: 'standup', name: 'Standup', component: Standup },
 			{ path: '/:pathMatch(.*)*', redirect: '/' },
 		],

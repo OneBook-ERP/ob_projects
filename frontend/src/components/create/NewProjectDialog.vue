@@ -13,6 +13,14 @@
 					<Picker v-model="form.project_owner" label="Project owner" :options="userOptions()" placeholder="Reviews and approves work" />
 					<Picker v-model="form.delivery_stage" label="Delivery stage" :options="meta.delivery_stages" />
 					<DatePicker v-model="form.expected_end_date" label="Target go-live" placeholder="No date yet" />
+					<FormControl
+						v-model="form.estimated_hours"
+						type="number"
+						min="0"
+						step="0.5"
+						label="Estimated effort (hours)"
+						placeholder="e.g. 80"
+					/>
 				</div>
 			</form>
 		</template>
@@ -51,6 +59,7 @@ watch(
 			project_owner: session.user,
 			delivery_stage: 'Onboarding',
 			expected_end_date: '',
+			estimated_hours: '',
 		})
 	},
 )
@@ -64,6 +73,7 @@ async function submit() {
 		const project = await call('ob_projects.api.projects.create_project', {
 			...form,
 			expected_end_date: form.expected_end_date || null,
+			estimated_hours: form.estimated_hours || 0,
 		})
 		await reloadMeta()
 		state.open = false

@@ -66,6 +66,34 @@
             "label": "Review Task Size",
             "options": "Task Size",
             "description": "How long a review is expected to take"
+        },
+        {
+            "fieldname": "working_days_per_week",
+            "fieldtype": "Int",
+            "label": "Working Days A Week",
+            "default": "6",
+            "description": "Used for capacity and for turning a salary into an hourly cost",
+            "insert_after": "capacity_hours"
+        },
+        {
+            "fieldname": "money_section",
+            "fieldtype": "Section Break",
+            "label": "Cost and billing"
+        },
+        {
+            "fieldname": "overhead_multiplier",
+            "fieldtype": "Float",
+            "label": "Overhead Multiplier",
+            "default": "1",
+            "precision": "2",
+            "description": "1 costs people at salary; 1.4 adds 40% for everything around them"
+        },
+        {
+            "fieldname": "service_item",
+            "fieldtype": "Link",
+            "label": "Service Item For Sales Orders",
+            "options": "Item",
+            "description": "The item a project's hours are sold as"
         }
     ],
     "permissions": [

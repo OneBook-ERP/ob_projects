@@ -44,6 +44,9 @@ def get_workspace_settings():
 		"workday_start_hour": cint(settings.workday_start_hour),
 		"workday_end_hour": cint(settings.workday_end_hour),
 		"capacity_hours": flt(settings.capacity_hours),
+		"working_days_per_week": cint(settings.working_days_per_week) or 6,
+		"overhead_multiplier": flt(settings.overhead_multiplier) or 1,
+		"service_item": settings.service_item,
 		"daily_digest": bool(settings.daily_digest),
 		"default_activity_type": settings.default_activity_type,
 		"create_review_tasks": bool(settings.create_review_tasks),
@@ -62,7 +65,14 @@ def get_workspace_settings():
 
 
 @frappe.whitelist(methods=["POST"])
-def save_working_hours(workday_start_hour, workday_end_hour, capacity_hours, daily_digest):
+def save_working_hours(
+	workday_start_hour,
+	workday_end_hour,
+	capacity_hours,
+	daily_digest,
+	working_days_per_week=None,
+	overhead_multiplier=None,
+):
 	_assert_can_manage()
 	settings = frappe.get_doc("OB Projects Settings")
 	settings.update(
@@ -73,6 +83,13 @@ def save_working_hours(workday_start_hour, workday_end_hour, capacity_hours, dai
 			"daily_digest": 1 if frappe.parse_json(daily_digest) else 0,
 		}
 	)
+	if working_days_per_week is not None:
+		days = cint(working_days_per_week)
+		if not 1 <= days <= 7:
+			frappe.throw(_("A week has between one and seven working days."))
+		settings.working_days_per_week = days
+	if overhead_multiplier is not None:
+		settings.overhead_multiplier = flt(overhead_multiplier) or 1
 	settings.save(ignore_permissions=True)
 	return get_workspace_settings()
 

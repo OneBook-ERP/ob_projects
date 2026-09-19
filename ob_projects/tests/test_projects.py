@@ -50,3 +50,47 @@ class TestProjectAPIs(IntegrationTestCase):
 			self.assertRaises(frappe.PermissionError, get_board_meta)
 		finally:
 			frappe.set_user(original_user)
+
+
+class TestProjectEffort(IntegrationTestCase):
+	"""The estimate a project was sold as, and how fast it is being used up."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.customer = frappe.get_doc(
+			doctype="Customer", customer_name=f"Effort Client {frappe.generate_hash(length=6)}", customer_type="Company"
+		).insert().name
+
+	def _pipeline_card(self, project):
+		from ob_projects.api.boards import get_delivery_pipeline
+
+		for cards in get_delivery_pipeline().values():
+			for card in cards:
+				if card["name"] == project:
+					return card
+		return None
+
+	def test_a_project_keeps_the_hours_it_was_estimated_at(self):
+		from ob_projects.api.projects import create_project
+
+		project = create_project(f"Estimated {frappe.generate_hash(length=5)}", self.customer, estimated_hours=80)
+
+		self.assertEqual(frappe.db.get_value("Project", project["name"], "estimated_hours"), 80)
+		self.assertEqual(self._pipeline_card(project["name"])["estimated_hours"], 80)
+
+	def test_the_card_counts_booked_hours_before_they_are_submitted(self):
+		from frappe.utils import today
+
+		from ob_projects.api.blocks import create_block
+		from ob_projects.api.projects import create_project
+		from ob_projects.api.tasks import quick_add_task
+
+		project = create_project(f"Booked {frappe.generate_hash(length=5)}", self.customer, estimated_hours=10)
+		task = quick_add_task("Some work", project["name"], assignee="Administrator")
+		create_block(f"{today()} 09:00:00", f"{today()} 11:00:00", task=task["name"])
+
+		card = self._pipeline_card(project["name"])
+
+		self.assertEqual(card["booked_hours"], 2)
+		# Nothing is logged until the day goes to a timesheet.
+		self.assertEqual(card["logged_hours"], 0)
