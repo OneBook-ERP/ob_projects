@@ -139,9 +139,10 @@ const report = useQuery(
 )
 
 const rows = computed(() => {
-	const data = report.data
-	if (!data) return []
-	const list = prefs.report === 'people' ? data.people : data
+	// While the next report loads, the previous one's data is still here — and the
+	// three have different shapes. Anything that isn't this tab's list is nothing.
+	const list = prefs.report === 'people' ? report.data?.people : report.data
+	if (!Array.isArray(list)) return []
 	if (prefs.report === 'delivery' && prefs.project) return list.filter((row) => row.name === prefs.project)
 	return list
 })
@@ -216,7 +217,7 @@ const subtitle = computed(() => {
 	if (prefs.report === 'delivery') return `${rows.value.length} projects`
 	const period = `${formatDate(prefs.start)} – ${formatDate(prefs.end)}`
 	return prefs.report === 'people'
-		? `${rows.value.length} people · ${period} · ${report.data.working_days} working days`
+		? `${rows.value.length} people · ${period} · ${report.data?.working_days ?? 0} working days`
 		: `${rows.value.length} tasks · ${period}`
 })
 
