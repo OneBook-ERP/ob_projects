@@ -123,7 +123,7 @@
 							:key="block.record.name"
 							role="listitem"
 							tabindex="0"
-							:draggable="!locked && !resize.preview"
+							:draggable="!locked && resize.preview?.id !== block.record.name"
 							:class="['group absolute cursor-pointer overflow-hidden rounded-md border-l-4 px-2 py-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4', blockClass(block.record)]"
 							:style="block.style"
 							@dragstart="startDrag($event, { block: block.record })"

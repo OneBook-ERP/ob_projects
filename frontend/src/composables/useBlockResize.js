@@ -24,6 +24,10 @@ export function useBlockResize({ axis = 'y', minutesPerPixel, save }) {
 		preview.value = { id, endMin }
 		window.addEventListener('pointermove', onMove)
 		window.addEventListener('pointerup', onRelease, { once: true })
+		// A pointer that never comes back up — released outside the window, or
+		// taken over by the browser — would otherwise leave the drag stuck on.
+		window.addEventListener('pointercancel', onRelease, { once: true })
+		window.addEventListener('blur', onRelease, { once: true })
 	}
 
 	function onMove(event) {
@@ -38,6 +42,9 @@ export function useBlockResize({ axis = 'y', minutesPerPixel, save }) {
 
 	async function onRelease() {
 		window.removeEventListener('pointermove', onMove)
+		window.removeEventListener('pointerup', onRelease)
+		window.removeEventListener('pointercancel', onRelease)
+		window.removeEventListener('blur', onRelease)
 		const finished = drag
 		const target = preview.value
 		drag = null
@@ -46,7 +53,12 @@ export function useBlockResize({ axis = 'y', minutesPerPixel, save }) {
 		await save({ item: finished.item, startMin: finished.startMin, endMin: target.endMin })
 	}
 
-	onBeforeUnmount(() => window.removeEventListener('pointermove', onMove))
+	onBeforeUnmount(() => {
+		window.removeEventListener('pointermove', onMove)
+		window.removeEventListener('pointerup', onRelease)
+		window.removeEventListener('pointercancel', onRelease)
+		window.removeEventListener('blur', onRelease)
+	})
 
 	// reactive() so `preview` reads as a value in both script and template,
 	// the way useQuery's state does.

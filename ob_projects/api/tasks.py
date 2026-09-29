@@ -257,6 +257,8 @@ def get_task_detail(task_name):
 		"transitions": allowed_transitions(task) if internal else [],
 		"can_edit": internal and bool(frappe.has_permission("Task", "write", task)),
 		"can_delete": internal and _can_delete(task),
+		# Clients who never open the portal tell the owner instead, who records it.
+		"can_decide_for_client": internal and is_project_owner(task),
 		"is_internal": internal,
 		"context_record_visible": _context_record_visible(task),
 	}

@@ -191,7 +191,23 @@ function openSlot(row, slot) {
 }
 
 async function move(drag, row, startMin, endMin) {
+	// A drag that ends outside the window, or one the browser started for us on
+	// something that isn't work, leaves a payload with nothing to move.
+	if (!drag?.block?.name && !drag?.task?.name) {
+		showToast({ title: 'Nothing to move there', text: 'Pick the block or the task up again.', icon: 'circle-alert' })
+		return
+	}
+	if (drag.block?.locked) {
+		showToast({
+			title: 'That day is submitted',
+			text: 'Its hours are on a timesheet. Change them in Desk.',
+			icon: 'circle-alert',
+		})
+		return
+	}
+
 	const slot = { from_time: toISODateTime(atMinutes(date.value, startMin)), to_time: toISODateTime(atMinutes(date.value, endMin)) }
+	const what = drag.block?.subject || drag.block?.title || drag.task?.subject || 'The work'
 	try {
 		if (drag.block) {
 			await call('ob_projects.api.blocks.move_block', { name: drag.block.name, ...slot, user: row.user })
@@ -201,7 +217,7 @@ async function move(drag, row, startMin, endMin) {
 		emitChange('task', drag.block?.task || drag.task?.name)
 		showToast({
 			title: moveTitle(drag, row),
-			text: `${drag.block?.subject || drag.block?.title || drag.task.subject} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
+			text: `${what} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
 			icon: 'check',
 		})
 	} catch (error) {

@@ -58,11 +58,12 @@
 						v-for="block in row.blocks"
 						:key="block.block.name"
 						type="button"
-						:draggable="!resize.preview && !block.block.locked"
+						:draggable="resize.preview?.id !== block.block.name && !block.block.locked"
 						:class="[
 							'absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-2 py-1 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4',
 							blockTone(block.block),
 							block.conflict && 'ring-1 ring-red-500',
+							block.block.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing',
 						]"
 						:style="{
 							left: `${x(block.startMin) + 1}px`,
@@ -86,7 +87,7 @@
 							<Icon v-if="block.block.locked" icon="lock" class="ml-auto size-3 shrink-0" title="On a submitted timesheet" />
 						</span>
 						<span
-							v-if="!block.block.locked"
+							v-if="!block.block.locked && x(endOf(block)) - x(block.startMin) > 48"
 							class="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
 							title="Drag to change how long this took"
 							@pointerdown.stop.prevent="startResize($event, block)"
@@ -232,6 +233,7 @@ function onDrop(row) {
 	const target = preview.value
 	endDrag()
 	if (!drag || !target || target.user !== row.user) return
+	if (!drag.block?.name && !drag.task?.name) return
 	emit('move', drag, row, target.startMin, target.endMin)
 }
 

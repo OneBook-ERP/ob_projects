@@ -46,6 +46,7 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 
 **Client portal**
 - Clients log in to `/ob-projects`, see only their own projects' tasks, and approve work or request changes under **Approvals**.
+- When a client answers by mail or on a call instead, the **project owner can record their decision** from the task panel — *Approve for the client* or *Client asked for changes*. The UAT entry is marked as decided on their behalf and the cycle log says who recorded it.
 - Managers invite client contacts from **Clients → Client access**. A System Manager can create a set-password link when the site can't send email.
 
 **Timesheets from My Day**

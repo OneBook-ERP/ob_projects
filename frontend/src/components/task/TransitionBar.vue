@@ -9,7 +9,18 @@
 				:loading="busy === action.to_status"
 				@click="run(action)"
 			/>
-			<p v-if="!detail.transitions.length && hint" class="text-sm text-ink-gray-5">{{ hint }}</p>
+			<template v-if="ownerCanDecide">
+				<Button
+					theme="green"
+					variant="solid"
+					label="Approve for the client"
+					icon-left="check"
+					:loading="busy === 'Approved'"
+					@click="respond('Approved')"
+				/>
+				<Button theme="red" variant="subtle" label="Client asked for changes" @click="clientRejectOpen = true" />
+			</template>
+			<p v-if="!detail.transitions.length && !ownerCanDecide && hint" class="text-sm text-ink-gray-5">{{ hint }}</p>
 		</template>
 
 		<template v-else-if="clientCanDecide">
@@ -24,8 +35,10 @@
 		/>
 		<RejectDialog
 			v-model:open="clientRejectOpen"
-			title="Request changes"
-			message="Your feedback goes straight to the team working on this."
+			:title="detail.is_internal ? 'What did the client ask for?' : 'Request changes'"
+			:message="detail.is_internal
+				? 'This goes back to the assignee as the client\'s feedback, noted as recorded by you.'
+				: 'Your feedback goes straight to the team working on this.'"
 			placeholder="What's wrong, and what should it do instead?"
 			confirm-label="Send feedback"
 			:saving="busy === 'Rejected'"
@@ -51,9 +64,12 @@ const clientRejectOpen = ref(false)
 const pendingAction = ref(null)
 
 const task = computed(() => props.detail.task)
-const clientCanDecide = computed(
+const awaitingClient = computed(
 	() => props.detail.uat?.client_decision === 'Pending' && ['UAT Queued', 'Client Review'].includes(task.value.cycle_status),
 )
+const clientCanDecide = computed(() => awaitingClient.value)
+// Plenty of clients answer by mail or on a call; the owner records what they said.
+const ownerCanDecide = computed(() => awaitingClient.value && props.detail.can_decide_for_client)
 
 const hint = computed(() => {
 	const status = task.value.cycle_status
@@ -106,7 +122,14 @@ async function respond(decision, comment = null) {
 			client_comment: comment,
 		})
 		clientRejectOpen.value = false
-		showToast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', icon: 'check' })
+		showToast({
+			title: props.detail.is_internal
+				? `Recorded for ${task.value.customer_name || 'the client'}`
+				: decision === 'Approved'
+					? 'Approved — thank you'
+					: 'Feedback sent to the team',
+			icon: 'check',
+		})
 		emitChange('task', task.value.name)
 	} catch (error) {
 		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
