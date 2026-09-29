@@ -34,6 +34,7 @@ import { STATUS_GROUPS } from '@/design/status'
 import { blockedDragHint, legalDropColumns, resolveDragMove } from '@/utils/kanban'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { isProjectOwner } from '@/stores/session'
+import { track } from '@/utils/analytics'
 
 const props = defineProps({
 	tasks: { type: Array, required: true },
@@ -102,6 +103,7 @@ async function onDragEnd({ task, from, to }) {
 	emit('patch', task.name, { cycle_status: toStatus })
 	try {
 		await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus })
+		track('task_transitioned', { from_status: task.cycle_status, to_status: toStatus, via: 'drag' })
 		emitChange('task', task.name)
 	} catch (error) {
 		showToast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })

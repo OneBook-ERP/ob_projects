@@ -55,6 +55,7 @@ import RejectDialog from './RejectDialog.vue'
 import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { timeAgo } from '@/design/dates'
+import { track } from '@/utils/analytics'
 
 const props = defineProps({ detail: { type: Object, required: true } })
 
@@ -105,6 +106,7 @@ async function run(action, reason = null) {
 		})
 		rejectOpen.value = false
 		showToast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'check' })
+		track('task_transitioned', { from_status: task.value.cycle_status, to_status: status, via: 'button' })
 		emitChange('task', task.value.name)
 	} catch (error) {
 		showToast({ title: "Couldn't update the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
@@ -130,6 +132,7 @@ async function respond(decision, comment = null) {
 					: 'Feedback sent to the team',
 			icon: 'check',
 		})
+		track('client_uat_decision', { decision, recorded_by_owner: props.detail.is_internal })
 		emitChange('task', task.value.name)
 	} catch (error) {
 		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })

@@ -13,3 +13,5 @@ def get_context(context):
 	# The SPA opens its own socket.io connection for live board updates.
 	context.boot["socketio_port"] = frappe.conf.socketio_port
 	context.boot["site_name"] = frappe.local.site
+	context.boot["posthog_api_key"] = frappe.conf.get("posthog_api_key")
+	context.boot["posthog_host"] = frappe.conf.get("posthog_host")
