@@ -197,6 +197,7 @@ import { addDays, dueInfo, formatTime, parseDate, toISODateTime, todayISO } from
 import { atMinutes, blockDuration, formatDuration, minutesOfDay, sizeDuration } from '@/design/schedule'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'
+import { useTeams } from '@/stores/teams'
 import { session } from '@/stores/session'
 
 const START_HOUR = 7
@@ -208,6 +209,7 @@ const route = useRoute()
 const router = useRouter()
 const { openTask } = useTaskDrawer()
 useMeta()
+const teams = useTeams()
 
 // "Today" is re-read every minute and on focus, so a tab left open overnight moves on.
 const today = ref(todayISO())
@@ -215,7 +217,7 @@ const now = ref(new Date())
 const date = computed(() => route.query.date || today.value)
 const isToday = computed(() => date.value === today.value)
 
-const schedule = useQuery('ob_projects.api.boards.get_schedule', () => ({ date: date.value }))
+const schedule = useQuery('ob_projects.api.boards.get_schedule', () => ({ date: date.value, team: teams.current }))
 // The same day as a timesheet: its rows, and whether it has gone in.
 const day = useQuery('ob_projects.api.timesheets.get_day', () => ({ date: date.value }))
 onChange('task', reload)

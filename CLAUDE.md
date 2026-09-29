@@ -42,7 +42,7 @@ this" queries ToDo, never a field on the task.
 
 **Splitting.** A task shared by several people can be split into a part per
 person — child tasks via ERPNext's own `parent_task` tree, with the parent set
-`is_group`. Parts have a short lifecycle of their own (`PART_ACTIONS` in
+`is_group`. Parts have a short lifecycle of their own (`SHORT_ACTIONS` in
 `lifecycle.py`), are never reviewed separately, and never reach the client. A
 child adds itself to the parent's `depends_on`, which is why removing a part has
 to unlink it first.
@@ -71,6 +71,14 @@ Timesheet Detail row, and from there ERPNext computes `costing_amount`,
 `billing_amount`, `Task.total_costing_amount` and the project's margin on its
 own. Never recompute money from today's rates: rows submitted before a rate
 existed legitimately carry zero.
+
+**Teams scope, projects decide the flow.** `OB Team` is a list of people, and
+everyone's work carries `ob_team` — a task inherits its project's. The sidebar's
+team scope is passed to every board query as `team`, and nothing chosen means
+everything, so work with no team stays visible. What a task goes *through* is
+not the team's business: `Project.engagement` is either `Client Project` (full
+cycle) or `Internal` (`SHORT_FLOW` in `lifecycle.py` — start it, finish it, no
+review task, no UAT). Parts of a split task use the same short flow.
 
 **Working days come from Settings.** `working_days_per_week` (six by default)
 drives capacity, the People report and the divisor in the cost rate. Do not

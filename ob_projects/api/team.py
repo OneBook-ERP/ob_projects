@@ -8,12 +8,13 @@ from ob_projects.api.boards import DONE_STATUSES
 from ob_projects.api.cards import get_task_cards
 from ob_projects.api.meta import team_members
 from ob_projects.api.settings import workday
+from ob_projects.api.teams import members_of, team_filter
 
 MAX_RANGE_DAYS = 14
 
 
 @frappe.whitelist()
-def get_team_schedule(start, end=None, project=None):
+def get_team_schedule(start, end=None, project=None, team=None):
 	"""Every team member's blocks between two dates, their open load, and the work not yet placed."""
 	assert_internal()
 	start_date = getdate(start)
@@ -25,9 +26,12 @@ def get_team_schedule(start, end=None, project=None):
 
 	# Administrator holds an Employee record on some sites but is not a resource.
 	people = [person for person in team_members() if person["user"] != "Administrator"]
+	in_team = members_of(team)
+	if in_team is not None:
+		people = [person for person in people if person["user"] in in_team]
 	tasks_by_user, assigned_tasks = _open_assignments()
 	team_tasks = set().union(*(tasks_by_user.get(person["user"], set()) for person in people)) if people else set()
-	scope = [["project", "=", project]] if project else []
+	scope = ([["project", "=", project]] if project else []) + team_filter(team)
 	names = list(team_tasks) or [""]
 
 	blocks = blocks_for([person["user"] for person in people], start_date, end_date, project=project)

@@ -10,6 +10,7 @@
 					<Picker v-model="form.task_size" label="Size" :options="sizeOptions()" placeholder="Not sized" />
 					<Picker v-model="form.task_type" label="Type" :options="meta.task_types" placeholder="Any type" />
 					<Picker v-model="form.ob_module" label="Module" :options="moduleOptions()" placeholder="No module" />
+					<Picker v-model="form.ob_team" label="Team" :options="teamOptions()" placeholder="From the project" />
 					<DatePicker v-model="form.exp_end_date" label="Due date" placeholder="No due date" />
 				</div>
 				<RichTextEditor v-model="form.description" label="Description" placeholder="Context, acceptance criteria, links" />
@@ -48,9 +49,11 @@ import { emitChange } from '@/realtime'
 import { createState } from '@/composables/useCreate'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { moduleOptions, projectOptions, sizeOptions, useMeta } from '@/stores/meta'
+import { teamOptions, useTeams } from '@/stores/teams'
 
 const state = createState.task
 const meta = useMeta()
+const teams = useTeams()
 const { openTask } = useTaskDrawer()
 
 const saving = ref(false)
@@ -66,6 +69,7 @@ function blankForm(defaults = {}) {
 		task_size: defaults.task_size || null,
 		task_type: defaults.task_type || null,
 		ob_module: defaults.ob_module || null,
+		ob_team: defaults.ob_team || teams.current || null,
 		exp_end_date: defaults.exp_end_date || '',
 		description: '',
 		checklist: [],
@@ -101,6 +105,7 @@ async function submit() {
 			task_size: form.task_size,
 			task_type: form.task_type,
 			ob_module: form.ob_module,
+			ob_team: form.ob_team,
 			exp_end_date: form.exp_end_date || null,
 			description: form.description.replace(/<p><\/p>/g, '').trim() || null,
 			checklist: form.checklist,

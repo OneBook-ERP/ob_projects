@@ -24,6 +24,7 @@ TASK_CARD_FIELDS = [
 	"parent_task",
 	"is_group",
 	"ob_module",
+	"ob_team",
 	"ob_activity_type",
 	"context_module",
 	"context_doctype",

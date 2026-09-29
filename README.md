@@ -28,6 +28,15 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - A project is created with a client, an owner, a target go-live and an **estimated effort in hours** — what it was sold or planned as.
 - The pipeline card shows the run rate against that estimate: hours logged of hours estimated, hours already booked on people's days but not yet submitted, and a pace read — *on pace*, *ahead*, *burning fast*, or how far over it has gone — by comparing how much of the budget has gone with how much of the work is done.
 
+**Teams**
+- A team is the people in it, and everyone can be in more than one — an implementer who also joins presales sits in both.
+- Every project and task carries a team, so sales, implementation and delivery each look at their own work. The sidebar says which team you are looking at; *All teams* shows the lot, which is what a single-team site and work with no team still sees.
+- Teams are made in **Settings → Teams**, by a Projects Manager. A team in use can't be deleted until its work moves.
+
+**Client work and our own**
+- A project is either a **client project** or **internal**. Client work runs the full cycle — review, UAT, sign-off. Internal work is started and finished: *Start work*, then *Mark done*, with no reviewer and no client step.
+- An internal project needs no client, which is why it can exist at all.
+
 **Splitting work between people**
 - Three people on one task is three pieces of work with one thing to review. **Split by assignee** in the task panel gives each person a part of their own, inheriting the project, type, module, size, priority and due date.
 - Parts are the work: each person schedules their part, logs time against it and closes it with **My part is done**. A part is never reviewed on its own and never reaches the client.
@@ -87,9 +96,17 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 
 Every task carries a **cycle status**. It is the one status the app shows, and only these moves are possible:
 
+Client work:
+
 ```
 Created → Assigned → In Progress → Submitted for Review → Owner Review
         → UAT Queued → Client Review → Client Approved → Closed
+```
+
+Internal work, and each part of a split task:
+
+```
+Created → Assigned → In Progress → Closed
 ```
 
 | Status | What it means | Who moves it on |
@@ -110,7 +127,7 @@ Two moves happen without anyone pressing anything: *Submitted for Review → Own
 
 Sending work back twice raises **Needs clarification** on the task, which anyone can also raise by hand.
 
-**Parts** of a split task have a shorter life of their own: *Assigned → In Progress → Closed* (*My part is done*). They are never reviewed separately.
+**Parts** of a split task, and everything on an internal project, use the short flow above — *Start work*, then *Mark done*. They are never reviewed separately and never reach a client.
 
 ### Not statuses: the standup radar's reasons
 
@@ -138,6 +155,7 @@ The Standup screen tags each task with why it is on your radar. These are not st
 
 | Section | What it does |
 |---|---|
+| Teams | Who works together. Work carries a team, and people can be in several. |
 | Task sizes | The size list (XS 15 min … XL 4 hours). A size sets the task's expected time and the length a dragged block books. Renaming carries the tasks with it; a size in use can't be deleted. |
 | Task types | The kinds of work you do. These are ERPNext Task Types, so Desk and reports share the list. |
 | Modules | The parts of a client's system you deliver (Accounts, Sales, Inventory …), used for filtering, grouping and the Modules screen. |
@@ -215,7 +233,7 @@ yarn dev        # Vite dev server; API calls are proxied to your bench
 
 | Path | What lives there |
 |---|---|
-| `ob_projects/api/` | Whitelisted APIs: `tasks`, `parts`, `blocks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `settings`, `meta`, `session` |
+| `ob_projects/api/` | Whitelisted APIs: `tasks`, `teams`, `parts`, `blocks`, `boards`, `lifecycle`, `team`, `modules`, `views`, `timesheets`, `uat`, `projects`, `client_access`, `notifications`, `settings`, `meta`, `session` |
 | `ob_projects/api/access.py` | Who counts as a team member or client, and what each may read |
 | `ob_projects/api/concurrency.py` | `@retry_on_conflict` for task writes (see pitfalls below) |
 | `ob_projects/notifications.py` | Notification producers and the morning digest |

@@ -90,10 +90,12 @@ import { onChange } from '@/realtime'
 import { openCreateProject } from '@/composables/useCreate'
 import { useQuery } from '@/composables/useQuery'
 import { session } from '@/stores/session'
+import { useTeams } from '@/stores/teams'
 import { dayDiff, formatDate } from '@/design/dates'
 
+const teams = useTeams()
 const router = useRouter()
-const pipeline = useQuery('ob_projects.api.boards.get_delivery_pipeline')
+const pipeline = useQuery('ob_projects.api.boards.get_delivery_pipeline', () => ({ team: teams.current }))
 onChange('project', () => pipeline.reload())
 onChange('task', () => pipeline.reload())
 

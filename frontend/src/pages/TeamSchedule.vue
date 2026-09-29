@@ -69,6 +69,7 @@ import { useViewPrefs } from '@/composables/useViewPrefs'
 import { addDays, formatDate, toISODateTime } from '@/design/dates'
 import { atMinutes, blockSpan, bookedMinutes, clockLabel, formatDuration, freeSlots, laneCount, layoutLanes, minutesOfDay, weekDays } from '@/design/schedule'
 import { projectOptions, useMeta } from '@/stores/meta'
+import { useTeams } from '@/stores/teams'
 
 const SORTS = { name: 'Name', free: 'Most free', busy: 'Most booked' }
 const FALLBACK_WORKDAY = { start_hour: 9, end_hour: 18, capacity_hours: 8 }
@@ -76,6 +77,7 @@ const FALLBACK_WORKDAY = { start_hour: 9, end_hour: 18, capacity_hours: 8 }
 const route = useRoute()
 const router = useRouter()
 useMeta()
+const teams = useTeams()
 const { openTask } = useTaskDrawer()
 const { now, today } = useNow()
 const prefs = useViewPrefs('team', { view: 'day', sort: 'name', project: null, showBacklog: true })
@@ -85,7 +87,11 @@ const days = computed(() => weekDays(date.value))
 const range = computed(() => (prefs.view === 'day' ? { start: date.value, end: date.value } : { start: days.value[0], end: days.value[6] }))
 const isCurrent = computed(() => (prefs.view === 'day' ? date.value === today.value : days.value.includes(today.value)))
 
-const schedule = useQuery('ob_projects.api.team.get_team_schedule', () => ({ ...range.value, project: prefs.project }))
+const schedule = useQuery('ob_projects.api.team.get_team_schedule', () => ({
+	...range.value,
+	project: prefs.project,
+	team: teams.current,
+}))
 onChange('task', () => schedule.reload())
 
 const workday = computed(() => schedule.data?.workday || FALLBACK_WORKDAY)

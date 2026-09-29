@@ -11,6 +11,8 @@
 				</div>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Picker v-model="form.project_owner" label="Project owner" :options="userOptions()" placeholder="Reviews and approves work" />
+					<Picker v-model="form.ob_team" label="Team" :options="teamOptions()" placeholder="Everyone" />
+					<Picker v-model="form.engagement" label="Engagement" :options="ENGAGEMENTS" />
 					<Picker v-model="form.delivery_stage" label="Delivery stage" :options="meta.delivery_stages" />
 					<DatePicker v-model="form.expected_end_date" label="Target go-live" placeholder="No date yet" />
 					<FormControl
@@ -43,9 +45,15 @@ import { emitChange } from '@/realtime'
 import { createState, openCreateClient } from '@/composables/useCreate'
 import { session } from '@/stores/session'
 import { customerOptions, reloadMeta, useMeta, userOptions } from '@/stores/meta'
+import { teamOptions, useTeams } from '@/stores/teams'
 
 const state = createState.project
 const meta = useMeta()
+const teams = useTeams()
+const ENGAGEMENTS = [
+	{ label: 'Client project', value: 'Client Project' },
+	{ label: 'Internal', value: 'Internal' },
+]
 const saving = ref(false)
 const form = reactive({})
 
@@ -58,13 +66,15 @@ watch(
 			customer: state.defaults.customer || null,
 			project_owner: session.user,
 			delivery_stage: 'Onboarding',
+			ob_team: teams.current || null,
+			engagement: 'Client Project',
 			expected_end_date: '',
 			estimated_hours: '',
 		})
 	},
 )
 
-const valid = computed(() => form.project_name?.trim() && form.customer)
+const valid = computed(() => form.project_name?.trim() && (form.customer || form.engagement === 'Internal'))
 
 async function submit() {
 	if (!valid.value || saving.value) return

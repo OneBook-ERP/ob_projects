@@ -110,10 +110,12 @@ import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { isDone } from '@/design/status'
 import { customerOptions, useMeta } from '@/stores/meta'
+import { useTeams } from '@/stores/teams'
 
 const route = useRoute()
 const router = useRouter()
 const meta = useMeta()
+const teams = useTeams()
 const prefs = useViewPrefs('clients', { view: 'board', groupBy: 'status', filters: EMPTY_FILTERS })
 
 const customer = computed(() => route.query.customer || null)
@@ -132,7 +134,7 @@ watch(
 
 const board = useTaskBoard(
 	'ob_projects.api.boards.get_client_board',
-	() => ({ customer: customer.value, filters: prefs.filters }),
+	() => ({ customer: customer.value, filters: prefs.filters, team: teams.current }),
 	{ enabled: () => Boolean(customer.value) },
 )
 

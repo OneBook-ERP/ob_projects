@@ -30,6 +30,7 @@
 					</div>
 				</template>
 				<template #footer-items>
+					<TeamScope />
 					<UserMenu />
 				</template>
 			</Sidebar>
@@ -78,6 +79,7 @@ import NewTaskDialog from '@/components/create/NewTaskDialog.vue'
 import AppCommandPalette from '@/components/shell/AppCommandPalette.vue'
 import NotificationsPanel from '@/components/shell/NotificationsPanel.vue'
 import SavedViewDialog from '@/components/shell/SavedViewDialog.vue'
+import TeamScope from '@/components/shell/TeamScope.vue'
 import UserMenu from '@/components/shell/UserMenu.vue'
 import TaskDrawer from '@/components/task/TaskDrawer.vue'
 import { openCreateTask } from '@/composables/useCreate'

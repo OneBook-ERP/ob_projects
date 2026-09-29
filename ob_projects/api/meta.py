@@ -3,6 +3,7 @@ import frappe
 from ob_projects.api.access import assert_internal
 from ob_projects.api.cards import users_info
 from ob_projects.api.settings import task_sizes
+from ob_projects.api.teams import my_teams
 
 
 @frappe.whitelist()
@@ -14,7 +15,7 @@ def get_board_meta():
 		"projects": frappe.get_list(
 			"Project",
 			filters={"status": ["!=", "Cancelled"]},
-			fields=["name", "project_name", "customer", "project_owner", "delivery_stage"],
+			fields=["name", "project_name", "customer", "project_owner", "delivery_stage", "ob_team", "engagement"],
 			order_by="modified desc",
 			limit=500,
 		),
@@ -26,6 +27,8 @@ def get_board_meta():
 		),
 		"task_types": frappe.get_all("Task Type", pluck="name", order_by="name asc"),
 		"task_sizes": task_sizes(),
+		"teams": frappe.get_all("OB Team", fields=["name", "team_name"], order_by="sort_order asc, team_name asc"),
+		"my_teams": my_teams(),
 		"modules": frappe.get_all(
 			"OB Project Module", fields=["name", "module_name", "description"], order_by="sort_order asc, module_name asc"
 		),

@@ -61,6 +61,8 @@ declare module 'vue' {
     TaskTypesSettings: typeof import('./src/components/Settings/TaskTypesSettings.vue')['default']
     TeamBacklog: typeof import('./src/components/team/TeamBacklog.vue')['default']
     TeamDayTimeline: typeof import('./src/components/team/TeamDayTimeline.vue')['default']
+    TeamScope: typeof import('./src/components/shell/TeamScope.vue')['default']
+    TeamsSettings: typeof import('./src/components/Settings/TeamsSettings.vue')['default']
     TeamWeekGrid: typeof import('./src/components/team/TeamWeekGrid.vue')['default']
     TimeEntryDialog: typeof import('./src/components/day/TimeEntryDialog.vue')['default']
     TimesheetSettings: typeof import('./src/components/Settings/TimesheetSettings.vue')['default']
