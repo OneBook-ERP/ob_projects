@@ -6,7 +6,7 @@
 					These hours go to one timesheet for you, submitted. Corrections after that are made in Desk.
 				</p>
 
-				<table class="w-full text-base">
+				<table class="w-full text-base text-ink-gray-8">
 					<thead>
 						<tr class="border-b border-outline-gray-2 text-sm text-ink-gray-5">
 							<th scope="col" class="py-1.5 text-left font-medium">Work</th>

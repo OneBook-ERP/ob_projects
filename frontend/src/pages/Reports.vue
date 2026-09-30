@@ -34,7 +34,7 @@
 			</template>
 
 			<div class="min-h-0 flex-1 overflow-auto px-4 py-3 sm:px-6">
-				<table class="w-full min-w-[60rem] border-separate border-spacing-0 text-base">
+				<table class="w-full min-w-[60rem] border-separate border-spacing-0 text-base text-ink-gray-8">
 					<thead>
 						<tr>
 							<th
@@ -52,9 +52,9 @@
 							<td
 								v-for="column in columns"
 								:key="column.key"
-								:class="['border-b border-outline-gray-1 px-3 py-2', column.numeric ? 'text-right tabular-nums' : '']"
+								:class="['border-b border-outline-gray-1 px-3 py-2 text-ink-gray-8', column.numeric ? 'text-right tabular-nums' : '']"
 							>
-								<component :is="column.render ? 'span' : 'span'" v-if="!column.chips">{{ column.render ? column.render(row) : row[column.key] }}</component>
+								<span v-if="!column.chips">{{ column.render ? column.render(row) : row[column.key] }}</span>
 								<span v-else class="flex flex-wrap justify-end gap-1">
 									<Chip v-for="chip in column.chips(row)" :key="chip.label" :tone="chip.tone" :label="chip.label" />
 								</span>

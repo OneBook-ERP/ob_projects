@@ -3,6 +3,17 @@
 @tailwind utilities;
 
 /*
+ * Nothing set a colour on the document, so any text without an `ink-*` class
+ * fell back to the browser's black — fine in light mode, invisible against a
+ * dark surface. frappe-ui's tokens flip under [data-theme="dark"], so one
+ * themed default means a forgotten token reads as body text rather than black
+ * on black.
+ */
+body {
+	color: var(--ink-gray-8);
+}
+
+/*
  * Layers, lowest first. Everything that stacks belongs on this list, so a new
  * overlay never has to guess a number:
  *

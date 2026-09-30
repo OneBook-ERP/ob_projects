@@ -1,6 +1,6 @@
 <template>
 	<div class="min-h-0 min-w-0 flex-1 overflow-auto">
-		<table class="w-full min-w-[860px] border-separate border-spacing-0 text-base">
+		<table class="w-full min-w-[860px] border-separate border-spacing-0 text-base text-ink-gray-8">
 			<thead>
 				<tr>
 					<th scope="col" class="sticky left-0 top-0 z-20 w-60 border-b border-r border-outline-gray-2 bg-surface-white px-4 py-2 text-left text-sm font-medium text-ink-gray-5">
