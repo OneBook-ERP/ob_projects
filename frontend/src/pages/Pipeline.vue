@@ -1,6 +1,9 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="Delivery pipeline" :subtitle="subtitle">
+			<template #controls>
+				<TeamScopeChip />
+			</template>
 			<template #actions>
 				<Button variant="solid" icon-left="plus" label="New project" @click="openCreateProject()" />
 			</template>
@@ -90,6 +93,7 @@ import { onChange } from '@/realtime'
 import { openCreateProject } from '@/composables/useCreate'
 import { useQuery } from '@/composables/useQuery'
 import { session } from '@/stores/session'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import { useTeams } from '@/stores/teams'
 import { dayDiff, formatDate } from '@/design/dates'
 

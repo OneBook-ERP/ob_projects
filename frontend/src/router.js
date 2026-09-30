@@ -10,6 +10,7 @@ import Reports from './pages/Reports.vue'
 import OwnerQueue from './pages/OwnerQueue.vue'
 import Pipeline from './pages/Pipeline.vue'
 import Standup from './pages/Standup.vue'
+import Teams from './pages/Teams.vue'
 import TeamSchedule from './pages/TeamSchedule.vue'
 import Settings from './pages/Settings.vue'
 import ClientTasks from './pages/ClientTasks.vue'
@@ -23,7 +24,9 @@ const internalRoutes = [
 			{ path: '', name: 'Home', component: Home },
 			{ path: 'my-day', name: 'MyDay', component: MyDay },
 			{ path: 'my-tasks', name: 'MyTasks', component: MyTasks },
-			{ path: 'team', name: 'Team', component: TeamSchedule },
+			{ path: 'team', name: 'Teams', component: Teams },
+			// A card on the Teams page opens its timeline; 'all' is every team at once.
+			{ path: 'team/:team', name: 'Team', component: TeamSchedule },
 			{ path: 'settings', name: 'Settings', component: Settings },
 			{ path: 'clients', name: 'Clients', component: Clients },
 			{ path: 'modules', name: 'Modules', component: Modules },

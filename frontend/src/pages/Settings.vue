@@ -43,6 +43,7 @@ import ModulesSettings from '@/components/Settings/ModulesSettings.vue'
 import NotificationSettings from '@/components/Settings/NotificationSettings.vue'
 import ProfileSettings from '@/components/Settings/ProfileSettings.vue'
 import TaskSizesSettings from '@/components/Settings/TaskSizesSettings.vue'
+import MilestonesSettings from '@/components/Settings/MilestonesSettings.vue'
 import TeamsSettings from '@/components/Settings/TeamsSettings.vue'
 import TaskTypesSettings from '@/components/Settings/TaskTypesSettings.vue'
 import TimesheetSettings from '@/components/Settings/TimesheetSettings.vue'
@@ -57,6 +58,7 @@ const SECTIONS = [
 	{ key: 'profile', label: 'Profile', icon: 'user', group: 'You', component: markRaw(ProfileSettings) },
 	{ key: 'notifications', label: 'Notifications', icon: 'bell', group: 'You', component: markRaw(NotificationSettings) },
 	{ key: 'teams', label: 'Teams', icon: 'users-round', group: 'Workspace', component: markRaw(TeamsSettings) },
+	{ key: 'milestones', label: 'Streaks and perks', icon: 'trophy', group: 'Workspace', component: markRaw(MilestonesSettings) },
 	{ key: 'sizes', label: 'Task sizes', icon: 'timer', group: 'Workspace', component: markRaw(TaskSizesSettings) },
 	{ key: 'types', label: 'Task types', icon: 'tag', group: 'Workspace', component: markRaw(TaskTypesSettings) },
 	{ key: 'modules', label: 'Modules', icon: 'layers', group: 'Workspace', component: markRaw(ModulesSettings) },

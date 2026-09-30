@@ -18,6 +18,8 @@
 					<StatTile label="With clients" :value="stat('waiting_on_client')" hint="Your tasks in UAT" to="/my-tasks" />
 				</section>
 
+				<StreakCard v-if="streaks.data" :data="streaks.data" />
+
 				<section class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
 					<div class="rounded-lg border border-outline-gray-2">
 						<header class="flex items-center justify-between border-b border-outline-gray-2 px-4 py-3">
@@ -66,6 +68,7 @@ import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
+import StreakCard from '@/components/home/StreakCard.vue'
 import Sparkline from '@/components/ui/Sparkline.vue'
 import StatTile from '@/components/ui/StatTile.vue'
 import { onChange } from '@/realtime'
@@ -80,10 +83,13 @@ import { session } from '@/stores/session'
 const { openTask } = useTaskDrawer()
 const summary = useQuery('ob_projects.api.boards.get_home_summary')
 const radar = useQuery('ob_projects.api.boards.get_standup_radar')
+const streaks = useQuery('ob_projects.api.streaks.get_streaks')
 onChange('task', () => {
 	summary.reload()
 	radar.reload()
+	streaks.reload()
 })
+onChange('day', streaks.reload)
 
 const firstName = computed(() => (session.full_name || '').split(' ')[0])
 const greeting = computed(() => {

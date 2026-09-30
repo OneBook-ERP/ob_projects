@@ -1,6 +1,6 @@
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import today
+from frappe.utils import add_days, today
 
 from ob_projects.api.blocks import create_block
 from ob_projects.api.boards import get_resource_board, get_schedule
@@ -8,7 +8,7 @@ from ob_projects.api.lifecycle import allowed_transitions, apply_transition
 from ob_projects.api.projects import create_project
 from ob_projects.api.tasks import quick_add_task
 from ob_projects.api.team import get_team_schedule
-from ob_projects.api.teams import delete_team, get_teams, my_teams, save_team
+from ob_projects.api.teams import delete_team, get_team_overview, get_teams, my_teams, save_team
 
 
 def _company():
@@ -98,6 +98,28 @@ class TestTeams(IntegrationTestCase):
 		schedule = get_team_schedule(today(), team=sales)
 
 		self.assertEqual([person["user"] for person in schedule["people"]], [self.seller])
+
+	def test_the_overview_counts_a_team_own_work(self):
+		sales = self._team("Sales cards", [self.seller])
+		other = self._team("Delivery cards", [self.builder])
+		project = create_project(f"Cards {self.suffix}", self.customer, ob_team=sales)["name"]
+		quick_add_task("In hand", project, assignee=self.seller)
+		quick_add_task("Ran late", project, assignee=self.seller, exp_end_date=add_days(today(), -2))
+		theirs = create_project(f"Theirs {self.suffix}", self.customer, ob_team=other)["name"]
+		quick_add_task("Not ours", theirs, assignee=self.builder)
+		create_block(
+			f"{today()} 09:00:00", f"{today()} 11:00:00", title="Client call", user=self.seller, project=project
+		)
+
+		cards = {row["name"]: row for row in get_team_overview()["teams"]}
+
+		self.assertEqual(cards[sales]["stats"]["open_tasks"], 2)
+		self.assertEqual(cards[sales]["stats"]["overdue"], 1)
+		self.assertEqual(cards[sales]["stats"]["people"], 1)
+		self.assertEqual(cards[sales]["stats"]["booked_hours"], 2.0)
+		# Another team's work never lands on this card, whoever booked the hours.
+		self.assertEqual(cards[other]["stats"]["open_tasks"], 1)
+		self.assertEqual(cards[other]["stats"]["booked_hours"], 0)
 
 	def test_a_team_in_use_is_not_deleted_by_accident(self):
 		name = self._team("Busy", [self.builder])

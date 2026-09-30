@@ -3,7 +3,8 @@ import { io } from 'socket.io-client'
 
 // One in-app change bus, fed both by our own mutations and by the server's
 // socket events, so a board refreshes the same way whoever made the change.
-const listeners = { task: new Set(), project: new Set(), notification: new Set() }
+// 'day' is a person closing their own day — streaks and capacity read it.
+const listeners = { task: new Set(), project: new Set(), notification: new Set(), day: new Set() }
 
 export function emitChange(channel, name = null) {
 	listeners[channel].forEach((listener) => listener(name))
@@ -29,6 +30,7 @@ export function connectRealtime() {
 		emitChange('task')
 		emitChange('project')
 		emitChange('notification')
+		emitChange('day')
 	})
 
 	const port = window.socketio_port

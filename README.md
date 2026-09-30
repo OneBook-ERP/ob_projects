@@ -30,8 +30,10 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 
 **Teams**
 - A team is the people in it, and everyone can be in more than one — an implementer who also joins presales sits in both.
-- Every project and task carries a team, so sales, implementation and delivery each look at their own work. The sidebar says which team you are looking at; *All teams* shows the lot, which is what a single-team site and work with no team still sees.
-- Teams are made in **Settings → Teams**, by a Projects Manager. A team in use can't be deleted until its work moves.
+- Every project and task carries a team, so sales, implementation and delivery each look at their own work.
+- **Teams** in the sidebar is a card per team: who is in it, the work in hand, what is overdue, what is due this week, hours booked against the week's capacity, and the team's streak. Opening a card opens that team's timeline and puts every other board on the same team; the chip in a board's header says which team it is showing and clears it. *Whole schedule* is everyone at once, which is what a single-team site and work with no team still sees.
+- A card also warns when work is on no team yet, since it stays visible everywhere until someone gives it one.
+- Teams are made from the Teams page, or in **Settings → Teams**, by a Projects Manager. A team in use can't be deleted until its work moves.
 
 **Client work and our own**
 - A project is either a **client project** or **internal**. Client work runs the full cycle — review, UAT, sign-off. Internal work is started and finished: *Start work*, then *Mark done*, with no reviewer and no client step.
@@ -42,6 +44,13 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - Parts are the work: each person schedules their part, logs time against it and closes it with **My part is done**. A part is never reviewed on its own and never reaches the client.
 - The task is the umbrella: it goes In Progress the moment the first part starts, and can only be submitted for review once every part is closed. From there it is the usual owner review, UAT and client approval — once, for the whole thing.
 - People can join later, and a part nobody has worked on can be removed. Clients see the task, not how the team divided it.
+
+**Streaks**
+- A day is **kept** when someone submitted their timesheet for it and had nothing overdue on it. Days in a row make a streak, on the home page, per person and per team.
+- A team keeps a day only when every one of its people kept it, so the team card names whoever still owes a timesheet.
+- Today is never a verdict: it shows what is left to do — submit the day, clear what has slipped — and cannot break a run.
+- **Milestones** turn a run into a perk, in **Settings → Streaks and perks**: a name, whether a person or a whole team keeps it, how many days, and what they get. The app counts days; the perks are yours.
+- Only working days count, so a six-day week means Monday to Saturday and Sunday never breaks anything.
 
 **Blocks: who works on what, when**
 - The schedule is made of blocks — one sitting of one person's day. A task can have several: split across a day when work is interrupted, carried across days, and one per person when two people share it.
@@ -156,6 +165,7 @@ The Standup screen tags each task with why it is on your radar. These are not st
 | Section | What it does |
 |---|---|
 | Teams | Who works together. Work carries a team, and people can be in several. |
+| Streaks and perks | What a run of kept days earns: a name, whether a person or the whole team keeps it, how many days in a row, and the perk. |
 | Task sizes | The size list (XS 15 min … XL 4 hours). A size sets the task's expected time and the length a dragged block books. Renaming carries the tasks with it; a size in use can't be deleted. |
 | Task types | The kinds of work you do. These are ERPNext Task Types, so Desk and reports share the list. |
 | Modules | The parts of a client's system you deliver (Accounts, Sales, Inventory …), used for filtering, grouping and the Modules screen. |

@@ -1,7 +1,8 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col">
-		<PageHeader title="Team" :subtitle="subtitle">
+		<PageHeader :title="title" :subtitle="subtitle">
 			<template #controls>
+				<Button variant="ghost" icon-left="users-round" label="Teams" @click="$router.push('/team')" />
 				<div class="flex items-center gap-1">
 					<Button variant="ghost" icon="chevron-left" :label="prefs.view === 'day' ? 'Previous day' : 'Previous week'" @click="shift(-1)" />
 					<Button :label="isCurrent ? (prefs.view === 'day' ? 'Today' : 'This week') : 'Back to today'" :disabled="isCurrent" @click="goTo(null)" />
@@ -47,7 +48,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Dropdown, TabButtons } from 'frappe-ui'
@@ -69,7 +70,7 @@ import { useViewPrefs } from '@/composables/useViewPrefs'
 import { addDays, formatDate, toISODateTime } from '@/design/dates'
 import { atMinutes, blockSpan, bookedMinutes, clockLabel, formatDuration, freeSlots, laneCount, layoutLanes, minutesOfDay, weekDays } from '@/design/schedule'
 import { projectOptions, useMeta } from '@/stores/meta'
-import { useTeams } from '@/stores/teams'
+import { setTeam, useTeams } from '@/stores/teams'
 
 const SORTS = { name: 'Name', free: 'Most free', busy: 'Most booked' }
 const FALLBACK_WORKDAY = { start_hour: 9, end_hour: 18, capacity_hours: 8 }
@@ -82,6 +83,15 @@ const { openTask } = useTaskDrawer()
 const { now, today } = useNow()
 const prefs = useViewPrefs('team', { view: 'day', sort: 'name', project: null, showBacklog: true })
 
+// The route decides whose schedule this is, and choosing it here keeps every
+// other board on the same team. 'all' is deliberately every team at once.
+const scope = computed(() => {
+	const param = route.params.team
+	return !param || param === 'all' ? null : decodeURIComponent(param)
+})
+watch(scope, (value) => setTeam(value), { immediate: true })
+const title = computed(() => teams.teams.find((team) => team.name === scope.value)?.team_name || 'Everyone')
+
 const date = computed(() => route.query.date || today.value)
 const days = computed(() => weekDays(date.value))
 const range = computed(() => (prefs.view === 'day' ? { start: date.value, end: date.value } : { start: days.value[0], end: days.value[6] }))
@@ -90,7 +100,7 @@ const isCurrent = computed(() => (prefs.view === 'day' ? date.value === today.va
 const schedule = useQuery('ob_projects.api.team.get_team_schedule', () => ({
 	...range.value,
 	project: prefs.project,
-	team: teams.current,
+	team: scope.value,
 }))
 onChange('task', () => schedule.reload())
 

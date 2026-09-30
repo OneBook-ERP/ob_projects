@@ -10,6 +10,7 @@ from ob_projects.setup_defaults import (
 	ensure_task_sizes,
 	ensure_timesheet_defaults,
 	ensure_task_types,
+	ensure_streak_milestones,
 	ensure_workspace,
 )
 
@@ -24,4 +25,5 @@ def after_install():
 	ensure_settings()
 	ensure_timesheet_defaults()
 	ensure_notification_type()
+	ensure_streak_milestones()
 	ensure_workspace()

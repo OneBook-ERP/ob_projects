@@ -2,6 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="My Tasks" :subtitle="subtitle">
 			<template #controls>
+				<TeamScopeChip />
 				<BoardControls :prefs="prefs" />
 			</template>
 			<template #actions>
@@ -58,6 +59,7 @@ import { useViewPrefs } from '@/composables/useViewPrefs'
 import { dayDiff } from '@/design/dates'
 import { isDone } from '@/design/status'
 import { session } from '@/stores/session'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import { useTeams } from '@/stores/teams'
 
 const teams = useTeams()

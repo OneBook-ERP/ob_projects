@@ -10,7 +10,7 @@ because something in that stack behaves in a way you would not guess.
 | Layer | Where | Notes |
 |---|---|---|
 | APIs | `ob_projects/api/*.py` | One module per area, all `@frappe.whitelist()`. The frontend calls nothing else. |
-| Doctypes | `ob_projects/ob_projects/doctype/` | `OB Time Entry` (a block), `Task Size`, `Task Checklist Item`, `Task Cycle Log`, `Client UAT Queue`, `OB Saved View`, `OB Project Module`, `OB Projects Settings` (single) |
+| Doctypes | `ob_projects/ob_projects/doctype/` | `OB Time Entry` (a block), `Task Size`, `Task Checklist Item`, `Task Cycle Log`, `Client UAT Queue`, `OB Saved View`, `OB Project Module`, `OB Team`, `OB Streak Milestone`, `OB Projects Settings` (single) |
 | Custom fields | `ob_projects/custom_fields.py` | Everything the app adds to Task, Project and Customer. Applied by `install.py` on install **and** on every migrate. |
 | Defaults | `ob_projects/setup_defaults.py` | Task types, sizes, modules, activity mapping, the Desk workspace, the overlap switches |
 | Frontend | `frontend/src/` | `pages/` one per screen, `components/`, `composables/`, `design/` (pure helpers), `stores/` |
@@ -73,12 +73,22 @@ own. Never recompute money from today's rates: rows submitted before a rate
 existed legitimately carry zero.
 
 **Teams scope, projects decide the flow.** `OB Team` is a list of people, and
-everyone's work carries `ob_team` — a task inherits its project's. The sidebar's
-team scope is passed to every board query as `team`, and nothing chosen means
-everything, so work with no team stays visible. What a task goes *through* is
+everyone's work carries `ob_team` — a task inherits its project's. Opening a team card sets
+the scope, which is passed to every board query as `team`; nothing chosen means
+everything, so work with no team stays visible. `/team` is the cards, `/team/:team`
+that team's timeline, and `/team/all` everyone. What a task goes *through* is
 not the team's business: `Project.engagement` is either `Client Project` (full
 cycle) or `Internal` (`SHORT_FLOW` in `lifecycle.py` — start it, finish it, no
 review task, no UAT). Parts of a split task use the same short flow.
+
+**A streak is counted, never stored.** `api/streaks.py` works out kept days on
+the fly: a day is kept when the person's timesheet for it is submitted and
+nothing of theirs was overdue on it. Two things about that are approximations
+worth keeping in mind — assignment is read as it stands today, because nothing
+records who a task belonged to last week, and when a task was closed comes from
+its `Task Cycle Log`, so a late finish stops counting from the day it was
+finished. Today is deliberately excluded from every run: the home page shows what
+is left to do instead. `OB Streak Milestone` holds only what a run is worth.
 
 **Working days come from Settings.** `working_days_per_week` (six by default)
 drives capacity, the People report and the divisor in the cost rate. Do not

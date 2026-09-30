@@ -2,6 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="My Day" :subtitle="subtitle">
 			<template #controls>
+				<TeamScopeChip />
 				<div class="flex items-center gap-1">
 					<Button variant="ghost" icon="chevron-left" label="Previous day" @click="shift(-1)" />
 					<Button :label="isToday ? 'Today' : 'Back to today'" :disabled="isToday" @click="goTo(null)" />
@@ -197,6 +198,7 @@ import { addDays, dueInfo, formatTime, parseDate, toISODateTime, todayISO } from
 import { atMinutes, blockDuration, formatDuration, minutesOfDay, sizeDuration } from '@/design/schedule'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import { useTeams } from '@/stores/teams'
 import { session } from '@/stores/session'
 

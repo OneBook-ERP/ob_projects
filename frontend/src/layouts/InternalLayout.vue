@@ -30,7 +30,6 @@
 					</div>
 				</template>
 				<template #footer-items>
-					<TeamScope />
 					<UserMenu />
 				</template>
 			</Sidebar>
@@ -79,7 +78,6 @@ import NewTaskDialog from '@/components/create/NewTaskDialog.vue'
 import AppCommandPalette from '@/components/shell/AppCommandPalette.vue'
 import NotificationsPanel from '@/components/shell/NotificationsPanel.vue'
 import SavedViewDialog from '@/components/shell/SavedViewDialog.vue'
-import TeamScope from '@/components/shell/TeamScope.vue'
 import UserMenu from '@/components/shell/UserMenu.vue'
 import TaskDrawer from '@/components/task/TaskDrawer.vue'
 import { openCreateTask } from '@/composables/useCreate'
@@ -104,7 +102,7 @@ const NAV = [
 	{ label: 'Home', icon: 'house', to: '/' },
 	{ label: 'My Day', icon: 'calendar', to: '/my-day' },
 	{ label: 'My Tasks', icon: 'square-check', to: '/my-tasks' },
-	{ label: 'Team', icon: 'chart-gantt', to: '/team' },
+	{ label: 'Teams', icon: 'users-round', to: '/team' },
 	{ label: 'Clients', icon: 'users', to: '/clients' },
 	{ label: 'Modules', icon: 'layers', to: '/modules' },
 	{ label: 'Review queue', icon: 'circle-check', to: '/owner-queue' },

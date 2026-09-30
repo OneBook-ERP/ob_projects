@@ -2,6 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader :title="customer ? customerName : 'Clients'" :subtitle="subtitle">
 			<template #controls>
+				<TeamScopeChip />
 				<div class="w-56 2xl:w-72">
 					<Picker :model-value="customer" :options="customerOptions()" placeholder="Pick a client" @update:model-value="selectCustomer" />
 				</div>
@@ -110,6 +111,7 @@ import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { isDone } from '@/design/status'
 import { customerOptions, useMeta } from '@/stores/meta'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import { useTeams } from '@/stores/teams'
 
 const route = useRoute()
