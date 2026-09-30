@@ -2,6 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader :title="customer ? customerName : 'Clients'" :subtitle="subtitle">
 			<template #controls>
+				<TeamScopeChip />
 				<div class="w-56 2xl:w-72">
 					<Picker :model-value="customer" :options="customerOptions()" placeholder="Pick a client" @update:model-value="selectCustomer" />
 				</div>
@@ -110,10 +111,13 @@ import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { isDone } from '@/design/status'
 import { customerOptions, useMeta } from '@/stores/meta'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
+import { useTeams } from '@/stores/teams'
 
 const route = useRoute()
 const router = useRouter()
 const meta = useMeta()
+const teams = useTeams()
 const prefs = useViewPrefs('clients', { view: 'board', groupBy: 'status', filters: EMPTY_FILTERS })
 
 const customer = computed(() => route.query.customer || null)
@@ -132,7 +136,7 @@ watch(
 
 const board = useTaskBoard(
 	'ob_projects.api.boards.get_client_board',
-	() => ({ customer: customer.value, filters: prefs.filters }),
+	() => ({ customer: customer.value, filters: prefs.filters, team: teams.current }),
 	{ enabled: () => Boolean(customer.value) },
 )
 

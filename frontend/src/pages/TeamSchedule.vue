@@ -1,7 +1,8 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col">
-		<PageHeader title="Team" :subtitle="subtitle">
+		<PageHeader :title="title" :subtitle="subtitle">
 			<template #controls>
+				<Button variant="ghost" icon-left="users-round" label="Teams" @click="$router.push('/team')" />
 				<div class="flex items-center gap-1">
 					<Button variant="ghost" icon="chevron-left" :label="prefs.view === 'day' ? 'Previous day' : 'Previous week'" @click="shift(-1)" />
 					<Button :label="isCurrent ? (prefs.view === 'day' ? 'Today' : 'This week') : 'Back to today'" :disabled="isCurrent" @click="goTo(null)" />
@@ -47,7 +48,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Dropdown, TabButtons } from 'frappe-ui'
@@ -69,6 +70,7 @@ import { useViewPrefs } from '@/composables/useViewPrefs'
 import { addDays, formatDate, toISODateTime } from '@/design/dates'
 import { atMinutes, blockSpan, bookedMinutes, clockLabel, formatDuration, freeSlots, laneCount, layoutLanes, minutesOfDay, weekDays } from '@/design/schedule'
 import { projectOptions, useMeta } from '@/stores/meta'
+import { setTeam, useTeams } from '@/stores/teams'
 
 const SORTS = { name: 'Name', free: 'Most free', busy: 'Most booked' }
 const FALLBACK_WORKDAY = { start_hour: 9, end_hour: 18, capacity_hours: 8 }
@@ -76,16 +78,30 @@ const FALLBACK_WORKDAY = { start_hour: 9, end_hour: 18, capacity_hours: 8 }
 const route = useRoute()
 const router = useRouter()
 useMeta()
+const teams = useTeams()
 const { openTask } = useTaskDrawer()
 const { now, today } = useNow()
 const prefs = useViewPrefs('team', { view: 'day', sort: 'name', project: null, showBacklog: true })
+
+// The route decides whose schedule this is, and choosing it here keeps every
+// other board on the same team. 'all' is deliberately every team at once.
+const scope = computed(() => {
+	const param = route.params.team
+	return !param || param === 'all' ? null : decodeURIComponent(param)
+})
+watch(scope, (value) => setTeam(value), { immediate: true })
+const title = computed(() => teams.teams.find((team) => team.name === scope.value)?.team_name || 'Everyone')
 
 const date = computed(() => route.query.date || today.value)
 const days = computed(() => weekDays(date.value))
 const range = computed(() => (prefs.view === 'day' ? { start: date.value, end: date.value } : { start: days.value[0], end: days.value[6] }))
 const isCurrent = computed(() => (prefs.view === 'day' ? date.value === today.value : days.value.includes(today.value)))
 
-const schedule = useQuery('ob_projects.api.team.get_team_schedule', () => ({ ...range.value, project: prefs.project }))
+const schedule = useQuery('ob_projects.api.team.get_team_schedule', () => ({
+	...range.value,
+	project: prefs.project,
+	team: scope.value,
+}))
 onChange('task', () => schedule.reload())
 
 const workday = computed(() => schedule.data?.workday || FALLBACK_WORKDAY)
@@ -191,7 +207,23 @@ function openSlot(row, slot) {
 }
 
 async function move(drag, row, startMin, endMin) {
+	// A drag that ends outside the window, or one the browser started for us on
+	// something that isn't work, leaves a payload with nothing to move.
+	if (!drag?.block?.name && !drag?.task?.name) {
+		showToast({ title: 'Nothing to move there', text: 'Pick the block or the task up again.', icon: 'circle-alert' })
+		return
+	}
+	if (drag.block?.locked) {
+		showToast({
+			title: 'That day is submitted',
+			text: 'Its hours are on a timesheet. Change them in Desk.',
+			icon: 'circle-alert',
+		})
+		return
+	}
+
 	const slot = { from_time: toISODateTime(atMinutes(date.value, startMin)), to_time: toISODateTime(atMinutes(date.value, endMin)) }
+	const what = drag.block?.subject || drag.block?.title || drag.task?.subject || 'The work'
 	try {
 		if (drag.block) {
 			await call('ob_projects.api.blocks.move_block', { name: drag.block.name, ...slot, user: row.user })
@@ -201,7 +233,7 @@ async function move(drag, row, startMin, endMin) {
 		emitChange('task', drag.block?.task || drag.task?.name)
 		showToast({
 			title: moveTitle(drag, row),
-			text: `${drag.block?.subject || drag.block?.title || drag.task.subject} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
+			text: `${what} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
 			icon: 'check',
 		})
 	} catch (error) {

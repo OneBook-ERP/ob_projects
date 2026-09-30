@@ -2,6 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="My Tasks" :subtitle="subtitle">
 			<template #controls>
+				<TeamScopeChip />
 				<BoardControls :prefs="prefs" />
 			</template>
 			<template #actions>
@@ -58,9 +59,15 @@ import { useViewPrefs } from '@/composables/useViewPrefs'
 import { dayDiff } from '@/design/dates'
 import { isDone } from '@/design/status'
 import { session } from '@/stores/session'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
+import { useTeams } from '@/stores/teams'
 
+const teams = useTeams()
 const prefs = useViewPrefs('my-tasks', { view: 'board', groupBy: 'status', filters: EMPTY_FILTERS })
-const board = useTaskBoard('ob_projects.api.boards.get_resource_board', () => ({ filters: prefs.filters }))
+const board = useTaskBoard('ob_projects.api.boards.get_resource_board', () => ({
+	filters: prefs.filters,
+	team: teams.current,
+}))
 const { currentState } = useSavedView(prefs)
 
 const tasks = computed(() => board.data || [])

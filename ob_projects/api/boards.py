@@ -4,6 +4,7 @@ from frappe.utils import add_days, flt, getdate, time_diff_in_hours, today
 
 from ob_projects.api.access import assert_can_access_customer, assert_can_read_task, is_internal
 from ob_projects.api.cards import get_task_cards, users_info
+from ob_projects.api.teams import team_filter
 
 DONE_STATUSES = ["Client Approved", "Closed"]
 REVIEW_STATUSES = ["Submitted for Review", "Owner Review"]
@@ -34,7 +35,7 @@ def _task_filters(filters):
 	"""Translate the board filter bar's state into frappe filters."""
 	filters = frappe.parse_json(filters) or {}
 	out = []
-	for field in ("project", "task_type", "task_size", "priority", "cycle_status", "ob_module"):
+	for field in ("project", "task_type", "task_size", "priority", "cycle_status", "ob_module", "ob_team"):
 		if filters.get(field):
 			out.append([field, "=", filters[field]])
 	if filters.get("assignee"):
@@ -64,7 +65,7 @@ def _task_filters(filters):
 
 
 @frappe.whitelist()
-def get_client_board(customer, filters=None, limit=BOARD_LIMIT):
+def get_client_board(customer, filters=None, limit=BOARD_LIMIT, team=None):
 	assert_can_access_customer(customer)
 
 	project_names = frappe.get_all("Project", filters={"customer": customer}, pluck="name")
@@ -73,7 +74,12 @@ def get_client_board(customer, filters=None, limit=BOARD_LIMIT):
 
 	rows = get_task_cards(
 		# Clients see the work, not how the team split it up between themselves.
-		[["project", "in", project_names], ["parent_task", "is", "not set"], *_task_filters(filters)],
+		[
+			["project", "in", project_names],
+			["parent_task", "is", "not set"],
+			*team_filter(team),
+			*_task_filters(filters),
+		],
 		order_by="modified desc",
 		limit=limit,
 	)
@@ -85,7 +91,7 @@ def get_client_board(customer, filters=None, limit=BOARD_LIMIT):
 
 
 @frappe.whitelist()
-def get_resource_board(user=None, filters=None, limit=BOARD_LIMIT):
+def get_resource_board(user=None, filters=None, limit=BOARD_LIMIT, team=None):
 	user = user or frappe.session.user
 	_assert_self_or_system_manager(user)
 
@@ -94,7 +100,7 @@ def get_resource_board(user=None, filters=None, limit=BOARD_LIMIT):
 		return []
 
 	return get_task_cards(
-		[["name", "in", task_names], *_task_filters(filters)],
+		[["name", "in", task_names], *team_filter(team), *_task_filters(filters)],
 		order_by="planned_date asc, exp_end_date asc",
 		limit=limit,
 	)
@@ -206,7 +212,7 @@ def _submitted_trend(user, days):
 
 
 @frappe.whitelist()
-def get_schedule(date):
+def get_schedule(date, team=None):
 	"""My Day: the blocks on this day, the assigned work with no block anywhere,
 	and unfinished work whose blocks are all in the past."""
 	from ob_projects.api.blocks import blocks_for
@@ -233,7 +239,7 @@ def get_schedule(date):
 	)
 
 	open_tasks = get_task_cards(
-		[["name", "in", task_names or [""]], ["cycle_status", "not in", DONE_STATUSES]],
+		[["name", "in", task_names or [""]], ["cycle_status", "not in", DONE_STATUSES], *team_filter(team)],
 		order_by="exp_end_date asc",
 	)
 	return {
@@ -300,10 +306,11 @@ def _radar_reasons(row, date, slipped=False):
 
 
 @frappe.whitelist()
-def get_delivery_pipeline():
+def get_delivery_pipeline(team=None):
 	# get_list (not get_all) so User Permissions on Project are respected.
 	projects = frappe.get_list(
 		"Project",
+		filters=[["ob_team", "=", team]] if team else None,
 		fields=[
 			"name",
 			"project_name",

@@ -5,7 +5,7 @@
 		:read-only="!settings.can_manage"
 	>
 		<div class="overflow-x-auto">
-			<table class="w-full min-w-[520px] text-sm">
+			<table class="w-full min-w-[520px] text-sm text-ink-gray-8">
 				<thead>
 					<tr class="text-left text-xs text-ink-gray-5">
 						<th scope="col" class="pb-2 pr-3 font-medium">Size</th>

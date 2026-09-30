@@ -22,6 +22,7 @@ EDITABLE_TASK_FIELDS = (
 	"task_type",
 	"task_size",
 	"ob_module",
+	"ob_team",
 	"ob_activity_type",
 	"priority",
 	"exp_end_date",
@@ -42,6 +43,7 @@ def quick_add_task(
 	task_type=None,
 	task_size=None,
 	ob_module=None,
+	ob_team=None,
 	priority=None,
 	description=None,
 	checklist=None,
@@ -68,6 +70,7 @@ def quick_add_task(
 		task_type=task_type or None,
 		task_size=task_size or None,
 		ob_module=ob_module or None,
+		ob_team=ob_team or None,
 		description=description or None,
 	)
 	if priority:
@@ -257,6 +260,8 @@ def get_task_detail(task_name):
 		"transitions": allowed_transitions(task) if internal else [],
 		"can_edit": internal and bool(frappe.has_permission("Task", "write", task)),
 		"can_delete": internal and _can_delete(task),
+		# Clients who never open the portal tell the owner instead, who records it.
+		"can_decide_for_client": internal and is_project_owner(task),
 		"is_internal": internal,
 		"context_record_visible": _context_record_visible(task),
 	}

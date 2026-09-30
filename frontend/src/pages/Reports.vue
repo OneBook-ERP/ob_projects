@@ -34,7 +34,7 @@
 			</template>
 
 			<div class="min-h-0 flex-1 overflow-auto px-4 py-3 sm:px-6">
-				<table class="w-full min-w-[60rem] border-separate border-spacing-0 text-base">
+				<table class="w-full min-w-[60rem] border-separate border-spacing-0 text-base text-ink-gray-8">
 					<thead>
 						<tr>
 							<th
@@ -52,9 +52,9 @@
 							<td
 								v-for="column in columns"
 								:key="column.key"
-								:class="['border-b border-outline-gray-1 px-3 py-2', column.numeric ? 'text-right tabular-nums' : '']"
+								:class="['border-b border-outline-gray-1 px-3 py-2 text-ink-gray-8', column.numeric ? 'text-right tabular-nums' : '']"
 							>
-								<component :is="column.render ? 'span' : 'span'" v-if="!column.chips">{{ column.render ? column.render(row) : row[column.key] }}</component>
+								<span v-if="!column.chips">{{ column.render ? column.render(row) : row[column.key] }}</span>
 								<span v-else class="flex flex-wrap justify-end gap-1">
 									<Chip v-for="chip in column.chips(row)" :key="chip.label" :tone="chip.tone" :label="chip.label" />
 								</span>
@@ -139,9 +139,10 @@ const report = useQuery(
 )
 
 const rows = computed(() => {
-	const data = report.data
-	if (!data) return []
-	const list = prefs.report === 'people' ? data.people : data
+	// While the next report loads, the previous one's data is still here — and the
+	// three have different shapes. Anything that isn't this tab's list is nothing.
+	const list = prefs.report === 'people' ? report.data?.people : report.data
+	if (!Array.isArray(list)) return []
 	if (prefs.report === 'delivery' && prefs.project) return list.filter((row) => row.name === prefs.project)
 	return list
 })
@@ -216,7 +217,7 @@ const subtitle = computed(() => {
 	if (prefs.report === 'delivery') return `${rows.value.length} projects`
 	const period = `${formatDate(prefs.start)} – ${formatDate(prefs.end)}`
 	return prefs.report === 'people'
-		? `${rows.value.length} people · ${period} · ${report.data.working_days} working days`
+		? `${rows.value.length} people · ${period} · ${report.data?.working_days ?? 0} working days`
 		: `${rows.value.length} tasks · ${period}`
 })
 

@@ -64,8 +64,8 @@ def transition_task(task_name, to_status, reason=None):
 		frappe.throw(_("Only the client can record a UAT decision."), frappe.PermissionError)
 
 	task = frappe.get_doc("Task", task_name)
-	# Closing your own part is not an owner's call; closing the whole task is.
-	if to_status in OWNER_ONLY_STATUSES and not is_part(task) and not is_project_owner(task):
+	# Finishing your own piece of work is not an owner's call; closing client work is.
+	if to_status in OWNER_ONLY_STATUSES and not _is_short(task) and not is_project_owner(task):
 		frappe.throw(
 			_("Only the project owner can move a task to {0}.").format(to_status),
 			frappe.PermissionError,
@@ -73,12 +73,21 @@ def transition_task(task_name, to_status, reason=None):
 	return apply_transition(task, to_status, reason, actor_role=_actor_role(task))
 
 
-# A part of a split task is one person's piece: they start it and they finish
-# it. Review, UAT and the client belong to the umbrella it hangs under.
-PART_ACTIONS = {
+# Work with no client at the end of it — a part of a split task, or anything on
+# an internal project — is started and finished, and that is all. Review, UAT and
+# sign-off belong to client work.
+SHORT_ACTIONS = {
 	"Created": [{"to_status": "In Progress", "label": "Start work"}],
 	"Assigned": [{"to_status": "In Progress", "label": "Start work"}],
-	"In Progress": [{"to_status": "Closed", "label": "My part is done", "tone": "success"}],
+	"In Progress": [{"to_status": "Closed", "label": "Mark done", "tone": "success"}],
+}
+
+# Putting someone on a task moves it to Assigned without anyone pressing a button,
+# so the moves allowed are wider than the buttons offered.
+SHORT_FLOW = {
+	"Created": ["Assigned", "In Progress"],
+	"Assigned": ["In Progress"],
+	"In Progress": ["Closed"],
 }
 
 
@@ -87,8 +96,8 @@ def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
 
 	Performs no permission check: callers decide who may make the move.
 	"""
-	if is_part(task):
-		return _move_part(task, to_status, actor_role)
+	if _is_short(task):
+		return _move_short(task, to_status, actor_role)
 
 	if to_status == "Submitted for Review":
 		still_open = open_parts(task.name)
@@ -132,7 +141,7 @@ def _open_review_task(task):
 	settings = frappe.get_cached_doc("OB Projects Settings")
 	if not settings.create_review_tasks or task.get("ob_review_for") or not task.project_owner:
 		return
-	if is_part(task):
+	if _is_short(task):
 		return
 
 	review = frappe.get_doc(
@@ -177,11 +186,18 @@ def _finish_review_tasks(task):
 		_log_transition(name, previous, "Closed", "System", _("Review finished on {0}").format(task.name))
 
 
-def _move_part(task, to_status, actor_role):
-	"""A part has a short life of its own: start it, finish it."""
+def _is_short(task):
+	"""Parts, and anything on an internal project, skip review and the client."""
+	if is_part(task):
+		return True
+	return bool(task.project) and frappe.db.get_value("Project", task.project, "engagement") == "Internal"
+
+
+def _move_short(task, to_status, actor_role):
+	"""Start it, finish it."""
 	current_status = task.cycle_status
-	if to_status not in [action["to_status"] for action in PART_ACTIONS.get(current_status, [])]:
-		frappe.throw(_("A part can't move from {0} to {1}.").format(current_status, to_status))
+	if to_status not in SHORT_FLOW.get(current_status, []):
+		frappe.throw(_("This task can't move from {0} to {1}.").format(current_status, to_status))
 
 	if to_status == "Closed":
 		task.status = "Completed"
@@ -191,7 +207,7 @@ def _move_part(task, to_status, actor_role):
 	task.save(ignore_permissions=True)
 	_log_transition(task.name, current_status, to_status, actor_role, None)
 
-	if to_status == "In Progress":
+	if to_status == "In Progress" and is_part(task):
 		_start_umbrella(task.parent_task)
 	return task.cycle_status
 
@@ -211,8 +227,15 @@ def allowed_transitions(task, user=None):
 	user = user or frappe.session.user
 	if not frappe.has_permission("Task", "write", task, user=user):
 		return []
-	if is_part(task):
-		return PART_ACTIONS.get(task.cycle_status, [])
+	if _is_short(task):
+		actions = SHORT_ACTIONS.get(task.cycle_status, [])
+		if not is_part(task):
+			return actions
+		# Finishing one piece of shared work says so; finishing our own is plainer.
+		return [
+			{**action, "label": _("My part is done")} if action["to_status"] == "Closed" else action
+			for action in actions
+		]
 	return [
 		action
 		for action in INTERNAL_ACTIONS.get(task.cycle_status, [])

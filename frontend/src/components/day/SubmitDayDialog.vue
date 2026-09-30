@@ -6,7 +6,7 @@
 					These hours go to one timesheet for you, submitted. Corrections after that are made in Desk.
 				</p>
 
-				<table class="w-full text-base">
+				<table class="w-full text-base text-ink-gray-8">
 					<thead>
 						<tr class="border-b border-outline-gray-2 text-sm text-ink-gray-5">
 							<th scope="col" class="py-1.5 text-left font-medium">Work</th>
@@ -54,6 +54,7 @@
 import { ref, watch } from 'vue'
 import { Button, Dialog, FormControl } from 'frappe-ui'
 import { call } from '@/api'
+import { emitChange } from '@/realtime'
 import { showToast } from '@/utils/toast'
 import { formatDate, formatTime } from '@/design/dates'
 import { formatDuration } from '@/design/schedule'
@@ -82,6 +83,7 @@ async function submit() {
 	try {
 		const day = await call('ob_projects.api.timesheets.submit_day', { date: props.date, note: note.value || null })
 		emit('submitted', day)
+		emitChange('day', props.date)
 		open.value = false
 		showToast({ title: `Day submitted · ${day.timesheet?.name}`, text: formatDuration(props.totalHours * 60), icon: 'check' })
 	} catch (error) {

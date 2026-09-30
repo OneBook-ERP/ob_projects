@@ -1,0 +1,76 @@
+{
+    "name": "OB Streak Milestone",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "autoname": "field:title",
+    "naming_rule": "By fieldname",
+    "sort_field": "days",
+    "sort_order": "ASC",
+    "title_field": "title",
+    "fields": [
+        {
+            "fieldname": "title",
+            "fieldtype": "Data",
+            "label": "Milestone",
+            "reqd": 1,
+            "unique": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "scope",
+            "fieldtype": "Select",
+            "label": "Kept by",
+            "options": "Person\nTeam",
+            "default": "Person",
+            "reqd": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "days",
+            "fieldtype": "Int",
+            "label": "Days in a row",
+            "reqd": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "reward",
+            "fieldtype": "Small Text",
+            "label": "What they get",
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "icon",
+            "fieldtype": "Data",
+            "label": "Icon",
+            "default": "trophy",
+            "description": "A lucide icon id, as used elsewhere in the app."
+        },
+        {
+            "fieldname": "disabled",
+            "fieldtype": "Check",
+            "label": "Disabled",
+            "default": "0"
+        }
+    ],
+    "permissions": [
+        {
+            "role": "System Manager",
+            "read": 1,
+            "write": 1,
+            "create": 1,
+            "delete": 1
+        },
+        {
+            "role": "Projects Manager",
+            "read": 1,
+            "write": 1,
+            "create": 1,
+            "delete": 1
+        },
+        {
+            "role": "Projects User",
+            "read": 1
+        }
+    ]
+}

@@ -15,6 +15,8 @@ def create_project(
 	delivery_stage=None,
 	expected_end_date=None,
 	estimated_hours=None,
+	ob_team=None,
+	engagement=None,
 ):
 	assert_internal()
 	if not frappe.has_permission("Project", "create"):
@@ -22,8 +24,8 @@ def create_project(
 	project_name = (project_name or "").strip()
 	if not project_name:
 		frappe.throw(_("Give the project a name."))
-	if not customer:
-		frappe.throw(_("Pick the client this project is for."))
+	if not customer and (engagement or "Client Project") == "Client Project":
+		frappe.throw(_("Pick the client this project is for, or make it an internal project."))
 
 	project = frappe.get_doc(
 		doctype="Project",
@@ -33,6 +35,9 @@ def create_project(
 		delivery_stage=delivery_stage or "Onboarding",
 		expected_end_date=expected_end_date or None,
 		estimated_hours=flt(estimated_hours) or 0,
+		ob_team=ob_team or None,
+		# Work without a client is ours: it is started and finished, not signed off.
+		engagement=engagement or ("Client Project" if customer else "Internal"),
 	).insert()
 	return project.as_dict(no_default_fields=False)
 

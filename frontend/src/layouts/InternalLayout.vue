@@ -102,7 +102,7 @@ const NAV = [
 	{ label: 'Home', icon: 'house', to: '/' },
 	{ label: 'My Day', icon: 'calendar', to: '/my-day' },
 	{ label: 'My Tasks', icon: 'square-check', to: '/my-tasks' },
-	{ label: 'Team', icon: 'chart-gantt', to: '/team' },
+	{ label: 'Teams', icon: 'users-round', to: '/team' },
 	{ label: 'Clients', icon: 'users', to: '/clients' },
 	{ label: 'Modules', icon: 'layers', to: '/modules' },
 	{ label: 'Review queue', icon: 'circle-check', to: '/owner-queue' },

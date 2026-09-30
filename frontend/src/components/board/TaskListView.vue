@@ -1,6 +1,6 @@
 <template>
 	<div class="overflow-x-auto px-4 py-3 sm:px-6">
-		<table class="w-full min-w-[900px] border-separate border-spacing-0 text-base">
+		<table class="w-full min-w-[900px] border-separate border-spacing-0 text-base text-ink-gray-8">
 			<thead>
 				<tr>
 					<th

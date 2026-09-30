@@ -57,6 +57,14 @@
             "fieldname": "client_comment",
             "fieldtype": "Small Text",
             "label": "Client Comment"
+        },
+        {
+            "fieldname": "decided_for_client",
+            "fieldtype": "Check",
+            "label": "Decided For The Client",
+            "default": "0",
+            "read_only": 1,
+            "description": "The project owner recorded what the client told them outside the portal"
         }
     ],
     "permissions": [

@@ -19,6 +19,14 @@ DEFAULT_TASK_SIZES = [("XS", "15 min", 15), ("S", "30 min", 30), ("M", "1 hour",
 DEFAULT_ACTIVITY_TYPE = "Execution"
 # A first guess at how each kind of work reads on a timesheet; editable in Settings.
 DEFAULT_ACTIVITY_MAP = {"Training": "Communication", "New Feature": "Planning"}
+# The first perks are the ones the company already talked about; every one of
+# them is editable in Settings, and the app only ever counts the days.
+DEFAULT_MILESTONES = [
+	("Kept the week", "Person", 6, "Six days submitted with nothing overdue. Pick the Friday lunch."),
+	("Kept the month", "Person", 26, "A full month of kept days. A day off, whenever you want it."),
+	("Whole team, whole week", "Team", 6, "Everyone kept every day. Team outing."),
+	("Whole team, whole month", "Team", 26, "A month with nobody slipping. The team trip."),
+]
 DEFAULT_MODULES = [
 	("Accounts", "Ledgers, taxes, payments and financial reports"),
 	("Sales", "Quotations, orders, invoices and pricing"),
@@ -147,3 +155,20 @@ def ensure_workspace():
 	for doctype in ("OB Project Module", "Task Size", "OB Projects Settings"):
 		workspace.append("links", {"type": "Link", "link_type": "DocType", "link_to": doctype, "label": doctype})
 	workspace.save(ignore_permissions=True)
+
+
+def ensure_streak_milestones():
+	"""Seed the perks once. After that they are the company's to change."""
+	if frappe.db.count("OB Streak Milestone"):
+		return
+	for title, scope, days, reward in DEFAULT_MILESTONES:
+		frappe.get_doc(
+			{
+				"doctype": "OB Streak Milestone",
+				"title": title,
+				"scope": scope,
+				"days": days,
+				"reward": reward,
+				"icon": "trophy" if scope == "Person" else "party-popper",
+			}
+		).insert(ignore_permissions=True)
