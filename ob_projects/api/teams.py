@@ -85,10 +85,13 @@ def my_teams(user=None):
 def team_filter(team=None):
 	"""A filter for the team being looked at, if any.
 
-	Picking a team narrows everything to its work. Picking nothing shows the lot:
-	most sites run one team, and work that belongs to no team has to stay visible.
+	Picking a team shows its work **and** work nobody has filed under a team yet.
+	Hiding the unfiled pool loses it: a backlog item with no team would be
+	invisible from every team, so nobody would ever pick it up. Frappe reads an
+	empty string in an `in` list as "not set", which covers the older rows that
+	hold NULL. Picking nothing shows the lot.
 	"""
-	return [["ob_team", "=", team]] if team else []
+	return [["ob_team", "in", [team, ""]]] if team else []
 
 
 def members_of(team):

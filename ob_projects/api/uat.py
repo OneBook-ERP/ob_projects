@@ -9,7 +9,7 @@ from ob_projects.api.lifecycle import apply_transition
 
 @frappe.whitelist(methods=["POST"])
 @retry_on_conflict
-def respond_to_uat(name, client_decision, client_comment=None):
+def respond_to_uat(name, client_decision, client_comment=None, attachments=None):
 	if client_decision not in ("Approved", "Rejected"):
 		frappe.throw(_("client_decision must be 'Approved' or 'Rejected'"))
 
@@ -33,7 +33,13 @@ def respond_to_uat(name, client_decision, client_comment=None):
 	if for_client:
 		recorded = _("Recorded by {0} on the client's behalf").format(get_fullname(frappe.session.user))
 		reason = f"{client_comment}\n\n{recorded}" if (client_comment or "").strip() else recorded
-	apply_transition(task, to_status, reason=reason, actor_role="Project Owner" if for_client else "Client")
+	apply_transition(
+		task,
+		to_status,
+		reason=reason,
+		actor_role="Project Owner" if for_client else "Client",
+		attachments=attachments,
+	)
 
 	entry.client_decision = client_decision
 	entry.client_comment = client_comment

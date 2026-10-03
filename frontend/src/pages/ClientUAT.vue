@@ -38,7 +38,7 @@
 			placeholder="What's wrong, and what should it do instead?"
 			confirm-label="Send feedback"
 			:saving="saving"
-			@confirm="(comment) => respond(rejecting, 'Rejected', comment)"
+			@confirm="(comment, shots) => respond(rejecting, 'Rejected', comment, shots)"
 		/>
 	</div>
 </template>
@@ -78,10 +78,15 @@ function startReject(entry) {
 	rejectOpen.value = true
 }
 
-async function respond(entry, decision, comment = null) {
+async function respond(entry, decision, comment = null, shots = []) {
 	decision === 'Approved' ? (approving.value = entry.name) : (saving.value = true)
 	try {
-		await callForTask(entry.task, 'ob_projects.api.uat.respond_to_uat', { name: entry.name, client_decision: decision, client_comment: comment })
+		await callForTask(entry.task, 'ob_projects.api.uat.respond_to_uat', {
+			name: entry.name,
+			client_decision: decision,
+			client_comment: comment,
+			attachments: shots,
+		})
 		queue.setData((rows) => rows.filter((row) => row.name !== entry.name))
 		rejectOpen.value = false
 		emitChange('task', entry.task)

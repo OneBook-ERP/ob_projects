@@ -9,7 +9,12 @@ from frappe.utils.html_utils import sanitize_html
 from ob_projects.api.access import assert_can_read_task, assert_internal, is_internal, is_project_owner
 from ob_projects.api.cards import get_task_cards, users_info
 from ob_projects.api.concurrency import retry_on_conflict
-from ob_projects.api.lifecycle import actor_role_for, allowed_transitions, apply_transition
+from ob_projects.api.lifecycle import (
+	actor_role_for,
+	allowed_transitions,
+	apply_transition,
+	attachments_for_logs,
+)
 from ob_projects.notifications import notify_clarification, notify_comment
 from ob_projects.realtime import publish_task_change
 
@@ -234,6 +239,11 @@ def get_task_detail(task_name):
 		fields=["name", "from_status", "to_status", "actor", "actor_role", "reason", "timestamp"],
 		order_by="timestamp desc, creation desc",
 	)
+	# A send-back usually carries screenshots of what was wrong; they are the
+	# point of the row for whoever picks the work up again.
+	shots = attachments_for_logs([row.name for row in cycle_log])
+	for row in cycle_log:
+		row.attachments = shots.get(row.name, [])
 	comments = frappe.get_all(
 		"Comment",
 		filters={"reference_doctype": "Task", "reference_name": task.name, "comment_type": "Comment"},

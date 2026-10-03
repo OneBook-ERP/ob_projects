@@ -39,6 +39,8 @@
 						<blockquote v-if="showReason(entry)" class="mt-1 border-l-2 border-outline-gray-3 pl-2 text-ink-gray-7">
 							{{ entry.reason }}
 						</blockquote>
+						<!-- What was wrong, as the reviewer saw it. -->
+						<ShotStrip :shots="entry.attachments || []" />
 					</div>
 				</template>
 			</li>
@@ -52,6 +54,7 @@ import { computed, ref } from 'vue'
 import { showToast } from '@/utils/toast'
 import { Button } from 'frappe-ui'
 import RichTextEditor from '@/components/ui/RichTextEditor.vue'
+import ShotStrip from './ShotStrip.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'

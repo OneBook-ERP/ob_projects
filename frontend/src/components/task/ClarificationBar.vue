@@ -20,6 +20,7 @@
 		placeholder="e.g. Should exports use the zero-rated GST template?"
 		confirm-label="Flag and ask"
 		confirm-theme="gray"
+		:shots="false"
 		:saving="saving"
 		@confirm="ask"
 	/>
@@ -31,6 +32,7 @@
 		placeholder="What was agreed?"
 		confirm-label="Mark clarified"
 		confirm-theme="green"
+		:shots="false"
 		optional
 		:saving="saving"
 		@confirm="resolve"

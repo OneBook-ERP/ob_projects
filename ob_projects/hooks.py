@@ -163,7 +163,12 @@ doc_events = {
 	"ToDo": {"on_update": "ob_projects.realtime.on_todo_change"},
 	"Comment": {"after_insert": "ob_projects.realtime.on_comment_change"},
 	"File": {"after_insert": "ob_projects.realtime.on_file_change"},
-	"Project": {"on_update": "ob_projects.realtime.on_project_change"},
+	"Project": {
+		"on_update": [
+			"ob_projects.realtime.on_project_change",
+			"ob_projects.task_hooks.spread_team_to_tasks",
+		]
+	},
 }
 
 # doc_events = {

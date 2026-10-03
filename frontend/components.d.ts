@@ -51,6 +51,8 @@ declare module 'vue' {
     SaleDialog: typeof import('./src/components/create/SaleDialog.vue')['default']
     SavedViewDialog: typeof import('./src/components/shell/SavedViewDialog.vue')['default']
     SettingsSection: typeof import('./src/components/Settings/SettingsSection.vue')['default']
+    ShotStrip: typeof import('./src/components/task/ShotStrip.vue')['default']
+    ShotUploader: typeof import('./src/components/task/ShotUploader.vue')['default']
     SkeletonBoard: typeof import('./src/components/ui/SkeletonBoard.vue')['default']
     SkeletonList: typeof import('./src/components/ui/SkeletonList.vue')['default']
     SlotDialog: typeof import('./src/components/team/SlotDialog.vue')['default']

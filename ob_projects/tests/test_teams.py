@@ -99,6 +99,34 @@ class TestTeams(IntegrationTestCase):
 
 		self.assertEqual([person["user"] for person in schedule["people"]], [self.seller])
 
+	def test_the_backlog_keeps_work_nobody_has_filed(self):
+		sales = self._team("Sales backlog", [self.seller])
+		filed = create_project(f"Filed {self.suffix}", self.customer, ob_team=sales)["name"]
+		unfiled = create_project(f"Unfiled {self.suffix}", self.customer)["name"]
+		theirs = quick_add_task("Write the proposal", filed)
+		nobodys = quick_add_task("Someone should look at this", unfiled)
+
+		backlog = get_team_schedule(today(), team=sales)["backlog"]["unassigned"]
+		names = [card["name"] for card in backlog]
+
+		# Hiding the unfiled pool loses it: it would be invisible from every team.
+		self.assertIn(theirs["name"], names)
+		self.assertIn(nobodys["name"], names)
+
+	def test_a_project_joining_a_team_takes_its_tasks_with_it(self):
+		sales = self._team("Sales later", [self.seller])
+		project = create_project(f"Late {self.suffix}", self.customer)["name"]
+		task = quick_add_task("Already in flight", project)
+		moved = quick_add_task("Moved on purpose", project, ob_team=self._team("Elsewhere", [self.builder]))
+
+		joined = frappe.get_doc("Project", project)
+		joined.ob_team = sales
+		joined.save(ignore_permissions=True)
+
+		self.assertEqual(frappe.db.get_value("Task", task["name"], "ob_team"), sales)
+		# A task somebody moved to another team on purpose stays there.
+		self.assertNotEqual(frappe.db.get_value("Task", moved["name"], "ob_team"), sales)
+
 	def test_the_overview_counts_a_team_own_work(self):
 		sales = self._team("Sales cards", [self.seller])
 		other = self._team("Delivery cards", [self.builder])

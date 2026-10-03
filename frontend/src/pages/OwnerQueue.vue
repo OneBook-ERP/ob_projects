@@ -83,8 +83,13 @@ const subtitle = computed(() => {
 	return tasks.value.length ? `${tasks.value.length} waiting for your decision` : 'Nothing waiting'
 })
 
-async function transition(task, toStatus, reason = null) {
-	await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus, reason })
+async function transition(task, toStatus, reason = null, attachments = []) {
+	await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', {
+		task_name: task.name,
+		to_status: toStatus,
+		reason,
+		attachments,
+	})
 	queue.setData((rows) => rows.filter((row) => row.name !== task.name))
 	emitChange('task', task.name)
 }
@@ -106,10 +111,10 @@ function startReject(task) {
 	rejectOpen.value = true
 }
 
-async function reject(reason) {
+async function reject(reason, shots = []) {
 	saving.value = true
 	try {
-		await transition(rejecting.value, 'Owner Rejected', reason)
+		await transition(rejecting.value, 'Owner Rejected', reason, shots)
 		rejectOpen.value = false
 		showToast({ title: 'Sent back to the assignee', text: rejecting.value.subject, icon: 'check' })
 	} catch (error) {

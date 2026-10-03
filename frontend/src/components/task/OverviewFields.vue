@@ -5,6 +5,7 @@
 				Sent back {{ task.bounce_count === 1 ? 'once' : `${task.bounce_count} times` }} — latest feedback
 			</p>
 			<p class="mt-1 whitespace-pre-line text-base text-ink-gray-8">{{ task.last_rejection_reason }}</p>
+			<ShotStrip :shots="latestRejectionShots" />
 		</div>
 
 		<button
@@ -145,6 +146,7 @@ import PartsPanel from './PartsPanel.vue'
 import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import RichTextEditor from '@/components/ui/RichTextEditor.vue'
+import ShotStrip from './ShotStrip.vue'
 import { callForTask } from '@/api'
 import { useQuery } from '@/composables/useQuery'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
@@ -166,6 +168,14 @@ const draftDescription = ref('')
 
 const task = computed(() => props.detail.task)
 const editable = computed(() => props.detail.can_edit)
+// The screenshots that came with the latest send-back, beside its words. The log
+// is newest first; an older rejection's pictures would be the wrong ones here,
+// so only the most recent send-back row counts, empty or not.
+const REJECTIONS = ['Owner Rejected', 'Client Rejected']
+const latestRejectionShots = computed(() => {
+	const sendBack = (props.detail.cycle_log || []).find((row) => REJECTIONS.includes(row.to_status))
+	return sendBack?.attachments || []
+})
 const assigneeUsers = computed(() => (task.value.assignees || []).map((person) => person.user))
 const ownerName = computed(
 	() => meta.users.find((person) => person.user === task.value.project_owner)?.full_name || task.value.project_owner || '—',

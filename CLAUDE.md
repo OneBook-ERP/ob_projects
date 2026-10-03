@@ -74,12 +74,23 @@ existed legitimately carry zero.
 
 **Teams scope, projects decide the flow.** `OB Team` is a list of people, and
 everyone's work carries `ob_team` — a task inherits its project's. Opening a team card sets
-the scope, which is passed to every board query as `team`; nothing chosen means
-everything, so work with no team stays visible. `/team` is the cards, `/team/:team`
+the scope, which is passed to every board query as `team`. `team_filter` means
+*this team or nothing*: unfiled work shows under every team, because hiding it
+would make it invisible from all of them. `spread_team_to_tasks` gives a
+project's existing tasks its team when the project's changes, leaving tasks that
+were moved elsewhere on purpose alone. `/team` is the cards, `/team/:team`
 that team's timeline, and `/team/all` everyone. What a task goes *through* is
 not the team's business: `Project.engagement` is either `Client Project` (full
 cycle) or `Internal` (`SHORT_FLOW` in `lifecycle.py` — start it, finish it, no
 review task, no UAT). Parts of a split task use the same short flow.
+
+**A send-back's screenshots live on the log row.** The reject dialog uploads
+images attached to nothing, then `transition_task(attachments=[…])` re-homes them
+onto the `Task Cycle Log` row it writes (`_keep_attachments`), which is the row
+the assignee reads. Only the uploader's own unattached files can be moved, or any
+`File` name could be re-homed by passing it. They are deliberately not on the
+Task: a screenshot of what was wrong is evidence for that round, not a project
+file.
 
 **A streak is counted, never stored.** `api/streaks.py` works out kept days on
 the fly: a day is kept when the person's timesheet for it is submitted and

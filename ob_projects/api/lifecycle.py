@@ -57,7 +57,7 @@ INTERNAL_ACTIONS = {
 
 @frappe.whitelist(methods=["POST"])
 @retry_on_conflict
-def transition_task(task_name, to_status, reason=None):
+def transition_task(task_name, to_status, reason=None, attachments=None):
 	if not frappe.has_permission("Task", "write", task_name):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	if to_status in CLIENT_ONLY_STATUSES:
@@ -70,7 +70,7 @@ def transition_task(task_name, to_status, reason=None):
 			_("Only the project owner can move a task to {0}.").format(to_status),
 			frappe.PermissionError,
 		)
-	return apply_transition(task, to_status, reason, actor_role=_actor_role(task))
+	return apply_transition(task, to_status, reason, actor_role=_actor_role(task), attachments=attachments)
 
 
 # Work with no client at the end of it — a part of a split task, or anything on
@@ -91,10 +91,12 @@ SHORT_FLOW = {
 }
 
 
-def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
+def apply_transition(task, to_status, reason=None, actor_role="Team Member", attachments=None):
 	"""Move `task` to `to_status`, enforcing ADJACENCY and writing the Cycle Log.
 
-	Performs no permission check: callers decide who may make the move.
+	`attachments` are files already uploaded by the caller — the screenshots that
+	came with a send-back. Performs no permission check: callers decide who may
+	make the move.
 	"""
 	if _is_short(task):
 		return _move_short(task, to_status, actor_role)
@@ -114,7 +116,7 @@ def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
 		frappe.throw(_("A task can't move from {0} to {1}.").format(current_status, to_status))
 
 	if to_status in REJECTION_STATUSES:
-		return _reject(task, current_status, to_status, reason, actor_role)
+		return _reject(task, current_status, to_status, reason, actor_role, attachments)
 
 	if to_status == "Submitted for Review":
 		_open_review_task(task)
@@ -129,7 +131,7 @@ def apply_transition(task, to_status, reason=None, actor_role="Team Member"):
 
 	task.cycle_status = to_status
 	task.save(ignore_permissions=True)
-	_log_transition(task.name, current_status, to_status, actor_role, reason)
+	_log_transition(task.name, current_status, to_status, actor_role, reason, attachments)
 	notify_transition(task, to_status, reason)
 	return task.cycle_status
 
@@ -259,11 +261,13 @@ def _take_implicit_hop(task, current_status, to_status, actor_role):
 	return hop
 
 
-def _reject(task, current_status, to_status, reason, actor_role):
+def _reject(task, current_status, to_status, reason, actor_role, attachments=None):
 	if not (reason or "").strip():
 		frappe.throw(_("A reason is required to reject a task"))
 
-	_log_transition(task.name, current_status, to_status, actor_role, reason)
+	# The screenshots belong to the send-back, not to the move back to In Progress:
+	# this is the row the assignee reads to see what was wrong.
+	_log_transition(task.name, current_status, to_status, actor_role, reason, attachments)
 
 	# A rejection never rests: the task goes straight back to the assignee.
 	task.bounce_count = (task.bounce_count or 0) + 1
@@ -298,8 +302,8 @@ def _queue_for_uat(task):
 	).insert(ignore_permissions=True)
 
 
-def _log_transition(task_name, from_status, to_status, actor_role, reason):
-	frappe.get_doc(
+def _log_transition(task_name, from_status, to_status, actor_role, reason, attachments=None):
+	log = frappe.get_doc(
 		doctype="Task Cycle Log",
 		task=task_name,
 		from_status=from_status,
@@ -309,3 +313,42 @@ def _log_transition(task_name, from_status, to_status, actor_role, reason):
 		reason=reason,
 		timestamp=now_datetime(),
 	).insert(ignore_permissions=True)
+	_keep_attachments(log.name, attachments)
+	return log.name
+
+
+def _keep_attachments(log_name, attachments):
+	"""Re-home files the caller uploaded onto the log row they explain.
+
+	The frontend has to upload before the row exists, so the files arrive
+	unattached and are moved here. Only the uploader's own loose files can be
+	moved, or anyone could re-home someone else's attachment by passing its name.
+	"""
+	names = frappe.parse_json(attachments) if isinstance(attachments, str) else (attachments or [])
+	for name in names:
+		file = frappe.db.get_value(
+			"File", name, ["name", "owner", "attached_to_name"], as_dict=True
+		)
+		if not file or file.owner != frappe.session.user or file.attached_to_name:
+			continue
+		frappe.db.set_value(
+			"File",
+			name,
+			{"attached_to_doctype": "Task Cycle Log", "attached_to_name": log_name, "is_private": 1},
+			update_modified=False,
+		)
+
+
+def attachments_for_logs(log_names):
+	"""The files attached to each of these log rows, newest last."""
+	if not log_names:
+		return {}
+	found = {}
+	for file in frappe.get_all(
+		"File",
+		filters={"attached_to_doctype": "Task Cycle Log", "attached_to_name": ["in", list(log_names)]},
+		fields=["name", "file_name", "file_url", "attached_to_name", "is_private"],
+		order_by="creation asc",
+	):
+		found.setdefault(file.attached_to_name, []).append(file)
+	return found

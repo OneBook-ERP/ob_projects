@@ -12,8 +12,10 @@
 						:options="activityOptions"
 						@update:model-value="(value) => (activityType = value)"
 					/>
-					<FormControl
-						type="select"
+					<!-- Every quarter hour of the day is far too long a list for a
+					select, which renders it at full height: use the searchable picker,
+					as the Team slot dialog does. -->
+					<Picker
 						label="From"
 						:model-value="startMin"
 						:options="START_OPTIONS"

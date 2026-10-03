@@ -32,7 +32,8 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - A team is the people in it, and everyone can be in more than one — an implementer who also joins presales sits in both.
 - Every project and task carries a team, so sales, implementation and delivery each look at their own work.
 - **Teams** in the sidebar is a card per team: who is in it, the work in hand, what is overdue, what is due this week, hours booked against the week's capacity, and the team's streak. Opening a card opens that team's timeline and puts every other board on the same team; the chip in a board's header says which team it is showing and clears it. *Whole schedule* is everyone at once, which is what a single-team site and work with no team still sees.
-- A card also warns when work is on no team yet, since it stays visible everywhere until someone gives it one.
+- A team scope shows **that team's work and anything nobody has filed under a team yet**, marked *No team* in the backlog. Hiding the unfiled pool would lose it — a task with no team would be invisible from every team and nobody would pick it up. A card warns how much is still unfiled.
+- A task takes its project's team, including the work already in flight when a project joins a team. A task someone moved to another team on purpose stays where it was put.
 - Teams are made from the Teams page, or in **Settings → Teams**, by a Projects Manager. A team in use can't be deleted until its work moves.
 
 **Client work and our own**
@@ -51,6 +52,10 @@ Your team plans and ships client work on Planner-style boards. Clients review fi
 - Today is never a verdict: it shows what is left to do — submit the day, clear what has slipped — and cannot break a run.
 - **Milestones** turn a run into a perk, in **Settings → Streaks and perks**: a name, whether a person or a whole team keeps it, how many days, and what they get. The app counts days; the perks are yours.
 - Only working days count, so a six-day week means Monday to Saturday and Sunday never breaks anything.
+
+**Sending work back**
+- A send-back needs a reason, and takes **screenshots** with it: paste, drop or pick them in the same dialog. Owner review, the review queue, the client portal and an owner recording the client's answer all carry them.
+- Whoever picks the work up again sees those pictures beside the words — in the red "sent back" panel on the task and in its activity — so the deviation is shown, not described.
 
 **Blocks: who works on what, when**
 - The schedule is made of blocks — one sitting of one person's day. A task can have several: split across a day when work is interrupted, carried across days, and one per person when two people share it.

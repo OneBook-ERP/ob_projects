@@ -31,7 +31,7 @@
 		<RejectDialog
 			v-model:open="rejectOpen"
 			:saving="busy === pendingAction?.to_status"
-			@confirm="(reason) => run(pendingAction, reason)"
+			@confirm="(reason, shots) => run(pendingAction, reason, shots)"
 		/>
 		<RejectDialog
 			v-model:open="clientRejectOpen"
@@ -42,7 +42,7 @@
 			placeholder="What's wrong, and what should it do instead?"
 			confirm-label="Send feedback"
 			:saving="busy === 'Rejected'"
-			@confirm="(comment) => respond('Rejected', comment)"
+			@confirm="(comment, shots) => respond('Rejected', comment, shots)"
 		/>
 	</div>
 </template>
@@ -91,7 +91,7 @@ function buttonStyle(action) {
 	return { variant: 'solid' }
 }
 
-async function run(action, reason = null) {
+async function run(action, reason = null, shots = []) {
 	if (action.requires_reason && !reason) {
 		pendingAction.value = action
 		rejectOpen.value = true
@@ -103,6 +103,7 @@ async function run(action, reason = null) {
 			task_name: task.value.name,
 			to_status: action.to_status,
 			reason,
+			attachments: shots,
 		})
 		rejectOpen.value = false
 		showToast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'check' })
@@ -115,13 +116,14 @@ async function run(action, reason = null) {
 	}
 }
 
-async function respond(decision, comment = null) {
+async function respond(decision, comment = null, shots = []) {
 	busy.value = decision
 	try {
 		await callForTask(task.value.name, 'ob_projects.api.uat.respond_to_uat', {
 			name: props.detail.uat.name,
 			client_decision: decision,
 			client_comment: comment,
+			attachments: shots,
 		})
 		clientRejectOpen.value = false
 		showToast({

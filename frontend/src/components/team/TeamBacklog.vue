@@ -37,6 +37,8 @@
 					<Chip :label="task.customer_short_name || task.project_name" icon="briefcase" />
 					<Chip icon="timer" :label="formatDuration(sizeDuration(task))" :title="task.task_size ? `Size ${task.task_size}` : 'No size — books an hour'" />
 					<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
+					<!-- Unfiled work shows in every team's backlog, so say which it is. -->
+					<Chip v-if="!task.ob_team" tone="amber" icon="users-round" label="No team" />
 				</span>
 			</li>
 		</ul>

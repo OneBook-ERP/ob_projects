@@ -14,6 +14,17 @@ body {
 }
 
 /*
+ * frappe-ui's select, combobox and multi-select render the whole list at its
+ * natural height inside an `overflow-hidden` box, so a long one — every quarter
+ * hour of a working day — ran off the bottom of the screen with no way to reach
+ * the rest. Cap it and let it scroll.
+ */
+[data-slot='content'] > [data-slot='content-body'] {
+	max-height: min(60vh, 20rem);
+	overflow-y: auto !important;
+}
+
+/*
  * Layers, lowest first. Everything that stacks belongs on this list, so a new
  * overlay never has to guess a number:
  *
