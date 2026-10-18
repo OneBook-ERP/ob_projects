@@ -31,7 +31,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { Sidebar, SidebarHeader, SidebarItem, SidebarSection } from 'frappe-ui'
 import PinItem from '@/components/shell/PinItem.vue'
 import SavedViewDialog from '@/components/shell/SavedViewDialog.vue'
-import { SECTIONS, isRouteActive } from '@/design/navigation'
+import { useNavSections } from '@/composables/useNavigation'
+import { isRouteActive } from '@/design/navigation'
 import { setTeam, useTeams } from '@/stores/teams'
 import { useSavedViews } from '@/stores/views'
 
@@ -40,18 +41,9 @@ const router = useRouter()
 const teams = useTeams()
 const views = useSavedViews()
 
-const section = computed(() => SECTIONS.find((row) => row.key === route.meta.section) || SECTIONS[0])
-
-const scheduleItems = computed(() => [
-	{ label: 'Everyone', icon: 'lucide-chart-gantt', route: '/team/all' },
-	...teams.teams.map((team) => ({ label: team.team_name, icon: 'lucide-users-round', route: `/team/${encodeURIComponent(team.name)}` })),
-])
-
-const groups = computed(() =>
-	section.value.groups
-		.map((group) => (group.key === 'schedules' ? { ...group, items: scheduleItems.value } : group))
-		.filter((group) => group.items.length),
-)
+const sections = useNavSections()
+const section = computed(() => sections.value.find((row) => row.key === route.meta.section) || sections.value[0])
+const groups = computed(() => section.value.groups)
 
 // A pinned view is a page plus `?view=`, so the page's own row steps back while a pin is open.
 function itemProps(item) {

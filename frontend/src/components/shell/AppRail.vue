@@ -36,17 +36,15 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { Dropdown, SidebarRail, SidebarRailItem } from 'frappe-ui'
 import logoUrl from '@/assets/logo.svg'
 import UserMenu from '@/components/shell/UserMenu.vue'
 import { openPalette } from '@/composables/usePalette'
+import { useNavSections } from '@/composables/useNavigation'
 import { shell, toggleSidebar } from '@/composables/useShell'
-import { SECTIONS } from '@/design/navigation'
 import { appMenuOptions, useApps } from '@/stores/apps'
 import { useInbox } from '@/stores/notifications'
-import { session } from '@/stores/session'
 
 defineEmits(['create', 'notifications'])
 
@@ -54,5 +52,5 @@ useApps()
 const route = useRoute()
 const inbox = useInbox()
 
-const sections = computed(() => SECTIONS.filter((section) => !section.managerOnly || session.is_system_manager))
+const sections = useNavSections()
 </script>

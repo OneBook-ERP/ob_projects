@@ -30,6 +30,7 @@
 import { computed } from 'vue'
 import { Avatar, Dropdown, SidebarRailItem } from 'frappe-ui'
 import { session } from '@/stores/session'
+import { accountSubtitle, logout } from '@/composables/useAccount'
 import { openSettings } from '@/composables/useSettings'
 import { theme, toggleTheme } from '@/composables/useTheme'
 import { appMenuOptions } from '@/stores/apps'
@@ -40,9 +41,7 @@ defineProps({
 	rail: { type: Boolean, default: false },
 })
 
-const subtitle = computed(() =>
-	session.is_internal ? session.user : session.customer_short_name || session.customer_name || session.user,
-)
+const subtitle = accountSubtitle
 
 const options = computed(() => [
 	{
@@ -58,14 +57,4 @@ const options = computed(() => [
 		: []),
 	{ label: 'Log out', icon: 'lucide-log-out', onClick: logout },
 ])
-
-async function logout() {
-	// logout is a v1-only special route in Frappe's request handler.
-	await fetch('/api/method/logout', {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: { 'X-Frappe-CSRF-Token': window.csrf_token },
-	}).catch(() => null)
-	window.location.href = '/login'
-}
 </script>
