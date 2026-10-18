@@ -30,6 +30,13 @@
             "default": "0"
         },
         {
+            "fieldname": "share_outside",
+            "fieldtype": "Check",
+            "label": "Share outside OB Projects",
+            "default": "0",
+            "description": "Other apps on this site, such as CRM, may show this team's projects and tasks."
+        },
+        {
             "fieldname": "members",
             "fieldtype": "Table",
             "label": "Members",

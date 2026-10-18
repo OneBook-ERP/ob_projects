@@ -28,16 +28,36 @@ BLOCK_FIELDS = [
 	"activity_type",
 	"title",
 	"timesheet",
+	"reference_doctype",
+	"reference_name",
+	"reference_url",
 ]
 
 
 @frappe.whitelist(methods=["POST"])
 @retry_on_conflict
-def create_block(from_time, to_time, task=None, title=None, user=None, project=None, activity_type=None):
-	"""Put work in someone's day. With a task, the person is put on it as well."""
+def create_block(
+	from_time,
+	to_time,
+	task=None,
+	title=None,
+	user=None,
+	project=None,
+	activity_type=None,
+	reference_doctype=None,
+	reference_name=None,
+	reference_url=None,
+):
+	"""Put work in someone's day. With a task, the person is put on it as well.
+
+	A block can instead be booked against another app's record (`reference_*`),
+	for work that app lists on My Day through `ob_projects_day_sources`.
+	"""
 	assert_internal()
 	user = _writable_user(user)
 	assert_day_open(user, getdate(from_time))
+	if reference_doctype or reference_name:
+		assert_can_reference(reference_doctype, reference_name, reference_url)
 
 	if task:
 		_assert_can_schedule(task)
@@ -53,6 +73,9 @@ def create_block(from_time, to_time, task=None, title=None, user=None, project=N
 		task=task or None,
 		project=project or None,
 		title=(title or "").strip() or None,
+		reference_doctype=reference_doctype or None,
+		reference_name=reference_name or None,
+		reference_url=reference_url or None,
 		# A task block leaves this empty and follows the task, so changing the
 		# mapping or the task's own override still reaches work already planned.
 		activity_type=activity_type or (None if task else _activity_for(None)),
@@ -142,6 +165,17 @@ def delete_block(name):
 	block.delete()
 	_sync_task_plan(task)
 	return {"name": name}
+
+
+def assert_can_reference(doctype, name, url=None):
+	"""A block may point at any record its person can read, and only open a page on this site."""
+	if not (doctype and name):
+		frappe.throw(_("A reference needs both a type and a name."))
+	if not frappe.has_permission(doctype, "read", name):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	# A path, not a URL: "//host" and "https://…" would leave the site.
+	if url and (not url.startswith("/") or url.startswith("//")):
+		frappe.throw(_("A reference URL must be a path on this site."))
 
 
 def blocks_for(users, start, end, project=None):

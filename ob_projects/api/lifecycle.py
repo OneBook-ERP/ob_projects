@@ -188,6 +188,38 @@ def _finish_review_tasks(task):
 		_log_transition(name, previous, "Closed", "System", _("Review finished on {0}").format(task.name))
 
 
+# Long-flow states with no way out on an internal project.
+LONG_FLOW_ONLY = ["Submitted for Review", "Owner Review", "Owner Rejected", "UAT Queued", "Client Review", "Client Rejected"]
+
+
+def settle_for_short_flow(project):
+	"""An internal project has no review or client stage. Its tasks there go back
+	to In Progress for their assignee, and the review tasks and pending UAT around
+	them close. Returns the tasks moved."""
+	moved = frappe.get_all(
+		"Task",
+		filters={"project": project, "cycle_status": ["in", LONG_FLOW_ONLY], "ob_review_for": ["is", "not set"]},
+		pluck="name",
+	)
+	for name in moved:
+		task = frappe.get_doc("Task", name)
+		previous = task.cycle_status
+		task.cycle_status = "In Progress"
+		task.save(ignore_permissions=True)
+		_log_transition(name, previous, "In Progress", "System", _("The project became internal"))
+
+	reviewed = frappe.get_all(
+		"Task",
+		filters={"project": project, "ob_review_for": ["is", "set"], "cycle_status": ["!=", "Closed"]},
+		pluck="ob_review_for",
+		distinct=True,
+	)
+	for name in reviewed:
+		_finish_review_tasks(frappe._dict(name=name))
+	frappe.db.delete("Client UAT Queue", {"project": project, "client_decision": "Pending"})
+	return moved
+
+
 def _is_short(task):
 	"""Parts, and anything on an internal project, skip review and the client."""
 	if is_part(task):

@@ -233,52 +233,65 @@ def _submitted_trend(user, days):
 
 @frappe.whitelist()
 def get_schedule(date, team=None):
-	"""My Day: the blocks on this day, the assigned work with no block anywhere,
-	and unfinished work whose blocks are all in the past."""
+	"""My Day: the blocks on this day, the work waiting for a time, and what other
+	apps hand in through the `ob_projects_day_sources` hook."""
 	from ob_projects.api.blocks import blocks_for
 
 	user = frappe.session.user
 	day = getdate(date)
-	task_names = _assigned_task_names(user)
-	blocks = blocks_for([user], day, day)
+	return {
+		"blocks": blocks_for([user], day, day),
+		**waiting_cards(user, day, team),
+		"outside": outside_day_cards(user, day, team),
+	}
 
-	scheduled_here = {block.task for block in blocks if block.task}
-	planned_elsewhere = set(
-		frappe.get_all(
-			"OB Time Entry",
-			filters=[["user", "=", user], ["task", "in", list(task_names) or [""]], ["entry_date", ">=", day]],
-			pluck="task",
-		)
+
+def waiting_cards(user, date, team=None):
+	"""A person's open assigned tasks that need a time: `unscheduled` has no block
+	anywhere, `carried_over` was worked on before `date` and has nothing since.
+	Other apps call this so they list exactly the tasks My Day does."""
+	day = getdate(date)
+	task_names = _assigned_task_names(user)
+	sittings = frappe.get_all(
+		"OB Time Entry",
+		filters=[["user", "=", user], ["task", "in", list(task_names) or [""]]],
+		fields=["task", "entry_date"],
 	)
-	worked_before = set(
-		frappe.get_all(
-			"OB Time Entry",
-			filters=[["user", "=", user], ["task", "in", list(task_names) or [""]], ["entry_date", "<", day]],
-			pluck="task",
-		)
-	)
+	planned_from_today = {row.task for row in sittings if getdate(row.entry_date) >= day}
+	worked_before = {row.task for row in sittings if getdate(row.entry_date) < day}
 
 	open_tasks = get_task_cards(
 		[["name", "in", task_names or [""]], ["cycle_status", "not in", DONE_STATUSES], *team_filter(team)],
 		order_by="exp_end_date asc",
 	)
 	return {
-		"blocks": blocks,
 		"unscheduled": [
-			task
-			for task in open_tasks
-			if task.name not in planned_elsewhere and task.name not in worked_before
+			task for task in open_tasks if task.name not in planned_from_today and task.name not in worked_before
 		],
 		# Started, not finished, and every sitting is behind us: it needs a place today.
 		"carried_over": [
 			task
 			for task in open_tasks
 			if task.name in worked_before
-			and task.name not in scheduled_here
-			and task.name not in planned_elsewhere
+			and task.name not in planned_from_today
 			and task.cycle_status not in REVIEW_STATUSES + CLIENT_STATUSES
 		],
 	}
+
+
+def outside_day_cards(user, date, team=None):
+	"""Work other apps want on My Day. Each hook returns cards shaped
+	{doctype, name, title, subtitle, due, minutes, url, group, group_label}.
+
+	One app's error is logged and skipped rather than taking My Day down with it.
+	"""
+	cards = []
+	for method in frappe.get_hooks("ob_projects_day_sources"):
+		try:
+			cards += frappe.get_attr(method)(user=user, date=date, team=team) or []
+		except Exception:
+			frappe.log_error(title=f"My Day source failed: {method}")
+	return cards
 
 
 @frappe.whitelist()

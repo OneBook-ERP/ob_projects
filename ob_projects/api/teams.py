@@ -18,7 +18,7 @@ def get_teams():
 	"""Every team, with its people, and which of them are the caller's own."""
 	assert_internal()
 	teams = frappe.get_all(
-		"OB Team", fields=["name", "team_name", "description", "sort_order"], order_by="sort_order asc, team_name asc"
+		"OB Team", fields=["name", "team_name", "description", "sort_order", "share_outside"], order_by="sort_order asc, team_name asc"
 	)
 	members = {}
 	for row in frappe.get_all(
@@ -44,7 +44,7 @@ def get_teams():
 
 
 @frappe.whitelist(methods=["POST"])
-def save_team(team_name, members, description=None, name=None):
+def save_team(team_name, members, description=None, name=None, share_outside=0):
 	"""Create a team, or change who is in it."""
 	_assert_can_manage()
 	team = frappe.get_doc("OB Team", name) if name else frappe.new_doc("OB Team")
@@ -55,7 +55,13 @@ def save_team(team_name, members, description=None, name=None):
 		frappe.rename_doc("OB Team", name, label, force=True)
 		team = frappe.get_doc("OB Team", label)
 
-	team.update({"team_name": label, "description": (description or "").strip() or None})
+	team.update(
+		{
+			"team_name": label,
+			"description": (description or "").strip() or None,
+			"share_outside": int(frappe.parse_json(share_outside) or 0),
+		}
+	)
 	team.set("members", [])
 	for user in frappe.parse_json(members) or []:
 		team.append("members", {"user": user})

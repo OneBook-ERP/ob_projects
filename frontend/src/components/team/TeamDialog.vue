@@ -9,6 +9,13 @@
 					<PeoplePicker :model-value="members" placeholder="Nobody yet" :disabled="saving" @update:model-value="(users) => (members = users)" />
 					<span class="text-xs text-ink-gray-4">People can be in more than one team.</span>
 				</div>
+				<FormControl
+					v-model="shareOutside"
+					type="checkbox"
+					label="Share outside OB Projects"
+					description="Other apps on this site, such as CRM, can show this team's projects and tasks."
+					:disabled="saving"
+				/>
 			</form>
 		</template>
 		<template #actions>
@@ -48,6 +55,7 @@ const open = ref(props.modelValue)
 const name = ref('')
 const description = ref('')
 const members = ref([])
+const shareOutside = ref(false)
 const saving = ref(false)
 const removing = ref(false)
 
@@ -64,6 +72,7 @@ function fill() {
 	name.value = props.team?.team_name || ''
 	description.value = props.team?.description || ''
 	members.value = (props.team?.members || []).filter(Boolean).map((person) => person.user)
+	shareOutside.value = Boolean(props.team?.share_outside)
 }
 
 async function save() {
@@ -78,6 +87,7 @@ async function save() {
 			team_name: name.value.trim(),
 			description: description.value,
 			members: members.value,
+			share_outside: shareOutside.value ? 1 : 0,
 		})
 		showToast({ title: props.team ? 'Team saved' : `${name.value.trim()} is a team`, icon: 'lucide-check' })
 		emit('saved')

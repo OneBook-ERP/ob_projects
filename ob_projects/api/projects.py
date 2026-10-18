@@ -2,10 +2,11 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, today
 
-from ob_projects.api.access import assert_internal
+from ob_projects.api.access import assert_internal, is_system_manager
 from ob_projects.api.boards import attach_project_rollups
 from ob_projects.api.client_access import grant_client_access
 from ob_projects.api.concurrency import retry_on_conflict
+from ob_projects.api.lifecycle import settle_for_short_flow
 
 
 @frappe.whitelist(methods=["POST"])
@@ -86,6 +87,29 @@ def set_delivery_stage(project, delivery_stage):
 	doc.delivery_stage = delivery_stage
 	doc.save()
 	return doc.delivery_stage
+
+
+ENGAGEMENTS = ("Client Project", "Internal")
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_on_conflict
+def set_engagement(project, engagement):
+	"""Make a project internal or client work. Going internal moves tasks out of
+	review and UAT (lifecycle.settle_for_short_flow), since those stages end there."""
+	assert_internal()
+	doc = frappe.get_doc("Project", project)
+	if not (is_system_manager() or doc.project_owner == frappe.session.user):
+		frappe.throw(_("Only the project owner or a System Manager can change this."), frappe.PermissionError)
+	if engagement not in ENGAGEMENTS:
+		frappe.throw(_("{0} isn't an engagement.").format(engagement))
+	if engagement == "Client Project" and not doc.customer:
+		frappe.throw(_("Pick the client first: client work goes through their sign-off."))
+
+	doc.engagement = engagement
+	doc.save()
+	moved = settle_for_short_flow(doc.name) if engagement == "Internal" else []
+	return {"engagement": doc.engagement, "moved": moved}
 
 
 # A client is as far along as its furthest project still running.

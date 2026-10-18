@@ -4,7 +4,8 @@ import { io } from 'socket.io-client'
 // One in-app change bus, fed both by our own mutations and by the server's
 // socket events, so a board refreshes the same way whoever made the change.
 // 'day' is a person closing their own day — streaks and capacity read it.
-const listeners = { task: new Set(), project: new Set(), notification: new Set(), day: new Set() }
+// 'block' is time on someone's timeline, booked from here or from another app.
+const listeners = { task: new Set(), project: new Set(), notification: new Set(), day: new Set(), block: new Set() }
 
 export function emitChange(channel, name = null) {
 	listeners[channel].forEach((listener) => listener(name))
@@ -31,6 +32,7 @@ export function connectRealtime() {
 		emitChange('project')
 		emitChange('notification')
 		emitChange('day')
+		emitChange('block')
 	})
 
 	const port = window.socketio_port
@@ -42,6 +44,7 @@ export function connectRealtime() {
 	const socket = io(`${origin}/${site}`, { withCredentials: true, reconnectionAttempts: 5 })
 	socket.on('ob_task_updated', (payload) => emitChange('task', payload?.name))
 	socket.on('ob_project_updated', (payload) => emitChange('project', payload?.name))
+	socket.on('ob_block_updated', (payload) => emitChange('block', payload?.name))
 	// Frappe's own event, sent to the recipient whenever a Notification Log is created.
 	socket.on('notification', () => emitChange('notification'))
 }

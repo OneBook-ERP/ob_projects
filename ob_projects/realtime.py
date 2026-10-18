@@ -32,5 +32,9 @@ def on_file_change(doc, method=None):
 		publish_task_change(doc.attached_to_name)
 
 
+def on_block_change(doc, method=None):
+	frappe.publish_realtime("ob_block_updated", {"name": doc.name, "user": doc.user}, after_commit=True)
+
+
 def on_project_change(doc, method=None):
 	frappe.publish_realtime("ob_project_updated", {"name": doc.name}, after_commit=True)

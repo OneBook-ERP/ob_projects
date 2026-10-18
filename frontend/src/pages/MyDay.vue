@@ -93,6 +93,36 @@
 					<p v-else class="rounded-5 border border-dashed border-outline-gray-2 px-3 py-4 text-center text-sm text-ink-gray-4">
 						Everything on your list has a time.
 					</p>
+
+					<!-- Work other apps on this site hand in through the ob_projects_day_sources hook. -->
+					<section v-for="group in outsideGroups" :key="group.key" class="mt-5" :aria-label="group.label">
+						<h2 class="flex items-baseline gap-2 text-base-semibold text-ink-gray-8">
+							{{ group.label }}
+							<span class="text-sm tabular-nums text-ink-gray-5">{{ group.cards.length }}</span>
+						</h2>
+						<ul class="mt-2 flex flex-col gap-2">
+							<li
+								v-for="card in group.cards"
+								:key="`${card.doctype}:${card.name}`"
+								:draggable="!locked"
+								class="rounded-5 border border-outline-gray-2 bg-surface-base p-2.5"
+								:class="locked ? '' : 'cursor-grab active:cursor-grabbing'"
+								@dragstart="startDrag($event, { card })"
+							>
+								<a :href="card.url" class="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3">
+									<span class="block text-base-medium leading-snug text-ink-gray-9">{{ card.title }}</span>
+									<span v-if="card.subtitle" class="block truncate text-sm text-ink-gray-5">{{ card.subtitle }}</span>
+								</a>
+								<div class="mt-2 flex items-center gap-1.5">
+									<Chip icon="lucide-timer" :label="formatDuration(cardMinutes(card))" />
+									<Chip v-if="dueInfo(card.due)" :tone="dueInfo(card.due).tone" icon="lucide-calendar" :label="dueInfo(card.due).label" />
+									<Dropdown v-if="!locked" :options="timeOptions(card, scheduleCard)" class="ml-auto">
+										<Button variant="ghost" icon-left="lucide-calendar-plus" label="Schedule" />
+									</Dropdown>
+								</div>
+							</li>
+						</ul>
+					</section>
 				</aside>
 
 				<div ref="timelineRef" class="min-h-0 overflow-y-auto">
@@ -222,10 +252,21 @@ const schedule = useQuery('ob_projects.api.boards.get_schedule', () => ({ date: 
 // The same day as a timesheet: its rows, and whether it has gone in.
 const day = useQuery('ob_projects.api.timesheets.get_day', () => ({ date: date.value }))
 onChange('task', reload)
+onChange('block', reload)
 
 const dayBlocks = computed(() => schedule.data?.blocks || [])
 const unscheduled = computed(() => schedule.data?.unscheduled || [])
 const carriedOver = computed(() => schedule.data?.carried_over || [])
+// Grouped as the app that sent them labels them, in the order they arrived.
+const outsideGroups = computed(() => {
+	const groups = new Map()
+	for (const card of schedule.data?.outside || []) {
+		const key = card.group || 'other'
+		if (!groups.has(key)) groups.set(key, { key, label: card.group_label || 'From other apps', cards: [] })
+		groups.get(key).cards.push(card)
+	}
+	return [...groups.values()]
+})
 const timesheetRows = computed(() => day.data?.rows || [])
 const totalHours = computed(() => day.data?.total_hours || 0)
 const submitted = computed(() => day.data?.timesheet || null)
@@ -267,7 +308,7 @@ const blocks = computed(() => {
 				end,
 				minutes: Math.round((end - start) / 60000),
 				title: record.subject || record.title,
-				subtitle: record.project_name || record.activity_type || 'Your own time',
+				subtitle: record.project_name || record.reference_name || record.activity_type || 'Your own time',
 			}
 		})
 		.sort((a, b) => a.start - b.start)
@@ -335,6 +376,8 @@ function reload() {
 
 function open(record) {
 	if (record.task) return openTask(record.task)
+	// Booked against another app's record: its page is where the work is.
+	if (record.reference_url) return (window.location.href = record.reference_url)
 	openEntry(record)
 }
 
@@ -352,7 +395,7 @@ function onSubmitted(data) {
 function startDrag(event, payload) {
 	if (locked.value || payload.block?.locked) return event.preventDefault()
 	dragging.value = payload
-	event.dataTransfer.setData('text/plain', payload.block?.name || payload.task.name)
+	event.dataTransfer.setData('text/plain', payload.block?.name || payload.task?.name || payload.card.name)
 	event.dataTransfer.effectAllowed = 'move'
 }
 
@@ -382,14 +425,37 @@ function onDrop(event, hour) {
 	const rect = event.currentTarget.getBoundingClientRect()
 	const startMin = hour * 60 + (event.clientY - rect.top >= HOUR_PX / 2 ? 30 : 0)
 	if (payload.block) return moveBlock(payload.block, startMin, startMin + blockDuration(payload.block))
+	if (payload.card) return scheduleCard(payload.card, startMin)
 	scheduleTask(payload.task, startMin)
 }
 
-function timeOptions(task) {
+function timeOptions(item, schedule = scheduleTask) {
 	return [9, 10, 11, 12, 14, 15, 16, 17].map((hour) => ({
 		label: hourLabel(hour),
-		onClick: () => scheduleTask(task, hour * 60),
+		onClick: () => schedule(item, hour * 60),
 	}))
+}
+
+function cardMinutes(card) {
+	return card.minutes || 30
+}
+
+async function scheduleCard(card, startMin) {
+	const minutes = cardMinutes(card)
+	try {
+		await call('ob_projects.api.blocks.create_block', {
+			title: card.title,
+			reference_doctype: card.doctype,
+			reference_name: card.name,
+			reference_url: card.url,
+			from_time: toISODateTime(atMinutes(date.value, startMin)),
+			to_time: toISODateTime(atMinutes(date.value, startMin + minutes)),
+		})
+		emitChange('block')
+		showToast({ title: `Scheduled ${clockRange(startMin, minutes)}`, text: card.title, icon: 'lucide-check' })
+	} catch (error) {
+		showToast({ title: "Couldn't schedule it", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
+	}
 }
 
 function pickUp(task) {

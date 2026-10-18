@@ -163,6 +163,11 @@ doc_events = {
 	"ToDo": {"on_update": "ob_projects.realtime.on_todo_change"},
 	"Comment": {"after_insert": "ob_projects.realtime.on_comment_change"},
 	"File": {"after_insert": "ob_projects.realtime.on_file_change"},
+	"OB Time Entry": {
+		"after_insert": "ob_projects.realtime.on_block_change",
+		"on_update": "ob_projects.realtime.on_block_change",
+		"on_trash": "ob_projects.realtime.on_block_change",
+	},
 	"Project": {
 		"on_update": [
 			"ob_projects.realtime.on_project_change",
