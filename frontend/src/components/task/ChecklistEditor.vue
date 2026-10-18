@@ -20,16 +20,16 @@
 			@end="save(rows)"
 		>
 			<template #item="{ element: item }">
-				<li class="group flex items-center gap-2 rounded px-1 py-1 hover:bg-surface-gray-1">
+				<li class="group flex items-center gap-2 rounded-4 px-1 py-1 hover:bg-surface-gray-1">
 					<Icon
 						v-if="editable"
-						icon="grip-vertical"
+						icon="lucide-grip-vertical"
 						class="drag-handle size-4 shrink-0 cursor-grab text-ink-gray-3 opacity-0 group-hover:opacity-100"
 					/>
 					<input
 						:id="`checklist-${item.name}`"
 						type="checkbox"
-						class="size-4 shrink-0 rounded border-outline-gray-3 text-ink-gray-9 focus:ring-outline-gray-3"
+						class="size-4 shrink-0 rounded-4 border-outline-gray-3 text-ink-gray-9 focus:ring-outline-gray-3"
 						:checked="Boolean(item.is_complete)"
 						:disabled="!editable"
 						@change="toggle(item, $event.target.checked)"
@@ -45,7 +45,7 @@
 					<input
 						v-else
 						v-model="editingLabel"
-						class="flex-1 rounded border-outline-gray-3 bg-surface-white px-2 py-0.5 text-base focus:ring-outline-gray-3"
+						class="flex-1 rounded-4 border-outline-gray-3 bg-surface-base px-2 py-0.5 text-base focus:ring-outline-gray-3"
 						aria-label="Edit checklist item"
 						@keydown.enter.prevent="commitEdit(item)"
 						@keydown.esc.prevent="editingName = null"
@@ -54,11 +54,11 @@
 					<button
 						v-if="editable"
 						type="button"
-						class="rounded p-0.5 text-ink-gray-4 opacity-0 hover:text-ink-red-4 focus-visible:opacity-100 group-hover:opacity-100"
+						class="rounded-4 p-0.5 text-ink-gray-4 opacity-0 hover:text-ink-red-7 focus-visible:opacity-100 group-hover:opacity-100"
 						:aria-label="`Delete ${item.label}`"
 						@click="remove(item)"
 					>
-						<Icon icon="trash-2" class="size-3.5" />
+						<Icon icon="lucide-trash-2" class="size-3.5" />
 					</button>
 				</li>
 			</template>
@@ -77,8 +77,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
 import Draggable from 'vuedraggable'
-import { Button, TextInput } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, Icon, TextInput } from 'frappe-ui'
 import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 
@@ -110,7 +109,7 @@ async function persist(method, params) {
 		emitChange('task', props.taskName)
 	} catch (error) {
 		rows.value = props.items.map((item) => ({ ...item }))
-		showToast({ title: "Couldn't update the checklist", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't update the checklist", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

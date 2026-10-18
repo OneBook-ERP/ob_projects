@@ -1,6 +1,6 @@
 <template>
-	<Dialog v-model="open" :options="{ title: `Submit ${formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}`, size: '3xl' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="`Submit ${formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}`" size="3xl">
+		<template #default>
 			<div class="flex flex-col gap-4">
 				<p class="text-base text-ink-gray-6">
 					These hours go to one timesheet for you, submitted. Corrections after that are made in Desk.
@@ -85,9 +85,9 @@ async function submit() {
 		emit('submitted', day)
 		emitChange('day', props.date)
 		open.value = false
-		showToast({ title: `Day submitted · ${day.timesheet?.name}`, text: formatDuration(props.totalHours * 60), icon: 'check' })
+		showToast({ title: `Day submitted · ${day.timesheet?.name}`, text: formatDuration(props.totalHours * 60), icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't submit the day", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't submit the day", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

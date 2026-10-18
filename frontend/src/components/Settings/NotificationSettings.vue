@@ -1,7 +1,7 @@
 <template>
 	<div class="flex flex-col gap-5 p-6">
 		<div>
-			<h2 class="text-base font-semibold text-ink-gray-9">Notifications</h2>
+			<h2 class="text-base-semibold text-ink-gray-9">Notifications</h2>
 			<p class="mt-1 text-sm text-ink-gray-5">Reviews, send-backs, client decisions and comments on your work.</p>
 		</div>
 		<SkeletonList v-if="settings.status === 'loading'" :rows="2" />
@@ -44,7 +44,7 @@ async function save(change) {
 		const next = { enabled: settings.data.enabled, email_enabled: settings.data.email_enabled, ...change }
 		settings.setData(await call('ob_projects.api.notifications.set_notification_settings', next))
 	} catch (error) {
-		showToast({ title: "Couldn't save your notification settings", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save your notification settings", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

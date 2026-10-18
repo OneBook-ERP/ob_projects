@@ -27,7 +27,7 @@
 				description="1 costs people at salary; 1.4 adds 40%"
 			/>
 		</div>
-		<p v-if="!valid" class="text-sm text-ink-red-4">The day must start before it ends, and the hours of work must fit inside it.</p>
+		<p v-if="!valid" class="text-sm text-ink-red-7">The day must start before it ends, and the hours of work must fit inside it.</p>
 		<Switch
 			v-model="form.daily_digest"
 			label="Send the morning digest"
@@ -85,9 +85,9 @@ async function save() {
 				working_days_per_week: Number(form.working_days_per_week),
 				overhead_multiplier: Number(form.overhead_multiplier),
 			}))
-		showToast({ title: 'Working hours saved', icon: 'check' })
+		showToast({ title: 'Working hours saved', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't save the working hours", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the working hours", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

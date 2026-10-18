@@ -5,10 +5,10 @@
 				<div class="w-full sm:w-56 2xl:w-72">
 					<TextInput v-model="prefs.search" :debounce="300" placeholder="Search tasks" aria-label="Search tasks" />
 				</div>
-				<TabButtons v-model="prefs.view" :buttons="[{ label: 'Board', value: 'board' }, { label: 'List', value: 'list' }]" />
+				<TabButtons v-model="prefs.view" :options="[{ label: 'Board', value: 'board' }, { label: 'List', value: 'list' }]" />
 			</template>
 			<template v-if="waitingCount" #actions>
-				<Button variant="solid" :label="`Review ${waitingCount} waiting`" icon-right="arrow-right" route="/uat" />
+				<Button variant="solid" :label="`Review ${waitingCount} waiting`" icon-right="lucide-arrow-right" route="/uat" />
 			</template>
 		</PageHeader>
 
@@ -18,7 +18,7 @@
 			</template>
 			<template #empty>
 				<EmptyState
-					icon="square-check"
+					icon="lucide-square-check"
 					:title="prefs.search ? 'No tasks match your search' : 'No tasks yet'"
 					:message="prefs.search ? 'Try a different word.' : 'Work the team plans for your projects will show up here.'"
 				/>

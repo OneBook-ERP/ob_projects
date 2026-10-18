@@ -27,4 +27,6 @@ export function toggleTheme() {
 function applyTheme(value) {
 	theme.value = value
 	document.documentElement.setAttribute('data-theme', value)
+	// Native scrollbars and form controls follow this, not the tokens.
+	document.documentElement.style.colorScheme = value
 }

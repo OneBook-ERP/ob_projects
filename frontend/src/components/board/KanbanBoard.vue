@@ -1,7 +1,7 @@
 <template>
 	<div class="flex min-h-0 flex-1 flex-col">
 		<div v-if="isNarrow && columns.length" class="overflow-x-auto px-4 pt-3">
-			<TabButtons v-model="activeKey" :buttons="columns.map((c) => ({ label: `${c.label} · ${c.tasks.length}`, value: c.key }))" />
+			<TabButtons v-model="activeKey" :options="columns.map((c) => ({ label: `${c.label} · ${c.tasks.length}`, value: c.key }))" />
 		</div>
 		<div class="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-3 sm:px-6">
 			<KanbanColumn
@@ -44,11 +44,15 @@ const props = defineProps({
 	forClient: { type: Boolean, default: false },
 	// Field values every task added on this board starts with, e.g. { customer }.
 	quickAddDefaults: { type: Object, default: () => ({}) },
+	// Status columns this board's flow never reaches; still shown if a task is somehow there.
+	skipGroups: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['patch', 'refresh'])
 
 const isNarrow = useMediaQuery('(max-width: 767px)')
-const columns = computed(() => buildColumns(props.tasks, props.groupBy))
+const columns = computed(() =>
+	buildColumns(props.tasks, props.groupBy).filter((column) => !props.skipGroups.includes(column.key) || column.tasks.length),
+)
 const activeKey = ref(null)
 const dragging = ref(null)
 
@@ -93,8 +97,8 @@ async function onDragEnd({ task, from, to }) {
 		showToast({
 			title: "That move isn't allowed",
 			text: blockedDragHint(task.cycle_status) || `A task can't go from ${labelOf(from)} to ${labelOf(to)} directly.`,
-			icon: 'x',
-			iconClasses: 'text-ink-red-4',
+			icon: 'lucide-x',
+			iconClasses: 'text-ink-red-7',
 		})
 		emit('refresh')
 		return
@@ -106,7 +110,7 @@ async function onDragEnd({ task, from, to }) {
 		track('task_transitioned', { from_status: task.cycle_status, to_status: toStatus, via: 'drag' })
 		emitChange('task', task.name)
 	} catch (error) {
-		showToast({ title: "Couldn't move the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		emit('refresh')
 	}
 }

@@ -23,14 +23,14 @@
 						<td class="w-16 py-1 pr-3 tabular-nums text-ink-gray-6">{{ row.in_use || '—' }}</td>
 						<td class="w-10 py-1 text-right">
 							<Tooltip v-if="settings.can_manage" :text="row.in_use ? `Used by ${row.in_use} tasks` : 'Remove size'">
-								<Button variant="ghost" icon="trash-2" :disabled="Boolean(row.in_use)" :label="`Remove size ${row.size}`" @click="rows.splice(index, 1)" />
+								<Button variant="ghost" icon="lucide-trash-2" :disabled="Boolean(row.in_use)" :label="`Remove size ${row.size}`" @click="rows.splice(index, 1)" />
 							</Tooltip>
 						</td>
 					</tr>
 				</tbody>
 			</table>
 		</div>
-		<Button v-if="settings.can_manage" class="self-start" variant="ghost" icon-left="plus" label="Add size" @click="addRow" />
+		<Button v-if="settings.can_manage" class="self-start" variant="ghost" icon-left="lucide-plus" label="Add size" @click="addRow" />
 
 		<template #actions>
 			<Button label="Reset" :disabled="saving" @click="reset" />
@@ -70,9 +70,9 @@ async function save() {
 			sizes: rows.value.map(({ name, size, estimate, minutes }) => ({ name, size, estimate, minutes: Number(minutes) })),
 		})
 		emit('saved', result)
-		showToast({ title: 'Task sizes saved', icon: 'check' })
+		showToast({ title: 'Task sizes saved', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't save the sizes", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the sizes", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

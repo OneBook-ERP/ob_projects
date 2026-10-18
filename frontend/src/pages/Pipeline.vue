@@ -5,7 +5,7 @@
 				<TeamScopeChip />
 			</template>
 			<template #actions>
-				<Button variant="solid" icon-left="plus" label="New project" @click="openCreateProject()" />
+				<Button variant="solid" icon-left="lucide-plus" label="New project" @click="openCreateProject()" />
 			</template>
 		</PageHeader>
 
@@ -14,14 +14,14 @@
 				<SkeletonBoard />
 			</template>
 			<template #empty>
-				<EmptyState icon="trending-up" title="No projects yet" message="Projects move through onboarding, delivery, UAT and go-live here.">
+				<EmptyState icon="lucide-trending-up" title="No projects yet" message="Projects move through onboarding, delivery, UAT and go-live here.">
 					<Button variant="solid" label="Create a project" @click="openCreateProject()" />
 				</EmptyState>
 			</template>
 			<div class="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 py-3 sm:px-6">
-				<section v-for="stage in stages" :key="stage" class="flex max-h-full w-72 shrink-0 xl:w-80 2xl:w-[22rem] flex-col rounded-lg bg-surface-gray-1" :aria-label="`${stage}, ${columns[stage].length} projects`">
+				<section v-for="stage in stages" :key="stage" class="flex max-h-full w-72 shrink-0 xl:w-80 2xl:w-[22rem] flex-col rounded-6 bg-surface-gray-1" :aria-label="`${stage}, ${columns[stage].length} projects`">
 					<header class="flex items-center gap-2 px-3 pb-2 pt-3">
-						<h2 class="text-base font-semibold text-ink-gray-8">{{ stage }}</h2>
+						<h2 class="text-base-semibold text-ink-gray-8">{{ stage }}</h2>
 						<span class="ml-auto text-sm tabular-nums text-ink-gray-5">{{ columns[stage].length }}</span>
 					</header>
 					<Draggable
@@ -37,7 +37,7 @@
 							<article
 								role="button"
 								tabindex="0"
-								class="cursor-pointer rounded-md border border-outline-gray-2 bg-surface-white p-3 shadow-sm hover:border-outline-gray-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
+								class="cursor-pointer rounded-5 border border-outline-gray-2 bg-surface-base p-3 shadow-sm hover:border-outline-gray-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
 								@click="openProject(project)"
 								@keydown.enter="openProject(project)"
 							>
@@ -60,9 +60,9 @@
 									</span>
 								</div>
 								<div class="mt-2 flex flex-wrap items-center gap-1">
-									<Chip v-if="project.task_bounced" tone="red" icon="rotate-ccw" :label="`${project.task_bounced} sent back`" />
-									<Chip v-if="project.task_in_client" tone="blue" icon="hourglass" :label="`${project.task_in_client} with client`" />
-									<Chip v-if="project.expected_end_date" :tone="goLiveTone(project)" icon="calendar" :label="`Go-live ${formatDate(project.expected_end_date)}`" />
+									<Chip v-if="project.task_bounced" tone="red" icon="lucide-rotate-ccw" :label="`${project.task_bounced} sent back`" />
+									<Chip v-if="project.task_in_client" tone="blue" icon="lucide-hourglass" :label="`${project.task_in_client} with client`" />
+									<Chip v-if="project.expected_end_date" :tone="goLiveTone(project)" icon="lucide-calendar" :label="`Go-live ${formatDate(project.expected_end_date)}`" />
 									<UserAvatar v-if="project.owner_info" :person="project.owner_info" size="sm" class="ml-auto" />
 								</div>
 							</article>
@@ -127,19 +127,19 @@ function effort(project) {
 	let tone = 'text-ink-gray-5'
 	if (over) {
 		pace = `${formatHours(logged - estimate)} over`
-		tone = 'font-medium text-ink-red-4'
+		tone = 'font-medium text-ink-red-7'
 	} else if (!logged) {
 		// Without logged hours there is no burn to judge, however much is booked.
 		pace = booked ? 'Nothing logged yet' : 'Not started'
 	} else if (rate === null) {
 		pace = 'Nothing done yet'
-		tone = 'font-medium text-ink-amber-3'
+		tone = 'font-medium text-ink-amber-5'
 	} else if (rate > 1.15) {
 		pace = 'Burning fast'
-		tone = 'font-medium text-ink-amber-3'
+		tone = 'font-medium text-ink-amber-5'
 	} else if (rate < 0.85) {
 		pace = 'Ahead'
-		tone = 'font-medium text-ink-green-3'
+		tone = 'font-medium text-ink-green-5'
 	} else {
 		pace = 'On pace'
 	}
@@ -172,8 +172,7 @@ function openSale(project) {
 }
 
 function openProject(project) {
-	if (!project.customer) return
-	router.push({ path: '/clients', query: { customer: project.customer, project: project.name } })
+	router.push(`/projects/${encodeURIComponent(project.name)}`)
 }
 
 async function onDrop(event) {
@@ -183,9 +182,9 @@ async function onDrop(event) {
 	try {
 		await call('ob_projects.api.projects.set_delivery_stage', { project: project.name, delivery_stage: stage })
 		project.delivery_stage = stage
-		showToast({ title: `Moved to ${stage}`, text: project.project_name, icon: 'check' })
+		showToast({ title: `Moved to ${stage}`, text: project.project_name, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't move the project", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the project", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		pipeline.reload()
 	}
 }

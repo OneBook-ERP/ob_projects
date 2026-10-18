@@ -3,10 +3,10 @@
 		type="button"
 		:aria-pressed="modelValue"
 		:class="[
-			'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3',
+			'inline-flex h-7 items-center gap-1.5 rounded-5 border px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3',
 			modelValue
 				? 'border-outline-gray-4 bg-surface-gray-3 font-medium text-ink-gray-9'
-				: 'border-outline-gray-2 bg-surface-white text-ink-gray-6 hover:bg-surface-gray-2',
+				: 'border-outline-gray-2 bg-surface-base text-ink-gray-6 hover:bg-surface-gray-2',
 		]"
 		@click="$emit('update:modelValue', !modelValue)"
 	>
@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import Icon from '@/components/Icon.vue'
+import { Icon } from 'frappe-ui'
 
 defineProps({
 	modelValue: { type: Boolean, default: false },

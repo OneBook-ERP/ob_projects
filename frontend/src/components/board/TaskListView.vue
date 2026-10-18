@@ -7,7 +7,7 @@
 						v-for="column in visibleColumns"
 						:key="column.key"
 						scope="col"
-						:class="['sticky top-0 border-b border-outline-gray-2 bg-surface-white px-3 py-2 text-left text-sm font-medium text-ink-gray-5', column.class]"
+						:class="['sticky top-0 border-b border-outline-gray-2 bg-surface-base px-3 py-2 text-left text-sm font-medium text-ink-gray-5', column.class]"
 						:aria-sort="sort.key === column.key ? (sort.asc ? 'ascending' : 'descending') : 'none'"
 					>
 						<button type="button" class="inline-flex items-center gap-1 hover:text-ink-gray-8" @click="toggleSort(column.key)">
@@ -51,7 +51,7 @@
 						{{ task.checklist_total ? `${task.checklist_done}/${task.checklist_total}` : '—' }}
 					</td>
 					<td v-if="!forClient" class="border-b border-outline-gray-1 px-3 py-2">
-						<Chip v-if="task.bounce_count" tone="red" icon="rotate-ccw" :label="task.bounce_count" />
+						<Chip v-if="task.bounce_count" tone="red" icon="lucide-rotate-ccw" :label="task.bounce_count" />
 					</td>
 				</tr>
 			</tbody>

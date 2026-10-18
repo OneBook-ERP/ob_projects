@@ -1,20 +1,20 @@
 <template>
-	<Dialog v-model="open" :options="{ title: person ? `Assign work to ${person.full_name}` : 'Assign work', size: 'lg' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="person ? `Assign work to ${person.full_name}` : 'Assign work'" size="lg">
+		<template #default>
 			<div v-if="person" class="flex flex-col gap-4">
 				<p class="text-sm text-ink-gray-6">{{ dayLabel }}</p>
 				<div class="grid grid-cols-2 gap-3">
 					<Picker v-model="startMin" label="From" :options="startOptions" />
 					<Picker v-model="endMin" label="To" :options="endOptions" />
 				</div>
-				<p v-if="clashes.length" class="flex items-start gap-2 rounded-md bg-surface-amber-2 px-3 py-2 text-sm text-ink-amber-3" role="status">
-					<Icon icon="triangle-alert" class="mt-0.5 size-4 shrink-0" />
+				<p v-if="clashes.length" class="flex items-start gap-2 rounded-5 bg-surface-amber-2 px-3 py-2 text-sm text-ink-amber-5" role="status">
+					<Icon icon="lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" />
 					<span>Overlaps {{ clashes.map((block) => `“${block.task.subject}” (${clockLabel(block.startMin)}–${clockLabel(block.endMin)})`).join(', ') }}.</span>
 				</p>
 
-				<TabButtons v-model="mode" :buttons="[{ label: 'Existing task', value: 'existing' }, { label: 'New task', value: 'new' }]" />
+				<TabButtons v-model="mode" :options="[{ label: 'Existing task', value: 'existing' }, { label: 'New task', value: 'new' }]" />
 
-				<Autocomplete v-if="mode === 'existing'" :options="taskGroups" :model-value="taskName" placeholder="Search tasks" @update:model-value="(option) => (taskName = option?.value ?? option ?? null)" />
+				<Combobox v-if="mode === 'existing'" v-model="taskName" trigger="button" :options="taskGroups" placeholder="Search tasks" />
 				<template v-else>
 					<FormControl v-model="subject" label="Task" placeholder="What needs doing?" />
 					<div class="grid gap-3 sm:grid-cols-2">
@@ -36,8 +36,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Autocomplete, Button, DatePicker, Dialog, FormControl, TabButtons } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, Combobox, DatePicker, Dialog, FormControl, Icon, TabButtons } from 'frappe-ui'
 import Picker from '@/components/ui/Picker.vue'
 import { call } from '@/api'
 import { emitChange } from '@/realtime'
@@ -108,10 +107,10 @@ const taskGroups = computed(() => {
 	const mine = props.backlog.unscheduled.filter((task) => task.assignees?.some((a) => a.user === props.person?.user))
 	const others = props.backlog.unscheduled.filter((task) => !mine.includes(task))
 	return [
-		{ group: `${props.person?.full_name || 'Their'} · not scheduled`, items: mine.map(option) },
-		{ group: 'Unassigned', items: props.backlog.unassigned.map(option) },
-		{ group: 'Assigned to others · not scheduled', items: others.map(option) },
-	].filter((group) => group.items.length)
+		{ group: `${props.person?.full_name || 'Their'} · not scheduled`, options: mine.map(option) },
+		{ group: 'Unassigned', options: props.backlog.unassigned.map(option) },
+		{ group: 'Assigned to others · not scheduled', options: others.map(option) },
+	].filter((group) => group.options.length)
 })
 
 const valid = computed(() => endMin.value > startMin.value && (mode.value === 'existing' ? taskName.value : subject.value.trim() && project.value))
@@ -143,10 +142,10 @@ async function submit() {
 		showToast({
 			title: `${props.person.full_name} · ${clockLabel(startMin.value)}–${clockLabel(endMin.value)}`,
 			text: card.subject || card.title,
-			icon: 'check',
+			icon: 'lucide-check',
 		})
 	} catch (error) {
-		showToast({ title: "Couldn't assign the work", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't assign the work", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

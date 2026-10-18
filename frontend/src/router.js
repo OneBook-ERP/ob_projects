@@ -9,31 +9,36 @@ import Modules from './pages/Modules.vue'
 import Reports from './pages/Reports.vue'
 import OwnerQueue from './pages/OwnerQueue.vue'
 import Pipeline from './pages/Pipeline.vue'
+import Projects from './pages/Projects.vue'
+import ProjectBoard from './pages/ProjectBoard.vue'
 import Standup from './pages/Standup.vue'
 import Teams from './pages/Teams.vue'
 import TeamSchedule from './pages/TeamSchedule.vue'
-import Settings from './pages/Settings.vue'
 import ClientTasks from './pages/ClientTasks.vue'
 import ClientUAT from './pages/ClientUAT.vue'
+import { openSettings } from './composables/useSettings'
 
 const internalRoutes = [
 	{
 		path: '/',
 		component: InternalLayout,
 		children: [
-			{ path: '', name: 'Home', component: Home },
-			{ path: 'my-day', name: 'MyDay', component: MyDay },
-			{ path: 'my-tasks', name: 'MyTasks', component: MyTasks },
-			{ path: 'team', name: 'Teams', component: Teams },
+			{ path: '', name: 'Home', component: Home, meta: { section: 'work' } },
+			{ path: 'my-day', name: 'MyDay', component: MyDay, meta: { section: 'work' } },
+			{ path: 'my-tasks', name: 'MyTasks', component: MyTasks, meta: { section: 'work' } },
+			{ path: 'team', name: 'Teams', component: Teams, meta: { section: 'team' } },
 			// A card on the Teams page opens its timeline; 'all' is every team at once.
-			{ path: 'team/:team', name: 'Team', component: TeamSchedule },
-			{ path: 'settings', name: 'Settings', component: Settings },
-			{ path: 'clients', name: 'Clients', component: Clients },
-			{ path: 'modules', name: 'Modules', component: Modules },
-			{ path: 'owner-queue', name: 'OwnerQueue', component: OwnerQueue },
-			{ path: 'pipeline', name: 'Pipeline', component: Pipeline },
-			{ path: 'reports', name: 'Reports', component: Reports },
-			{ path: 'standup', name: 'Standup', component: Standup },
+			{ path: 'team/:team', name: 'Team', component: TeamSchedule, meta: { section: 'team' } },
+			{ path: 'clients', name: 'Clients', component: Clients, meta: { section: 'delivery' } },
+			{ path: 'modules', name: 'Modules', component: Modules, meta: { section: 'delivery' } },
+			{ path: 'owner-queue', name: 'OwnerQueue', component: OwnerQueue, meta: { section: 'work' } },
+			{ path: 'pipeline', name: 'Pipeline', component: Pipeline, meta: { section: 'delivery' } },
+			{ path: 'projects', name: 'Projects', component: Projects, meta: { section: 'delivery' } },
+			{ path: 'projects/:project', name: 'Project', component: ProjectBoard, meta: { section: 'delivery', navPath: '/projects' } },
+			{ path: 'reports', name: 'Reports', component: Reports, meta: { section: 'reports' } },
+			{ path: 'standup', name: 'Standup', component: Standup, meta: { section: 'team' } },
+			// Never rendered: the guard below turns it into the settings dialog.
+			{ path: 'settings', name: 'Settings', component: Home },
 			{ path: '/:pathMatch(.*)*', redirect: '/' },
 		],
 	},
@@ -52,8 +57,16 @@ const clientRoutes = [
 ]
 
 export function createAppRouter(isInternal) {
-	return createRouter({
+	const router = createRouter({
 		history: createWebHistory('/ob-projects'),
 		routes: isInternal ? internalRoutes : clientRoutes,
 	})
+	// Settings is a dialog, not a page: `/settings?section=teams` opens it over the
+	// current page, or over Home when the link is the first thing opened.
+	router.beforeEach((to, from) => {
+		if (to.name !== 'Settings') return true
+		openSettings(to.query.section)
+		return from.matched.length ? false : '/'
+	})
+	return router
 }

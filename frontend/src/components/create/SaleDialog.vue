@@ -1,6 +1,6 @@
 <template>
-	<Dialog v-model="open" :options="{ title: 'What was sold', size: 'xl' }">
-		<template #body-content>
+	<Dialog v-model="open" title="What was sold" size="xl">
+		<template #default>
 			<AsyncState :status="sale.status" :error="sale.error" @retry="sale.reload">
 				<form v-if="sale.data" class="flex flex-col gap-4" @submit.prevent>
 					<p class="text-base text-ink-gray-6">
@@ -26,8 +26,8 @@
 					</p>
 
 					<section v-if="sale.data.orders.length" class="flex flex-col gap-1">
-						<h3 class="text-sm font-medium uppercase tracking-wide text-ink-gray-5">Sales Orders</h3>
-						<ul class="flex flex-col divide-y divide-outline-gray-1 rounded-md border border-outline-gray-2">
+						<h3 class="text-sm-medium uppercase tracking-wide text-ink-gray-5">Sales Orders</h3>
+						<ul class="flex flex-col divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-2">
 							<li v-for="order in sale.data.orders" :key="order.name" class="flex flex-wrap items-center gap-2 px-3 py-2">
 								<a :href="`/app/sales-order/${order.name}`" target="_blank" rel="noopener" class="text-base text-ink-gray-9 hover:underline">
 									{{ order.name }}
@@ -119,9 +119,9 @@ async function save() {
 			}),
 		)
 		emit('saved')
-		showToast({ title: 'Agreement saved', icon: 'check' })
+		showToast({ title: 'Agreement saved', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't save the agreement", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the agreement", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}
@@ -133,9 +133,9 @@ async function raise() {
 		await save()
 		sale.setData(await call('ob_projects.api.sales.create_sales_order', { project: props.project, submit: true }))
 		emit('saved')
-		showToast({ title: 'Sales Order raised', icon: 'check' })
+		showToast({ title: 'Sales Order raised', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't raise the Sales Order", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't raise the Sales Order", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		selling.value = false
 	}

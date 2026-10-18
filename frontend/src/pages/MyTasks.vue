@@ -6,7 +6,7 @@
 				<BoardControls :prefs="prefs" />
 			</template>
 			<template #actions>
-				<Button variant="solid" icon-left="plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
+				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
 			</template>
 			<template #toolbar>
 				<FilterBar :filters="prefs.filters" :fields="['project']" pin-route="/my-tasks" :pin-state="currentState" />
@@ -18,7 +18,7 @@
 				<SkeletonBoard />
 			</template>
 			<template #empty>
-				<EmptyState icon="square-check" title="No tasks match these filters" message="Try widening the search or clearing a filter.">
+				<EmptyState icon="lucide-square-check" title="No tasks match these filters" message="Try widening the search or clearing a filter.">
 					<Button label="Clear filters" @click="Object.assign(prefs.filters, EMPTY_FILTERS)" />
 				</EmptyState>
 			</template>
@@ -33,7 +33,7 @@
 				@refresh="board.reload"
 			/>
 			<div v-else class="min-h-0 flex-1 overflow-auto">
-				<EmptyState v-if="!tasks.length" icon="square-check" title="Nothing assigned to you" message="Tasks assigned to you show up here." />
+				<EmptyState v-if="!tasks.length" icon="lucide-square-check" title="Nothing assigned to you" message="Tasks assigned to you show up here." />
 				<TaskListView v-else :tasks="tasks" show-project />
 			</div>
 		</AsyncState>

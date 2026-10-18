@@ -105,14 +105,18 @@ is left to do instead. `OB Streak Milestone` holds only what a run is worth.
 drives capacity, the People report and the divisor in the cost rate. Do not
 hardcode a five-day week.
 
-## frappe-ui 0.1.278, the parts that bite
+## frappe-ui 1.0, the parts that bite
 
-- `toast` is an object. Use `showToast` from `src/utils/toast.js`, never `toast(...)`.
-- `Button`/`Dropdown` string icons are **Feather**; our own `Icon.vue` uses the **lucide** sprite. Prefix `lucide-` to get a lucide icon in a frappe-ui component, and check the id exists in `node_modules/lucide-static/sprite.svg` before using it.
-- Dialogs and popper layers have no z-index of their own. `src/index.css` defines the whole scale (10–20 page, 30/40 panels, 60 dialogs, 100 pickers). Put new overlays on it rather than inventing a number.
-- `FormControl type="select"` renders a reka-ui select: it emits `update:modelValue`, not a DOM `change`, and values come back as strings.
+- **The shell is two columns.** `layouts/InternalLayout.vue` renders `DesktopShell` with `AppRail` and `AppSidebar`. The rail holds the app switcher (logo), the four sections from `src/design/navigation.js` (My work, Team, Delivery, Reports), then new task, search, notifications, the sidebar toggle and the account menu. The sidebar shows the current section's pages, its pins, and the team scope switcher in its header. A route names its section in `meta.section`; add new pages there, not to the sidebar. Below `sm` the layout renders `MobileShell` with `MobileNav`. The shell runs with `:scroll="false"` because pages own their scrolling.
+- **Settings is a dialog.** `components/Settings/AppSettings.vue` is a frappe-ui `SettingsDialog`, opened with `openSettings(tab)` from `composables/useSettings.js`. `/settings?section=<tab>` still works: a router guard opens the dialog over the current page, or over Home on a fresh load.
+- **Leaving for other apps** goes through `appMenuOptions()` in `stores/apps.js` (Desk at `/desk`, then `frappe.apps.get_apps`), shown on the rail logo and in the account menu's Apps submenu, as CRM and Helpdesk do.
+- **Icons are Tailwind classes.** Every icon is a literal `lucide-<name>` string, in frappe-ui props and in `Icon` (imported from frappe-ui). Tailwind only emits classes it finds in source, so a name built at runtime or stored in the database renders nothing; stored names go through `storedIcon` in `src/design/icons.js`, which also lists them. Bare Feather names no longer work anywhere.
+- **Tokens are Espresso v2** (`surface-base`, `ink-red-7`, `rounded-5`, `text-sm-medium`). The codemod ran once, and `src/.tokens-v2-ink-shift` stops it running again; never re-run `tokens-v2` on this tree. Ring and border colours exist only under `outline-*`; for anything else use the variable, e.g. `ring-[color:var(--surface-base)]`.
+- `toast` is sonner's. Use `showToast` from `src/utils/toast.js`.
+- `Dialog` takes `title`/`size`/`position` as props and the body as its default slot; `bare` drops the chrome. `TabButtons` takes `options`. `FileUploader` takes `doctype`/`docname`/`private` directly and exposes no methods; upload pasted files with `upload` from frappe-ui.
+- `Autocomplete` and `TextEditor` are gone. `Picker` wraps `Combobox`, `PeoplePicker` wraps `MultiSelect`, and `RichTextEditor` composes `Editor` + `EditorFixedMenu` + `EditorContent` from `frappe-ui/editor`.
+- A dialog's backdrop and content both sit at z-50. `src/index.css` defines the whole scale (10–20 page, 30/40 panels, 60 dialogs, 100 pickers) and lifts both dialog layers together. Put new overlays on it rather than inventing a number.
 - Picker and editor-toolbar buttons have no `type`, so inside a `<form>` with a submit handler they submit it. App dialogs use `@submit.prevent` with no handler and save from their own buttons.
-- `Autocomplete` with `multiple` needs whole option objects as its value, not plain strings.
 - `theme.extend.screens` does not reach frappe-ui's plugin-provided screens; `tailwind.config.js` declares the full map, including the `2xl` this app added.
 
 ## Working habits

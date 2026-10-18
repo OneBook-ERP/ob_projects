@@ -94,3 +94,70 @@ class TestProjectEffort(IntegrationTestCase):
 		self.assertEqual(card["booked_hours"], 2)
 		# Nothing is logged until the day goes to a timesheet.
 		self.assertEqual(card["logged_hours"], 0)
+
+
+class TestProjectAndClientStatus(IntegrationTestCase):
+	"""What the Projects and Clients pages say about how things are going."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.client = create_client(f"Status Client {frappe.generate_hash(length=6)}")["name"]
+
+	def _project(self, name):
+		from ob_projects.api.projects import get_projects
+
+		return next(row for row in get_projects() if row["name"] == name)
+
+	def _client(self):
+		from ob_projects.api.projects import get_clients
+
+		return next(row for row in get_clients() if row["name"] == self.client)
+
+	def test_a_client_with_no_projects_is_new(self):
+		self.assertEqual(self._client()["status"], "new")
+
+	def test_a_project_past_its_go_live_is_overdue(self):
+		from frappe.utils import add_days, today
+
+		project = create_project("Late", self.client, expected_end_date=add_days(today(), -1))
+
+		self.assertEqual(self._project(project["name"])["health"], "overdue")
+		self.assertEqual(self._client()["projects_overdue"], 1)
+
+	def test_a_project_with_no_tasks_has_not_started(self):
+		project = create_project("Empty", self.client)
+
+		self.assertEqual(self._project(project["name"])["health"], "not_started")
+
+	def test_a_client_is_as_far_along_as_its_furthest_running_project(self):
+		create_project("Starting", self.client)
+		self.assertEqual(self._client()["status"], "onboarding")
+
+		later = create_project("Testing", self.client)
+		set_delivery_stage(later["name"], "UAT")
+		self.assertEqual(self._client()["status"], "in_uat")
+
+	def test_a_client_whose_projects_are_all_closed_is_completed(self):
+		project = create_project("Done", self.client)
+		set_delivery_stage(project["name"], "Closed")
+
+		client = self._client()
+
+		self.assertEqual(client["status"], "completed")
+		self.assertEqual(client["projects_running"], 0)
+		self.assertEqual(self._project(project["name"])["health"], "closed")
+
+
+class TestProjectBoard(IntegrationTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+
+	def test_an_internal_project_has_a_board_of_its_own(self):
+		from ob_projects.api.boards import get_project_board
+		from ob_projects.api.tasks import quick_add_task
+
+		project = create_project(f"Internal {frappe.generate_hash(length=5)}", None, engagement="Internal")
+		task = quick_add_task("Tidy the wiki", project["name"])
+
+		self.assertEqual(project["engagement"], "Internal")
+		self.assertEqual([row["name"] for row in get_project_board(project["name"])], [task["name"]])

@@ -1,8 +1,14 @@
 import frappe
+from frappe import _
 from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, flt, getdate, time_diff_in_hours, today
 
-from ob_projects.api.access import assert_can_access_customer, assert_can_read_task, is_internal
+from ob_projects.api.access import (
+	assert_can_access_customer,
+	assert_can_read_task,
+	assert_internal,
+	is_internal,
+)
 from ob_projects.api.cards import get_task_cards, users_info
 from ob_projects.api.teams import team_filter
 
@@ -88,6 +94,20 @@ def get_client_board(customer, filters=None, limit=BOARD_LIMIT, team=None):
 		for row in rows:
 			row.pop("last_rejection_reason", None)
 	return rows
+
+
+@frappe.whitelist()
+def get_project_board(project, filters=None, limit=BOARD_LIMIT):
+	"""One project's work, whether or not there is a client behind it."""
+	assert_internal()
+	if not frappe.has_permission("Project", "read", project):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	# No team scope: the project was picked by name, and its tasks may sit under any team.
+	return get_task_cards(
+		[["project", "=", project], ["parent_task", "is", "not set"], *_task_filters(filters)],
+		order_by="modified desc",
+		limit=limit,
+	)
 
 
 @frappe.whitelist()
@@ -323,7 +343,7 @@ def get_delivery_pipeline(team=None):
 		order_by="modified desc",
 	)
 
-	_attach_pipeline_rollups(projects)
+	attach_project_rollups(projects)
 	known_stages = _known_delivery_stages()
 	pipeline = {stage: [] for stage in known_stages}
 	for project in projects:
@@ -363,7 +383,7 @@ def _attach_effort(projects):
 		project.booked_hours = round(flt(booked.get(project.name)), 2)
 
 
-def _attach_pipeline_rollups(projects):
+def attach_project_rollups(projects):
 	if not projects:
 		return
 	names = [project.name for project in projects]

@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'frappe-ui/style.css';
 
 /*
  * Nothing set a colour on the document, so any text without an `ink-*` class
@@ -36,11 +34,12 @@ body {
  */
 
 /*
- * frappe-ui renders dialogs in a body-level layer with no z-index, so a dialog
- * opened from the task panel appeared behind it, dimmed by the panel's own
- * backdrop, while sticky headers showed through on top of the dialog.
+ * frappe-ui puts a dialog's backdrop and its content both at z-50, below the
+ * task panel, so a dialog opened from the panel appeared behind it. Both move
+ * up together; lifting only the backdrop would cover the dialog itself.
  */
-.dialog-overlay {
+.dialog-overlay,
+.dialog-scroll-container {
 	z-index: 60;
 }
 
@@ -50,4 +49,16 @@ body {
  */
 [data-reka-popper-content-wrapper] {
 	z-index: 100 !important;
+}
+
+/*
+ * Descriptions and comments pasted from Word carry inline fonts such as
+ * Calibri. Where that font is missing the browser falls back to serif, so
+ * rendered rich text keeps the app's own face and size.
+ */
+.prose [style*='font-family'] {
+	font-family: inherit !important;
+}
+.prose [style*='font-size'] {
+	font-size: inherit !important;
 }

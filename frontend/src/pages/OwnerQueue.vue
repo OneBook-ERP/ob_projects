@@ -5,13 +5,13 @@
 		<div class="min-h-0 flex-1 overflow-auto">
 			<AsyncState :status="queue.status" :error="queue.error" :empty="!tasks.length" @retry="queue.reload">
 				<template #empty>
-					<EmptyState icon="circle-check" title="You're all caught up" message="Work submitted for your review on projects you own lands here." />
+					<EmptyState icon="lucide-circle-check" title="You're all caught up" message="Work submitted for your review on projects you own lands here." />
 				</template>
 				<ul class="mx-auto flex max-w-4xl 2xl:max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6">
 					<li
 						v-for="task in tasks"
 						:key="task.name"
-						class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4 sm:flex-row sm:items-start"
+						class="flex flex-col gap-3 rounded-6 border border-outline-gray-2 bg-surface-base p-4 sm:flex-row sm:items-start"
 					>
 						<button type="button" class="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" @click="openTask(task.name)">
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-gray-5">
@@ -26,17 +26,17 @@
 								<span v-if="task.assignees?.length" class="mr-1 flex items-center gap-1.5 text-sm text-ink-gray-6">
 									<UserAvatar :person="task.assignees[0]" size="sm" />{{ task.assignees[0].full_name }}
 								</span>
-								<Chip v-if="task.checklist_total" :tone="task.checklist_done === task.checklist_total ? 'green' : 'amber'" icon="list-checks" :label="`${task.checklist_done}/${task.checklist_total} checklist`" />
-								<Chip v-if="task.bounce_count" tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
-								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
+								<Chip v-if="task.checklist_total" :tone="task.checklist_done === task.checklist_total ? 'green' : 'amber'" icon="lucide-list-checks" :label="`${task.checklist_done}/${task.checklist_total} checklist`" />
+								<Chip v-if="task.bounce_count" tone="red" icon="lucide-rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
+								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="lucide-calendar" :label="dueInfo(task.exp_end_date).label" />
 							</div>
-							<p v-if="task.last_rejection_reason" class="mt-2 border-l-2 border-outline-red-2 pl-2 text-base text-ink-gray-6">
+							<p v-if="task.last_rejection_reason" class="mt-2 border-l-2 border-outline-red-3 pl-2 text-base text-ink-gray-6">
 								Last feedback: {{ task.last_rejection_reason }}
 							</p>
 						</button>
 						<div class="flex shrink-0 gap-2">
 							<Button theme="red" variant="subtle" label="Send back" @click="startReject(task)" />
-							<Button theme="green" variant="solid" label="Approve" icon-left="check" :loading="approving === task.name" @click="approve(task)" />
+							<Button theme="green" variant="solid" label="Approve" icon-left="lucide-check" :loading="approving === task.name" @click="approve(task)" />
 						</div>
 					</li>
 				</ul>
@@ -98,9 +98,9 @@ async function approve(task) {
 	approving.value = task.name
 	try {
 		await transition(task, 'UAT Queued')
-		showToast({ title: 'Approved and sent to the client', text: task.subject, icon: 'check' })
+		showToast({ title: 'Approved and sent to the client', text: task.subject, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't approve the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't approve the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		approving.value = null
 	}
@@ -116,9 +116,9 @@ async function reject(reason, shots = []) {
 	try {
 		await transition(rejecting.value, 'Owner Rejected', reason, shots)
 		rejectOpen.value = false
-		showToast({ title: 'Sent back to the assignee', text: rejecting.value.subject, icon: 'check' })
+		showToast({ title: 'Sent back to the assignee', text: rejecting.value.subject, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't send the task back", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't send the task back", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

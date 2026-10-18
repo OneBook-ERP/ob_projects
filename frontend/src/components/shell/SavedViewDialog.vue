@@ -1,19 +1,19 @@
 <template>
-	<Dialog v-model="open" :options="{ title: editing ? 'Edit pinned view' : 'Pin this view' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="editing ? 'Edit pinned view' : 'Pin this view'">
+		<template #default>
 			<form class="flex flex-col gap-4" @submit.prevent>
 				<FormControl v-model="label" label="Name" placeholder="e.g. Faraday · open bugs" autofocus />
 				<div class="flex flex-col gap-1.5">
 					<span class="text-xs text-ink-gray-5">Icon</span>
 					<div class="flex flex-wrap gap-1.5">
 						<button
-							v-for="name in ICONS"
+							v-for="name in SAVED_VIEW_ICONS"
 							:key="name"
 							type="button"
 							:aria-label="name"
 							:aria-pressed="icon === name"
 							:class="[
-								'rounded-md border p-2 transition-colors',
+								'rounded-5 border p-2 transition-colors',
 								icon === name ? 'border-outline-gray-4 bg-surface-gray-3' : 'border-outline-gray-2 hover:bg-surface-gray-2',
 							]"
 							@click="icon = name"
@@ -43,13 +43,12 @@
 </template>
 
 <script setup>
+import { SAVED_VIEW_ICONS, storedIcon } from '@/design/icons'
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog, FormControl } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, Dialog, FormControl, Icon } from 'frappe-ui'
 import { showToast } from '@/utils/toast'
 import { deleteView, saveView, useSavedViews } from '@/stores/views'
 
-const ICONS = ['bookmark', 'star', 'funnel', 'flag', 'square-check', 'users', 'building-2', 'layers', 'circle-alert', 'calendar']
 
 const props = defineProps({
 	// The pin being edited, or null when pinning the page as it is now.
@@ -64,7 +63,7 @@ const saving = ref(false)
 // The dialog can be mounted with `open` already true (the sidebar's edit button),
 // so the fields are filled here as well as whenever it reopens.
 const label = ref(props.view?.label || '')
-const icon = ref(props.view?.icon || 'bookmark')
+const icon = ref(storedIcon(props.view?.icon, 'lucide-bookmark'))
 const isPublic = ref(Boolean(props.view?.is_public))
 
 const editing = computed(() => Boolean(props.view))
@@ -77,7 +76,7 @@ const summary = computed(() => {
 watch(open, (value) => {
 	if (!value) return
 	label.value = props.view?.label || ''
-	icon.value = props.view?.icon || 'bookmark'
+	icon.value = storedIcon(props.view?.icon, 'lucide-bookmark')
 	isPublic.value = Boolean(props.view?.is_public)
 })
 
@@ -93,9 +92,9 @@ async function submit() {
 			state: editing.value ? props.view.state : props.state,
 		})
 		open.value = false
-		showToast({ title: editing.value ? 'Pin updated' : 'Pinned to the sidebar', icon: 'check' })
+		showToast({ title: editing.value ? 'Pin updated' : 'Pinned to the sidebar', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't save the pin", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the pin", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}
@@ -105,9 +104,9 @@ async function remove() {
 	try {
 		await deleteView(props.view.name)
 		open.value = false
-		showToast({ title: 'Pin removed', icon: 'check' })
+		showToast({ title: 'Pin removed', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't remove the pin", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't remove the pin", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 </script>

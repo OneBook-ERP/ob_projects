@@ -1,7 +1,7 @@
 <template>
 	<section v-if="parts.length || canSplit" class="flex flex-col gap-2">
 		<div class="flex items-center justify-between">
-			<h3 class="text-sm font-medium uppercase tracking-wide text-ink-gray-5">
+			<h3 class="text-sm-medium uppercase tracking-wide text-ink-gray-5">
 				Parts<template v-if="parts.length"> · {{ doneCount }}/{{ parts.length }} done</template>
 			</h3>
 			<Button
@@ -26,18 +26,18 @@
 			one review for the whole thing.
 		</p>
 
-		<ul v-if="parts.length" class="flex flex-col divide-y divide-outline-gray-1 rounded-md border border-outline-gray-2">
+		<ul v-if="parts.length" class="flex flex-col divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-2">
 			<li v-for="part in parts" :key="part.name" class="flex flex-wrap items-center gap-2 px-3 py-2">
 				<StatusDot :status="part.cycle_status" />
 				<button type="button" class="min-w-0 flex-1 truncate text-left text-base text-ink-gray-9 hover:underline" @click="openTask(part.name)">
 					{{ part.assignees?.[0]?.full_name || part.subject }}
 				</button>
 				<Chip :label="part.cycle_status" />
-				<Chip v-if="part.booked_minutes" icon="timer" :label="formatDuration(part.booked_minutes)" />
+				<Chip v-if="part.booked_minutes" icon="lucide-timer" :label="formatDuration(part.booked_minutes)" />
 				<Button
 					v-if="editable && part.is_open && !part.booked_minutes"
 					variant="ghost"
-					icon="x"
+					icon="lucide-x"
 					:label="`Remove ${part.assignees?.[0]?.full_name || part.subject}`"
 					@click="remove(part)"
 				/>
@@ -81,9 +81,9 @@ async function run(method, params, message) {
 	try {
 		query.setData(await call(method, params))
 		emitChange('task', task.value.name)
-		showToast({ title: message, icon: 'check' })
+		showToast({ title: message, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't change the parts", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't change the parts", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		working.value = false
 	}

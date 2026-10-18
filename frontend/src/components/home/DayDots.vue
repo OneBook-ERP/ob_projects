@@ -4,7 +4,7 @@
 			<Tooltip :text="label(day, index)">
 				<span
 					:class="[
-						'flex size-6 items-center justify-center rounded-md text-2xs font-semibold',
+						'flex size-6 items-center justify-center rounded-5 text-2xs font-semibold',
 						index === days.length - 1 && 'ring-2 ring-outline-gray-3',
 						tone(day, index),
 					]"
@@ -36,8 +36,8 @@ function isToday(index) {
 
 function tone(day, index) {
 	if (day.kept) return 'bg-green-500 text-white'
-	if (isToday(index)) return day.submitted ? 'bg-surface-amber-1 text-ink-amber-3' : 'bg-surface-gray-2 text-ink-gray-5'
-	if (day.overdue) return 'bg-surface-red-1 text-ink-red-4'
+	if (isToday(index)) return day.submitted ? 'bg-surface-amber-1 text-ink-amber-5' : 'bg-surface-gray-2 text-ink-gray-5'
+	if (day.overdue) return 'bg-surface-red-1 text-ink-red-7'
 	return 'bg-surface-gray-3 text-ink-gray-5'
 }
 

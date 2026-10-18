@@ -1,9 +1,9 @@
 <template>
-	<Dialog v-model="paletteState.open" :options="{ size: 'xl', position: 'top' }">
-		<template #body>
+	<Dialog v-model="paletteState.open" size="xl" position="top" bare>
+		<template #default>
 			<div>
 				<div class="flex items-center gap-3 border-b border-outline-gray-2 px-4">
-					<Icon icon="search" class="size-4 shrink-0 text-ink-gray-5" />
+					<Icon icon="lucide-search" class="size-4 shrink-0 text-ink-gray-5" />
 					<input
 						id="palette-input"
 						ref="inputRef"
@@ -27,7 +27,7 @@
 
 				<div id="palette-results" ref="listRef" role="listbox" aria-label="Results" class="max-h-[26rem] overflow-y-auto pb-2">
 					<template v-for="group in groups" :key="group.title">
-						<p class="px-4 pb-1 pt-3 text-xs font-medium text-ink-gray-5" aria-hidden="true">{{ group.title }}</p>
+						<p class="px-4 pb-1 pt-3 text-xs-medium text-ink-gray-5" aria-hidden="true">{{ group.title }}</p>
 						<button
 							v-for="item in group.items"
 							:id="`palette-option-${item.index}`"
@@ -36,7 +36,7 @@
 							role="option"
 							tabindex="-1"
 							:aria-selected="item.index === active"
-							:class="['mx-2 flex w-[calc(100%-1rem)] min-w-0 items-center gap-3 rounded px-2 py-2 text-left text-base text-ink-gray-8', item.index === active && 'bg-surface-gray-2']"
+							:class="['mx-2 flex w-[calc(100%-1rem)] min-w-0 items-center gap-3 rounded-4 px-2 py-2 text-left text-base text-ink-gray-8', item.index === active && 'bg-surface-gray-2']"
 							@mousemove="active = item.index"
 							@click="choose(item)"
 						>
@@ -60,8 +60,7 @@
 // query never reached the search.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Dialog, LoadingIndicator } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Dialog, Icon, LoadingIndicator } from 'frappe-ui'
 import { get } from '@/api'
 import { openCreateClient, openCreateProject, openCreateTask } from '@/composables/useCreate'
 import { paletteState } from '@/composables/usePalette'
@@ -72,9 +71,9 @@ const { openTask } = useTaskDrawer()
 
 const EMPTY = { tasks: [], projects: [], customers: [] }
 const ACTIONS = [
-	{ key: 'new-task', title: 'New task', icon: 'plus', description: 'C', run: () => openCreateTask() },
-	{ key: 'new-project', title: 'New project', icon: 'briefcase', run: () => openCreateProject() },
-	{ key: 'new-client', title: 'New client', icon: 'building-2', run: () => openCreateClient() },
+	{ key: 'new-task', title: 'New task', icon: 'lucide-plus', description: 'C', run: () => openCreateTask() },
+	{ key: 'new-project', title: 'New project', icon: 'lucide-briefcase', run: () => openCreateProject() },
+	{ key: 'new-client', title: 'New client', icon: 'lucide-building-2', run: () => openCreateClient() },
 ]
 const PAGES = [
 	['Home', '/', 'house'],
@@ -137,7 +136,7 @@ const groups = computed(() => {
 				key: `task:${task.name}`,
 				title: task.subject,
 				description: task.cycle_status,
-				icon: 'square-check',
+				icon: 'lucide-square-check',
 				run: () => openTask(task.name),
 			})),
 		},
@@ -147,8 +146,8 @@ const groups = computed(() => {
 				key: `project:${project.name}`,
 				title: project.project_name,
 				description: project.customer,
-				icon: 'briefcase',
-				run: () => router.push({ path: '/clients', query: { customer: project.customer, project: project.name } }),
+				icon: 'lucide-briefcase',
+				run: () => router.push(`/projects/${encodeURIComponent(project.name)}`),
 			})),
 		},
 		{
@@ -157,7 +156,7 @@ const groups = computed(() => {
 				key: `client:${customer.name}`,
 				title: customer.customer_name,
 				description: customer.short_name,
-				icon: 'building-2',
+				icon: 'lucide-building-2',
 				run: () => router.push({ path: '/clients', query: { customer: customer.name } }),
 			})),
 		},

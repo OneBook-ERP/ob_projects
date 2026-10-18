@@ -24,7 +24,7 @@ async function assign(next) {
 		await callForTask(props.task.name, 'ob_projects.api.tasks.assign_task', { task_name: props.task.name, assignees: next })
 		emitChange('task', props.task.name)
 	} catch (error) {
-		showToast({ title: "Couldn't change the assignees", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't change the assignees", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

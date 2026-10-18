@@ -1,7 +1,7 @@
 <template>
 	<div class="flex flex-col gap-6">
-		<div v-if="detail.is_internal && task.bounce_count && task.last_rejection_reason" class="rounded-md bg-surface-red-1 px-3 py-2.5">
-			<p class="text-sm font-medium text-ink-red-4">
+		<div v-if="detail.is_internal && task.bounce_count && task.last_rejection_reason" class="rounded-5 bg-surface-red-1 px-3 py-2.5">
+			<p class="text-sm-medium text-ink-red-7">
 				Sent back {{ task.bounce_count === 1 ? 'once' : `${task.bounce_count} times` }} — latest feedback
 			</p>
 			<p class="mt-1 whitespace-pre-line text-base text-ink-gray-8">{{ task.last_rejection_reason }}</p>
@@ -11,10 +11,10 @@
 		<button
 			v-if="task.parent_task"
 			type="button"
-			class="flex items-center gap-1.5 self-start rounded bg-surface-gray-2 px-2 py-1 text-sm text-ink-gray-7 hover:bg-surface-gray-3"
+			class="flex items-center gap-1.5 self-start rounded-4 bg-surface-gray-2 px-2 py-1 text-sm text-ink-gray-7 hover:bg-surface-gray-3"
 			@click="openTask(task.parent_task)"
 		>
-			<Icon icon="corner-left-up" class="size-3.5" />
+			<Icon icon="lucide-corner-left-up" class="size-3.5" />
 			Part of {{ task.parent_task }}
 		</button>
 
@@ -41,7 +41,7 @@
 				<dt class="text-ink-gray-5">Priority</dt>
 				<dd>
 					<Picker v-if="editable" :model-value="task.priority" :options="meta.priorities" placeholder="Low" @update:model-value="(value) => save({ priority: value })" />
-					<Chip v-else :tone="priorityMeta(task.priority).tone" icon="flag" :label="task.priority || 'Low'" />
+					<Chip v-else :tone="priorityMeta(task.priority).tone" icon="lucide-flag" :label="task.priority || 'Low'" />
 				</dd>
 			</template>
 
@@ -77,7 +77,7 @@
 							<span class="tabular-nums">{{ formatDate(block.entry_date) }}</span>
 							<span class="tabular-nums text-ink-gray-6">{{ formatTime(block.from_time) }}–{{ formatTime(block.to_time) }}</span>
 							<span class="text-ink-gray-6">{{ block.person?.full_name }}</span>
-							<Chip v-if="block.locked" tone="green" icon="check-check" label="Submitted" />
+							<Chip v-if="block.locked" tone="green" icon="lucide-check-check" label="Submitted" />
 						</li>
 					</ul>
 					<span v-else class="text-ink-gray-4">Not on anyone's day yet — give it a time in My Day or Team.</span>
@@ -92,13 +92,13 @@
 						:href="deskLink"
 						target="_blank"
 						rel="noopener"
-						class="inline-flex items-center gap-1 rounded bg-surface-gray-2 px-1.5 py-0.5 text-sm text-ink-gray-7 hover:bg-surface-gray-3"
+						class="inline-flex items-center gap-1 rounded-4 bg-surface-gray-2 px-1.5 py-0.5 text-sm text-ink-gray-7 hover:bg-surface-gray-3"
 					>
 						{{ task.context_doctype }} · {{ task.context_record }}
-						<Icon icon="external-link" class="size-3" />
+						<Icon icon="lucide-external-link" class="size-3" />
 					</a>
 					<Tooltip v-else text="You don't have access to this record">
-						<span class="inline-flex cursor-not-allowed items-center gap-1 rounded bg-surface-gray-1 px-1.5 py-0.5 text-sm text-ink-gray-4">
+						<span class="inline-flex cursor-not-allowed items-center gap-1 rounded-4 bg-surface-gray-1 px-1.5 py-0.5 text-sm text-ink-gray-4">
 							{{ task.context_doctype }} · {{ task.context_record }}
 						</span>
 					</Tooltip>
@@ -110,7 +110,7 @@
 
 		<section class="flex flex-col gap-2">
 			<div class="flex items-center justify-between">
-				<h3 class="text-sm font-medium uppercase tracking-wide text-ink-gray-5">Description</h3>
+				<h3 class="text-sm-medium uppercase tracking-wide text-ink-gray-5">Description</h3>
 				<Button v-if="editable && !editingDescription" variant="ghost" :label="task.description ? 'Edit' : 'Add'" @click="startEditingDescription" />
 			</div>
 			<template v-if="editingDescription">
@@ -122,12 +122,12 @@
 			</template>
 			<div
 				v-else-if="task.description"
-				:class="['prose prose-sm max-w-none text-ink-gray-8', editable && 'cursor-text rounded-md hover:bg-surface-gray-1']"
+				:class="['prose prose-sm max-w-none text-ink-gray-8', editable && 'cursor-text rounded-5 hover:bg-surface-gray-1']"
 				:title="editable ? 'Click to edit' : undefined"
 				@click="editable && startEditingDescription()"
 				v-html="task.description"
 			/>
-			<button v-else-if="editable" type="button" class="rounded-md border border-dashed border-outline-gray-2 px-3 py-3 text-left text-base text-ink-gray-4 hover:border-outline-gray-3" @click="startEditingDescription">
+			<button v-else-if="editable" type="button" class="rounded-5 border border-dashed border-outline-gray-2 px-3 py-3 text-left text-base text-ink-gray-4 hover:border-outline-gray-3" @click="startEditingDescription">
 				Add a description…
 			</button>
 			<p v-else class="text-base text-ink-gray-4">No description.</p>
@@ -138,8 +138,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Button, DatePicker, Tooltip } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, DatePicker, Icon, Tooltip } from 'frappe-ui'
 import AvatarStack from '@/components/ui/AvatarStack.vue'
 import Chip from '@/components/ui/Chip.vue'
 import PartsPanel from './PartsPanel.vue'
@@ -197,7 +196,7 @@ async function save(fields) {
 		emitChange('task', task.value.name)
 		return true
 	} catch (error) {
-		showToast({ title: "Couldn't save the change", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the change", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		return false
 	} finally {
 		saving.value = false
@@ -211,7 +210,7 @@ async function assign(users) {
 		await callForTask(task.value.name, 'ob_projects.api.tasks.assign_task', { task_name: task.value.name, assignees: users })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		showToast({ title: "Couldn't change the assignees", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't change the assignees", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 

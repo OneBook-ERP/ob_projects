@@ -1,15 +1,10 @@
 import { toast } from 'frappe-ui'
 
-// frappe-ui 0.1.278 exposes `toast` as an object (toast.create), not a function.
-// Calling it the old way — toast({ title, text }) — threw, which silently skipped
-// whatever the caller did next (refreshing the panel, opening a new task).
+// Callers pass `icon: 'lucide-x'` or a red icon class for a failure.
 export function showToast({ title, text, icon, iconClasses } = {}) {
-	const failed = icon === 'x' || String(iconClasses || '').includes('text-ink-red')
-	const heading = escapeHtml(title || '')
-	toast.create({
-		message: text ? `<strong>${heading}</strong> ${escapeHtml(String(text))}` : heading,
-		type: failed ? 'error' : 'success',
-	})
+	const failed = icon === 'lucide-x' || String(iconClasses || '').includes('text-ink-red')
+	const options = text ? { description: escapeHtml(String(text)) } : undefined
+	toast[failed ? 'error' : 'success'](escapeHtml(title || ''), options)
 }
 
 function escapeHtml(value) {

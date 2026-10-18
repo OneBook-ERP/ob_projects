@@ -279,12 +279,7 @@ bench --site your-test-site run-tests --app ob_projects
 
 - **Write conflicts.** MariaDB 11.8 with `innodb_snapshot_isolation=ON` makes overlapping saves to the same task fail with error 1020 instead of waiting. Task-writing endpoints use `@retry_on_conflict`, and the frontend sends each task's writes one at a time. Don't nest decorated functions.
 - **User Permissions on the User doctype.** Frappe filters a list by every Link field whose target has a User Permission for that person, so a permission like "this user may only see their own User record" hides tasks owned by anyone else. The app's Link-to-User fields (project owner, who sent it back, who asked for clarification) set `ignore_user_permissions`, which is what keeps tasks visible to the person who created them.
-- **frappe-ui 0.1.278:**
-  - `toast` is an object (`toast.create`), not a function. Use `showToast` from `src/utils/toast.js`.
-  - `Button` and `Dropdown` string icons come from Feather unless prefixed `lucide-` (e.g. `lucide-ellipsis`).
-  - Picker and menu popups render at body level with no z-index. `src/index.css` lifts them above the side panels.
-  - Picker and editor-toolbar buttons have no `type`. Inside a `<form>` with a submit handler they submit it, so dialogs only save from their own buttons.
-  - `Autocomplete` with `multiple` needs option objects as its value.
+- **frappe-ui 1.0:** icons are `lucide-<name>` classes that Tailwind only emits for names written out in source, so icons must be literal strings. `CLAUDE.md` lists the other API changes the app depends on.
 
 ## For agents and contributors
 

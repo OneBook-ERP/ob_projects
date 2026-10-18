@@ -1,7 +1,7 @@
 <template>
 	<div class="min-w-0">
 		<dt class="truncate text-xs text-ink-gray-5">{{ label }}</dt>
-		<dd :class="['text-xl font-semibold tabular-nums', valueClass]">{{ value }}</dd>
+		<dd :class="['text-2xl font-semibold tabular-nums', valueClass]">{{ value }}</dd>
 	</div>
 </template>
 
@@ -15,7 +15,7 @@ const props = defineProps({
 })
 
 const valueClass = computed(
-	() => ({ red: 'text-ink-red-4', amber: 'text-ink-amber-3', green: 'text-ink-green-3', blue: 'text-ink-blue-3' })[props.tone] ||
+	() => ({ red: 'text-ink-red-7', amber: 'text-ink-amber-5', green: 'text-ink-green-5', blue: 'text-ink-blue-5' })[props.tone] ||
 		'text-ink-gray-9',
 )
 </script>

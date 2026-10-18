@@ -24,11 +24,11 @@
 		<div class="w-36 2xl:w-48">
 			<Picker v-model="filters.due" :options="DUE_OPTIONS" placeholder="Any due date" />
 		</div>
-		<ToggleChip v-model="filters.bounced" label="Sent back" icon="rotate-ccw" />
-		<ToggleChip v-model="filters.needs_clarification" label="Needs clarification" icon="circle-alert" />
-		<ToggleChip v-model="filters.hide_done" label="Hide done" icon="circle-check" />
-		<Button v-if="activeCount" variant="ghost" icon-left="x" :label="`Clear ${activeCount}`" @click="clear" />
-		<Button v-if="pinRoute" class="ml-auto" icon-left="bookmark" label="Pin this view" @click="pinOpen = true" />
+		<ToggleChip v-model="filters.bounced" label="Sent back" icon="lucide-rotate-ccw" />
+		<ToggleChip v-model="filters.needs_clarification" label="Needs clarification" icon="lucide-circle-alert" />
+		<ToggleChip v-model="filters.hide_done" label="Hide done" icon="lucide-circle-check" />
+		<Button v-if="activeCount" variant="ghost" icon-left="lucide-x" :label="`Clear ${activeCount}`" @click="clear" />
+		<Button v-if="pinRoute" class="ml-auto" icon-left="lucide-bookmark" label="Pin this view" @click="pinOpen = true" />
 		<SavedViewDialog v-if="pinRoute" v-model:open="pinOpen" :route="pinRoute" :state="pinState?.() || { filters: { ...filters } }" />
 	</div>
 </template>

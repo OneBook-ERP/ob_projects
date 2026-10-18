@@ -6,10 +6,10 @@
 	<template v-else>
 		<div
 			v-if="error"
-			class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md bg-surface-amber-2 px-3 py-2 text-base text-ink-amber-3 sm:mx-6"
+			class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-5 bg-surface-amber-2 px-3 py-2 text-base text-ink-amber-5 sm:mx-6"
 			role="status"
 		>
-			<Icon icon="triangle-alert" class="size-4" />
+			<Icon icon="lucide-triangle-alert" class="size-4" />
 			<span class="flex-1">Couldn't refresh — showing the last loaded data. {{ error.message }}</span>
 			<Button label="Retry" @click="$emit('retry')" />
 		</div>
@@ -19,8 +19,7 @@
 </template>
 
 <script setup>
-import { Button } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, Icon } from 'frappe-ui'
 import ErrorState from './ErrorState.vue'
 import SkeletonList from './SkeletonList.vue'
 

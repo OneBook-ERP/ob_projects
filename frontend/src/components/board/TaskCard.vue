@@ -3,7 +3,7 @@
 		role="button"
 		tabindex="0"
 		:aria-label="`${task.subject}, ${statusText}`"
-		class="group cursor-pointer rounded-md border border-outline-gray-2 bg-surface-white p-2.5 shadow-sm transition-colors hover:border-outline-gray-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
+		class="group cursor-pointer rounded-5 border border-outline-gray-2 bg-surface-base p-2.5 shadow-sm transition-colors hover:border-outline-gray-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
 		@click="openTask(task.name)"
 		@keydown.enter.self="openTask(task.name)"
 	>
@@ -12,27 +12,27 @@
 			<span class="ml-auto shrink-0 font-mono text-xs text-ink-gray-4">{{ shortId }}</span>
 		</div>
 
-		<p class="mt-1.5 line-clamp-2 text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</p>
+		<p class="mt-1.5 line-clamp-2 text-base-medium leading-snug text-ink-gray-9">{{ task.subject }}</p>
 
 		<div v-if="hasChips" class="mt-2 flex flex-wrap gap-1">
-			<Chip v-if="showProject && task.project_name" :label="task.customer_short_name || task.project_name" icon="briefcase" />
-			<Chip v-if="!forClient && priorityOnCard(task.priority)" :tone="priorityMeta(task.priority).tone" icon="flag" :label="task.priority" />
-			<Chip v-if="task.task_size" icon="timer" :label="task.task_size" :title="`Size ${sizeLabel(task.task_size)}`" />
+			<Chip v-if="showProject && task.project_name" :label="task.customer_short_name || task.project_name" icon="lucide-briefcase" />
+			<Chip v-if="!forClient && priorityOnCard(task.priority)" :tone="priorityMeta(task.priority).tone" icon="lucide-flag" :label="task.priority" />
+			<Chip v-if="task.task_size" icon="lucide-timer" :label="task.task_size" :title="`Size ${sizeLabel(task.task_size)}`" />
 			<Chip v-if="task.task_type" :label="task.task_type" />
-			<Chip v-if="task.ob_module" icon="layers" :label="task.ob_module" />
+			<Chip v-if="task.ob_module" icon="lucide-layers" :label="task.ob_module" />
 			<Chip v-if="task.parts_total" icon="lucide-split" :label="`${task.parts_done}/${task.parts_total} parts`" title="Split between people" />
-			<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" :title="due.title" />
+			<Chip v-if="due" :tone="due.tone" icon="lucide-calendar" :label="due.label" :title="due.title" />
 			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
-				<Chip tone="red" icon="rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
+				<Chip tone="red" icon="lucide-rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
 			</Tooltip>
 			<Tooltip v-if="task.needs_clarification && !forClient" :text="task.clarification_question || 'Sent back twice — agree on the requirement first'">
-				<Chip tone="amber" icon="circle-alert" label="Needs clarification" />
+				<Chip tone="amber" icon="lucide-circle-alert" label="Needs clarification" />
 			</Tooltip>
 		</div>
 
 		<footer class="mt-2 flex min-h-6 items-center gap-3 text-sm tabular-nums text-ink-gray-5">
 			<span v-if="task.checklist_total" class="flex items-center gap-1.5" :title="`${task.checklist_done} of ${task.checklist_total} checklist items done`">
-				<Icon icon="list-checks" class="size-3.5" />
+				<Icon icon="lucide-list-checks" class="size-3.5" />
 				{{ task.checklist_done }}/{{ task.checklist_total }}
 				<span class="h-1 w-8 overflow-hidden rounded-full bg-surface-gray-3">
 					<span
@@ -42,10 +42,10 @@
 				</span>
 			</span>
 			<span v-if="task.comment_count" class="flex items-center gap-1" :title="`${task.comment_count} comments`">
-				<Icon icon="message-square" class="size-3.5" />{{ task.comment_count }}
+				<Icon icon="lucide-message-square" class="size-3.5" />{{ task.comment_count }}
 			</span>
 			<span v-if="task.attachment_count" class="flex items-center gap-1" :title="`${task.attachment_count} files`">
-				<Icon icon="paperclip" class="size-3.5" />{{ task.attachment_count }}
+				<Icon icon="lucide-paperclip" class="size-3.5" />{{ task.attachment_count }}
 			</span>
 			<div class="ml-auto flex items-center">
 				<AssigneePicker v-if="editable" :task="task" />
@@ -57,8 +57,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Tooltip } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Icon, Tooltip } from 'frappe-ui'
 import Chip from '@/components/ui/Chip.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import AvatarStack from '@/components/ui/AvatarStack.vue'

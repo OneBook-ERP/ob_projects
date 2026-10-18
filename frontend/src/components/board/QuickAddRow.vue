@@ -2,16 +2,16 @@
 	<button
 		v-if="!open"
 		type="button"
-		class="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-base text-ink-gray-5 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+		class="flex w-full items-center gap-1.5 rounded-5 px-2 py-1.5 text-base text-ink-gray-5 transition-colors hover:bg-surface-gray-2 hover:text-ink-gray-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
 		@click="expand"
 	>
-		<Icon icon="plus" class="size-4" />
+		<Icon icon="lucide-plus" class="size-4" />
 		Add task
 	</button>
 	<form
 		v-else
 		ref="formRef"
-		class="flex flex-col gap-2 rounded-md border border-outline-gray-3 bg-surface-white p-2 shadow-sm"
+		class="flex flex-col gap-2 rounded-5 border border-outline-gray-3 bg-surface-base p-2 shadow-sm"
 		@submit.prevent
 		@keydown.enter.prevent="submit({ keepOpen: $event.shiftKey })"
 		@keydown.esc.prevent="collapse"
@@ -34,8 +34,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Button, DatePicker, TextInput } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, DatePicker, Icon, TextInput } from 'frappe-ui'
 import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import { call } from '@/api'
@@ -98,10 +97,10 @@ async function submit({ keepOpen }) {
 			formRef.value?.querySelector('input')?.focus()
 		} else {
 			collapse()
-			showToast({ title: 'Task added', text: card.subject, icon: 'check' })
+			showToast({ title: 'Task added', text: card.subject, icon: 'lucide-check' })
 		}
 	} catch (error) {
-		showToast({ title: "Couldn't add the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't add the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

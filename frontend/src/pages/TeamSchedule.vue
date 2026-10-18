@@ -2,18 +2,18 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader :title="title" :subtitle="subtitle">
 			<template #controls>
-				<Button variant="ghost" icon-left="users-round" label="Teams" @click="$router.push('/team')" />
+				<Button variant="ghost" icon-left="lucide-users-round" label="Teams" @click="$router.push('/team')" />
 				<div class="flex items-center gap-1">
-					<Button variant="ghost" icon="chevron-left" :label="prefs.view === 'day' ? 'Previous day' : 'Previous week'" @click="shift(-1)" />
+					<Button variant="ghost" icon="lucide-chevron-left" :label="prefs.view === 'day' ? 'Previous day' : 'Previous week'" @click="shift(-1)" />
 					<Button :label="isCurrent ? (prefs.view === 'day' ? 'Today' : 'This week') : 'Back to today'" :disabled="isCurrent" @click="goTo(null)" />
-					<Button variant="ghost" icon="chevron-right" :label="prefs.view === 'day' ? 'Next day' : 'Next week'" @click="shift(1)" />
+					<Button variant="ghost" icon="lucide-chevron-right" :label="prefs.view === 'day' ? 'Next day' : 'Next week'" @click="shift(1)" />
 				</div>
-				<TabButtons v-model="prefs.view" :buttons="[{ label: 'Day', value: 'day' }, { label: 'Week', value: 'week' }]" />
+				<TabButtons v-model="prefs.view" :options="[{ label: 'Day', value: 'day' }, { label: 'Week', value: 'week' }]" />
 				<div class="flex items-center gap-1">
 					<div class="w-44">
 						<Picker v-model="prefs.project" :options="projectOptions()" placeholder="All projects" />
 					</div>
-					<Button v-if="prefs.project" variant="ghost" icon="x" label="Show all projects" @click="prefs.project = null" />
+					<Button v-if="prefs.project" variant="ghost" icon="lucide-x" label="Show all projects" @click="prefs.project = null" />
 				</div>
 				<Dropdown :options="sortOptions">
 					<Button :label="`Sort: ${SORTS[prefs.sort]}`" icon-left="lucide-arrow-up-down" />
@@ -22,7 +22,7 @@
 			<template #actions>
 				<Button
 					class="hidden lg:inline-flex"
-					:icon-left="prefs.showBacklog ? 'panel-right-close' : 'panel-right'"
+					:icon-left="prefs.showBacklog ? 'lucide-panel-right-close' : 'lucide-panel-right'"
 					:label="`Backlog${schedule.data ? ` · ${backlogCount}` : ''}`"
 					@click="prefs.showBacklog = !prefs.showBacklog"
 				/>
@@ -34,7 +34,7 @@
 				<SkeletonList :rows="6" />
 			</template>
 			<template #empty>
-				<EmptyState icon="users-round" title="No team members yet" message="People with an active Employee record and login show up here." />
+				<EmptyState icon="lucide-users-round" title="No team members yet" message="People with an active Employee record and login show up here." />
 			</template>
 			<div class="flex min-h-0 flex-1">
 				<TeamDayTimeline v-if="prefs.view === 'day'" :rows="dayRows" :workday="workday" :now-min="nowMin" @slot="openSlot" @move="move" @resize="resizeBlock" @open="openBlock" />
@@ -165,7 +165,7 @@ function sortRows(list, load) {
 const sortOptions = computed(() =>
 	Object.entries(SORTS).map(([value, label]) => ({
 		label,
-		icon: prefs.sort === value ? 'check' : undefined,
+		icon: prefs.sort === value ? 'lucide-check' : undefined,
 		onClick: () => (prefs.sort = value),
 	})),
 )
@@ -210,14 +210,14 @@ async function move(drag, row, startMin, endMin) {
 	// A drag that ends outside the window, or one the browser started for us on
 	// something that isn't work, leaves a payload with nothing to move.
 	if (!drag?.block?.name && !drag?.task?.name) {
-		showToast({ title: 'Nothing to move there', text: 'Pick the block or the task up again.', icon: 'circle-alert' })
+		showToast({ title: 'Nothing to move there', text: 'Pick the block or the task up again.', icon: 'lucide-circle-alert' })
 		return
 	}
 	if (drag.block?.locked) {
 		showToast({
 			title: 'That day is submitted',
 			text: 'Its hours are on a timesheet. Change them in Desk.',
-			icon: 'circle-alert',
+			icon: 'lucide-circle-alert',
 		})
 		return
 	}
@@ -234,10 +234,10 @@ async function move(drag, row, startMin, endMin) {
 		showToast({
 			title: moveTitle(drag, row),
 			text: `${what} · ${clockLabel(startMin)}–${clockLabel(endMin)}`,
-			icon: 'check',
+			icon: 'lucide-check',
 		})
 	} catch (error) {
-		showToast({ title: "Couldn't move the work", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the work", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		schedule.reload()
 	}
 }
@@ -257,23 +257,23 @@ async function resizeBlock(block, startMin, endMin) {
 		})
 		emitChange('task', block.task)
 	} catch (error) {
-		showToast({ title: "Couldn't resize the block", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't resize the block", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		schedule.reload()
 	}
 }
 
 function openBlock(block) {
 	if (block.task) return openTask(block.task)
-	showToast({ title: block.title, text: `${block.activity_type || 'Own time'} · ${block.person?.full_name || ''}`, icon: 'timer' })
+	showToast({ title: block.title, text: `${block.activity_type || 'Own time'} · ${block.person?.full_name || ''}`, icon: 'lucide-timer' })
 }
 
 async function removeBlock(block) {
 	try {
 		await call('ob_projects.api.blocks.delete_block', { name: block.name })
 		emitChange('task', block.task)
-		showToast({ title: 'Back in the backlog', text: block.subject || block.title, icon: 'check' })
+		showToast({ title: 'Back in the backlog', text: block.subject || block.title, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't take it off the timeline", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't take it off the timeline", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		schedule.reload()
 	}
 }

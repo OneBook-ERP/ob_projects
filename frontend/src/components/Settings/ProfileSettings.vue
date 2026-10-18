@@ -1,6 +1,6 @@
 <template>
 	<div class="p-6">
-		<div class="text-sm font-semibold text-ink-gray-9">{{ userEmail }}</div>
+		<div class="text-sm-semibold text-ink-gray-9">{{ userEmail }}</div>
 		<div class="mt-1 text-sm text-ink-gray-5">{{ roleLabel }}</div>
 	</div>
 </template>

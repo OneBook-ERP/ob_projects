@@ -1,0 +1,70 @@
+<template>
+	<SettingsDialog v-model:open="settingsState.open" v-model:tab="settingsState.tab" size="5xl">
+		<SettingsSidebar>
+			<SettingsNavGroup v-for="group in GROUPS" :key="group" :label="group">
+				<SettingsNavItem v-for="section in SECTIONS.filter((item) => item.group === group)" :key="section.key" :value="section.key">
+					<template #prefix>
+						<Avatar v-if="section.key === 'profile'" :image="session.user_image || undefined" :label="session.full_name" size="xs" />
+						<Icon v-else :icon="section.icon" class="size-4 shrink-0 text-ink-gray-6" />
+					</template>
+					{{ section.label }}
+				</SettingsNavItem>
+			</SettingsNavGroup>
+		</SettingsSidebar>
+
+		<SettingsContent>
+			<SettingsPanel v-for="section in SECTIONS" :key="section.key" :value="section.key">
+				<!-- Each section draws its own heading and padding, so the panel only scrolls it. -->
+				<div class="min-h-0 flex-1 overflow-y-auto">
+					<component :is="section.component" v-if="section.group === 'You'" />
+					<AsyncState v-else :status="workspace.status" :error="workspace.error" @retry="workspace.reload">
+						<component :is="section.component" :settings="workspace.data" @saved="onSaved" />
+					</AsyncState>
+				</div>
+			</SettingsPanel>
+		</SettingsContent>
+	</SettingsDialog>
+</template>
+
+<script setup>
+import { computed, markRaw } from 'vue'
+import { Avatar, Icon, SettingsContent, SettingsDialog, SettingsNavGroup, SettingsNavItem, SettingsPanel, SettingsSidebar } from 'frappe-ui'
+import MilestonesSettings from '@/components/Settings/MilestonesSettings.vue'
+import ModulesSettings from '@/components/Settings/ModulesSettings.vue'
+import NotificationSettings from '@/components/Settings/NotificationSettings.vue'
+import ProfileSettings from '@/components/Settings/ProfileSettings.vue'
+import TaskSizesSettings from '@/components/Settings/TaskSizesSettings.vue'
+import TaskTypesSettings from '@/components/Settings/TaskTypesSettings.vue'
+import TeamsSettings from '@/components/Settings/TeamsSettings.vue'
+import TimesheetSettings from '@/components/Settings/TimesheetSettings.vue'
+import WorkingHoursSettings from '@/components/Settings/WorkingHoursSettings.vue'
+import AsyncState from '@/components/ui/AsyncState.vue'
+import { useQuery } from '@/composables/useQuery'
+import { settingsState } from '@/composables/useSettings'
+import { reloadMeta } from '@/stores/meta'
+import { session } from '@/stores/session'
+
+const GROUPS = ['You', 'Workspace']
+const SECTIONS = [
+	{ key: 'profile', label: 'Profile', group: 'You', component: markRaw(ProfileSettings) },
+	{ key: 'notifications', label: 'Notifications', icon: 'lucide-bell', group: 'You', component: markRaw(NotificationSettings) },
+	{ key: 'teams', label: 'Teams', icon: 'lucide-users-round', group: 'Workspace', component: markRaw(TeamsSettings) },
+	{ key: 'milestones', label: 'Streaks and perks', icon: 'lucide-trophy', group: 'Workspace', component: markRaw(MilestonesSettings) },
+	{ key: 'sizes', label: 'Task sizes', icon: 'lucide-ruler', group: 'Workspace', component: markRaw(TaskSizesSettings) },
+	{ key: 'types', label: 'Task types', icon: 'lucide-tag', group: 'Workspace', component: markRaw(TaskTypesSettings) },
+	{ key: 'modules', label: 'Modules', icon: 'lucide-layers', group: 'Workspace', component: markRaw(ModulesSettings) },
+	{ key: 'hours', label: 'Working hours', icon: 'lucide-clock', group: 'Workspace', component: markRaw(WorkingHoursSettings) },
+	{ key: 'timesheets', label: 'Timesheets', icon: 'lucide-timer', group: 'Workspace', component: markRaw(TimesheetSettings) },
+]
+
+const isWorkspaceTab = computed(() => SECTIONS.find((section) => section.key === settingsState.tab)?.group === 'Workspace')
+
+const workspace = useQuery('ob_projects.api.settings.get_workspace_settings', () => ({}), {
+	enabled: () => settingsState.open && isWorkspaceTab.value,
+})
+
+function onSaved(data) {
+	workspace.setData(data)
+	reloadMeta()
+}
+</script>

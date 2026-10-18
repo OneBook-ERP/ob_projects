@@ -1,6 +1,6 @@
 <template>
-	<Dialog v-model="open" :options="{ title: team ? `Edit ${team.team_name}` : 'New team', size: 'lg' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="team ? `Edit ${team.team_name}` : 'New team'" size="lg">
+		<template #default>
 			<form class="flex flex-col gap-4" @submit.prevent>
 				<FormControl v-model="name" label="Team" placeholder="Sales" :disabled="saving" />
 				<FormControl v-model="description" label="What they do" placeholder="Quotations, demos and onboarding" :disabled="saving" />
@@ -18,7 +18,7 @@
 					class="mr-auto"
 					theme="red"
 					variant="subtle"
-					icon-left="trash-2"
+					icon-left="lucide-trash-2"
 					label="Remove team"
 					:loading="removing"
 					@click="remove"
@@ -68,7 +68,7 @@ function fill() {
 
 async function save() {
 	if (!name.value.trim()) {
-		showToast({ title: 'Give the team a name', icon: 'circle-alert' })
+		showToast({ title: 'Give the team a name', icon: 'lucide-circle-alert' })
 		return
 	}
 	saving.value = true
@@ -79,11 +79,11 @@ async function save() {
 			description: description.value,
 			members: members.value,
 		})
-		showToast({ title: props.team ? 'Team saved' : `${name.value.trim()} is a team`, icon: 'check' })
+		showToast({ title: props.team ? 'Team saved' : `${name.value.trim()} is a team`, icon: 'lucide-check' })
 		emit('saved')
 		open.value = false
 	} catch (error) {
-		showToast({ title: "Couldn't save the team", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the team", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}
@@ -93,12 +93,12 @@ async function remove() {
 	removing.value = true
 	try {
 		await deleteTeam(props.team.name)
-		showToast({ title: 'Team removed', icon: 'check' })
+		showToast({ title: 'Team removed', icon: 'lucide-check' })
 		emit('saved')
 		open.value = false
 	} catch (error) {
 		// The API refuses while projects or tasks still carry the team; say which.
-		showToast({ title: "Couldn't remove the team", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't remove the team", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		removing.value = false
 	}

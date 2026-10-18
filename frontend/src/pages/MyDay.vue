@@ -4,21 +4,21 @@
 			<template #controls>
 				<TeamScopeChip />
 				<div class="flex items-center gap-1">
-					<Button variant="ghost" icon="chevron-left" label="Previous day" @click="shift(-1)" />
+					<Button variant="ghost" icon="lucide-chevron-left" label="Previous day" @click="shift(-1)" />
 					<Button :label="isToday ? 'Today' : 'Back to today'" :disabled="isToday" @click="goTo(null)" />
-					<Button variant="ghost" icon="chevron-right" label="Next day" @click="shift(1)" />
+					<Button variant="ghost" icon="lucide-chevron-right" label="Next day" @click="shift(1)" />
 				</div>
 			</template>
 			<template #actions>
 				<Chip
 					v-if="submitted"
 					tone="green"
-					icon="check-check"
+					icon="lucide-check-check"
 					:label="`${submitted.name} · ${formatDuration(totalHours * 60)}`"
 					title="Submitted. Corrections are made in Desk."
 				/>
 				<template v-else>
-					<Button icon-left="timer" label="Log time" @click="openEntry(null)" />
+					<Button icon-left="lucide-timer" label="Log time" @click="openEntry(null)" />
 					<Button
 						v-if="day.loaded"
 						icon-left="lucide-check-check"
@@ -27,7 +27,7 @@
 						@click="submitOpen = true"
 					/>
 				</template>
-				<Button variant="solid" icon-left="plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
+				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
 			</template>
 		</PageHeader>
 
@@ -36,7 +36,7 @@
 				<aside
 					:class="[
 						'max-h-72 overflow-y-auto border-b p-4 transition-colors lg:max-h-none lg:border-b-0 lg:border-r',
-						removing ? 'border-outline-green-2 bg-surface-green-1' : 'border-outline-gray-2',
+						removing ? 'border-outline-green-3 bg-surface-green-1' : 'border-outline-gray-2',
 					]"
 					aria-labelledby="unscheduled-heading"
 					@dragover="onAsideDragOver"
@@ -44,28 +44,28 @@
 					@drop.prevent="onAsideDrop"
 				>
 					<section v-if="carriedOver.length" class="mb-5">
-						<h2 class="flex items-baseline gap-2 text-base font-semibold text-ink-gray-8">
+						<h2 class="flex items-baseline gap-2 text-base-semibold text-ink-gray-8">
 							Carried over
-							<span class="text-sm font-normal tabular-nums text-ink-gray-5">{{ carriedOver.length }}</span>
+							<span class="text-sm tabular-nums text-ink-gray-5">{{ carriedOver.length }}</span>
 						</h2>
 						<p class="mb-3 text-sm text-ink-gray-5">Started on an earlier day and not finished. Give it a time today.</p>
 						<ul class="flex flex-col gap-2">
-							<li v-for="task in carriedOver" :key="task.name" :draggable="!locked" class="rounded-md border border-outline-amber-2 bg-surface-amber-1 p-2.5" :class="locked ? '' : 'cursor-grab active:cursor-grabbing'" @dragstart="startDrag($event, { task })">
+							<li v-for="task in carriedOver" :key="task.name" :draggable="!locked" class="rounded-5 border border-outline-amber-3 bg-surface-amber-1 p-2.5" :class="locked ? '' : 'cursor-grab active:cursor-grabbing'" @dragstart="startDrag($event, { task })">
 								<button type="button" class="w-full text-left focus-visible:outline-none" @click="openTask(task.name)">
 									<StatusDot :status="task.cycle_status" />
-									<span class="mt-1 block text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
+									<span class="mt-1 block text-base-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
 								</button>
 								<div class="mt-2 flex items-center gap-1.5">
-									<Chip icon="timer" :label="formatDuration(sizeDuration(task))" />
+									<Chip icon="lucide-timer" :label="formatDuration(sizeDuration(task))" />
 									<Button v-if="!locked" class="ml-auto" variant="ghost" icon-left="lucide-calendar-plus" label="Today" @click="pickUp(task)" />
 								</div>
 							</li>
 						</ul>
 					</section>
 
-					<h2 id="unscheduled-heading" class="flex items-baseline gap-2 text-base font-semibold text-ink-gray-8">
+					<h2 id="unscheduled-heading" class="flex items-baseline gap-2 text-base-semibold text-ink-gray-8">
 						Not scheduled
-						<span class="text-sm font-normal tabular-nums text-ink-gray-5">{{ unscheduled.length }}</span>
+						<span class="text-sm tabular-nums text-ink-gray-5">{{ unscheduled.length }}</span>
 					</h2>
 					<p class="mb-3 text-sm text-ink-gray-5">{{ hint }}</p>
 					<ul v-if="unscheduled.length" class="flex flex-col gap-2">
@@ -73,30 +73,30 @@
 							v-for="task in unscheduled"
 							:key="task.name"
 							:draggable="!locked"
-							class="rounded-md border border-outline-gray-2 bg-surface-white p-2.5"
+							class="rounded-5 border border-outline-gray-2 bg-surface-base p-2.5"
 							:class="locked ? '' : 'cursor-grab active:cursor-grabbing'"
 							@dragstart="startDrag($event, { task })"
 						>
 							<button type="button" class="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3" @click="openTask(task.name)">
 								<StatusDot :status="task.cycle_status" />
-								<span class="mt-1 block text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
+								<span class="mt-1 block text-base-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
 							</button>
 							<div class="mt-2 flex items-center gap-1.5">
-								<Chip icon="timer" :label="formatDuration(sizeDuration(task))" :title="task.task_size ? `Size ${task.task_size}` : 'No size — books an hour'" />
-								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
+								<Chip icon="lucide-timer" :label="formatDuration(sizeDuration(task))" :title="task.task_size ? `Size ${task.task_size}` : 'No size — books an hour'" />
+								<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="lucide-calendar" :label="dueInfo(task.exp_end_date).label" />
 								<Dropdown v-if="!locked" :options="timeOptions(task)" class="ml-auto">
 									<Button variant="ghost" icon-left="lucide-calendar-plus" label="Schedule" />
 								</Dropdown>
 							</div>
 						</li>
 					</ul>
-					<p v-else class="rounded-md border border-dashed border-outline-gray-2 px-3 py-4 text-center text-sm text-ink-gray-4">
+					<p v-else class="rounded-5 border border-dashed border-outline-gray-2 px-3 py-4 text-center text-sm text-ink-gray-4">
 						Everything on your list has a time.
 					</p>
 				</aside>
 
 				<div ref="timelineRef" class="min-h-0 overflow-y-auto">
-					<div v-if="submitted" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-green-2 bg-surface-green-1 px-4 py-2 text-sm text-ink-green-3">
+					<div v-if="submitted" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-green-3 bg-surface-green-1 px-4 py-2 text-sm text-ink-green-5">
 						<Icon icon="lucide-check-check" class="size-4" />
 						This day is on timesheet {{ submitted.name }} ({{ formatDuration(totalHours * 60) }}). Corrections are made in Desk.
 					</div>
@@ -125,7 +125,7 @@
 							role="listitem"
 							tabindex="0"
 							:draggable="!locked && resize.preview?.id !== block.record.name"
-							:class="['group absolute cursor-pointer overflow-hidden rounded-md border-l-4 px-2 py-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4', blockClass(block.record)]"
+							:class="['group absolute cursor-pointer overflow-hidden rounded-5 border-l-4 px-2 py-1 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4', blockClass(block.record)]"
 							:style="block.style"
 							@dragstart="startDrag($event, { block: block.record })"
 							@click="open(block.record)"
@@ -136,7 +136,7 @@
 								<span class="text-ink-gray-6"> · {{ formatTime(block.start) }}–{{ formatTime(block.end) }}</span>
 							</p>
 							<template v-else>
-								<p class="truncate text-base font-medium text-ink-gray-9">{{ block.title }}</p>
+								<p class="truncate text-base-medium text-ink-gray-9">{{ block.title }}</p>
 								<p class="truncate text-sm text-ink-gray-6">
 									{{ formatTime(block.start) }}–{{ formatTime(block.end) }} · {{ block.subtitle }}
 								</p>
@@ -144,12 +144,12 @@
 							<button
 								v-if="!locked && block.record.task && block.minutes > 30"
 								type="button"
-								class="absolute right-1 top-1 rounded bg-surface-white/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100"
+								class="absolute right-1 top-1 rounded-4 bg-surface-base/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100"
 								title="Stopped part way — split this sitting"
 								aria-label="Split this sitting"
 								@click.stop="splitAt(block)"
 							>
-								<Icon icon="scissors" class="size-3.5" />
+								<Icon icon="lucide-scissors" class="size-3.5" />
 							</button>
 							<span
 								v-if="!locked"
@@ -180,8 +180,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Dropdown } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, Dropdown, Icon } from 'frappe-ui'
 import SubmitDayDialog from '@/components/day/SubmitDayDialog.vue'
 import TimeEntryDialog from '@/components/day/TimeEntryDialog.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
@@ -408,9 +407,9 @@ async function scheduleTask(task, startMin) {
 			to_time: toISODateTime(atMinutes(date.value, startMin + minutes)),
 		})
 		emitChange('task', task.name)
-		showToast({ title: `Scheduled ${clockRange(startMin, minutes)}`, text: task.subject, icon: 'check' })
+		showToast({ title: `Scheduled ${clockRange(startMin, minutes)}`, text: task.subject, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't schedule the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't schedule the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 
@@ -424,7 +423,7 @@ async function moveBlock(record, startMin, endMin) {
 		emitChange('task', record.task)
 		reload()
 	} catch (error) {
-		showToast({ title: "Couldn't move the block", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't move the block", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		reload()
 	}
 }
@@ -433,10 +432,10 @@ async function removeBlock(record) {
 	try {
 		await call('ob_projects.api.blocks.delete_block', { name: record.name })
 		emitChange('task', record.task)
-		showToast({ title: 'Off the timeline', text: record.subject || record.title, icon: 'check' })
+		showToast({ title: 'Off the timeline', text: record.subject || record.title, icon: 'lucide-check' })
 		reload()
 	} catch (error) {
-		showToast({ title: "Couldn't take it off", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't take it off", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		reload()
 	}
 }
@@ -449,10 +448,10 @@ async function splitAt(block) {
 	try {
 		await call('ob_projects.api.blocks.split_block', { name: block.record.name, at_time: toISODateTime(at) })
 		emitChange('task', block.record.task)
-		showToast({ title: `Split at ${formatTime(at)}`, text: 'Drag the second sitting to when you picked it up again.', icon: 'scissors' })
+		showToast({ title: `Split at ${formatTime(at)}`, text: 'Drag the second sitting to when you picked it up again.', icon: 'lucide-scissors' })
 		reload()
 	} catch (error) {
-		showToast({ title: "Couldn't split the block", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't split the block", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 

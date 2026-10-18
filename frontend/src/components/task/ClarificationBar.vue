@@ -1,14 +1,14 @@
 <template>
-	<div v-if="task.needs_clarification" class="flex flex-col gap-2 rounded-md bg-surface-amber-2 px-3 py-2.5 sm:flex-row sm:items-start" role="status">
-		<Icon icon="circle-alert" class="mt-0.5 size-4 shrink-0 text-ink-amber-3" />
+	<div v-if="task.needs_clarification" class="flex flex-col gap-2 rounded-5 bg-surface-amber-2 px-3 py-2.5 sm:flex-row sm:items-start" role="status">
+		<Icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0 text-ink-amber-5" />
 		<div class="min-w-0 flex-1 text-base">
-			<p class="font-medium text-ink-amber-3">Needs clarification</p>
+			<p class="font-medium text-ink-amber-5">Needs clarification</p>
 			<p class="mt-0.5 whitespace-pre-line text-ink-gray-8">
 				{{ task.clarification_question || 'Sent back twice. Agree on what’s expected before another attempt.' }}
 			</p>
 			<p v-if="task.clarification_requested_by_info" class="mt-0.5 text-sm text-ink-gray-5">Asked by {{ task.clarification_requested_by_info.full_name }}</p>
 		</div>
-		<Button v-if="detail.can_edit" label="Mark clarified" icon-left="check" @click="resolveOpen = true" />
+		<Button v-if="detail.can_edit" label="Mark clarified" icon-left="lucide-check" @click="resolveOpen = true" />
 	</div>
 	<Button v-else-if="detail.can_edit" variant="ghost" icon-left="lucide-circle-alert" label="Needs clarification" @click="askOpen = true" />
 
@@ -42,8 +42,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Button } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, Icon } from 'frappe-ui'
 import RejectDialog from './RejectDialog.vue'
 import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
@@ -61,10 +60,10 @@ async function run(method, params, done) {
 		await callForTask(task.value.name, method, { task_name: task.value.name, ...params })
 		askOpen.value = false
 		resolveOpen.value = false
-		showToast({ title: done, icon: 'check' })
+		showToast({ title: done, icon: 'lucide-check' })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		showToast({ title: "Couldn't update the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't update the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

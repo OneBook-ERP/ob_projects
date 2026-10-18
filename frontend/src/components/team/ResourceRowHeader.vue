@@ -1,21 +1,21 @@
 <template>
-	<div class="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-outline-gray-2 bg-surface-white px-4 py-2" :style="{ width: `${width}px` }">
+	<div class="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-outline-gray-2 bg-surface-base px-4 py-2" :style="{ width: `${width}px` }">
 		<div class="flex min-w-0 items-center gap-2">
 			<Avatar :image="row.user_image || undefined" :label="row.full_name" size="sm" />
-			<span class="truncate text-base font-medium text-ink-gray-9">{{ row.full_name }}</span>
-			<span v-if="row.freeNow" class="ml-auto shrink-0 rounded bg-surface-green-2 px-1.5 py-0.5 text-xs font-medium text-ink-green-3">Free now</span>
+			<span class="truncate text-base-medium text-ink-gray-9">{{ row.full_name }}</span>
+			<span v-if="row.freeNow" class="ml-auto shrink-0 rounded-4 bg-surface-green-2 px-1.5 py-0.5 text-xs-medium text-ink-green-5">Free now</span>
 		</div>
 		<div class="flex items-center gap-2 text-sm tabular-nums text-ink-gray-6" :title="`${formatDuration(row.bookedMin)} booked of ${row.capacityMin / 60}h`">
 			<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-gray-3">
 				<span :class="['block h-full rounded-full', LOAD_BAR[tone]]" :style="{ width: `${Math.min(100, ratio * 100)}%` }" />
 			</span>
-			<span :class="tone === 'red' && 'font-medium text-ink-red-4'">{{ formatDuration(row.bookedMin) }} / {{ row.capacityMin / 60 }}h</span>
+			<span :class="tone === 'red' && 'font-medium text-ink-red-7'">{{ formatDuration(row.bookedMin) }} / {{ row.capacityMin / 60 }}h</span>
 		</div>
 		<div class="flex flex-wrap gap-1">
 			<Chip :label="`${row.open_count} open`" />
-			<Chip v-if="row.unscheduled_count" tone="blue" icon="clock-3" :label="`${row.unscheduled_count} to place`" title="Open tasks with no time on the timeline" />
+			<Chip v-if="row.unscheduled_count" tone="blue" icon="lucide-clock-3" :label="`${row.unscheduled_count} to place`" title="Open tasks with no time on the timeline" />
 			<Chip v-if="row.overdue_count" tone="red" :label="`${row.overdue_count} overdue`" />
-			<Chip v-if="row.bounced_count" tone="red" icon="rotate-ccw" :label="row.bounced_count" :title="`${row.bounced_count} sent back`" />
+			<Chip v-if="row.bounced_count" tone="red" icon="lucide-rotate-ccw" :label="row.bounced_count" :title="`${row.bounced_count} sent back`" />
 		</div>
 	</div>
 </template>

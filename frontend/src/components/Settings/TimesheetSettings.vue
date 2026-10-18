@@ -43,9 +43,9 @@
 			</div>
 		</div>
 
-		<ul class="flex flex-col divide-y divide-outline-gray-1 rounded-lg border border-outline-gray-2">
+		<ul class="flex flex-col divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-2">
 			<li v-for="row in rows" :key="row.task_type" class="flex flex-wrap items-center gap-3 px-3 py-2">
-				<span class="w-48 truncate text-sm font-medium text-ink-gray-9">{{ row.task_type }}</span>
+				<span class="w-48 truncate text-sm-medium text-ink-gray-9">{{ row.task_type }}</span>
 				<div class="w-56">
 					<FormControl
 						type="select"
@@ -109,9 +109,9 @@ async function save() {
 			review_task_size: reviewSize.value,
 		})
 		emit('saved', result)
-		showToast({ title: 'Timesheet settings saved', icon: 'check' })
+		showToast({ title: 'Timesheet settings saved', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't save the timesheet settings", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the timesheet settings", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

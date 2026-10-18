@@ -4,7 +4,7 @@
 		description="A day is kept when someone submits it with nothing overdue. A run of kept days earns a milestone — what the perk is, is yours to decide. Team milestones need every member to keep the day."
 		:read-only="!teams.can_manage"
 	>
-		<ul v-if="rows.length" class="flex flex-col divide-y divide-outline-gray-1 rounded-lg border border-outline-gray-2">
+		<ul v-if="rows.length" class="flex flex-col divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-2">
 			<li v-for="(row, index) in rows" :key="row.key" class="flex flex-wrap items-center gap-3 px-3 py-3">
 				<div class="w-44">
 					<TextInput v-model="row.title" :disabled="!teams.can_manage" placeholder="Kept the week" :aria-label="`Milestone ${index + 1} name`" />
@@ -26,13 +26,13 @@
 					<TextInput v-model="row.reward" :disabled="!teams.can_manage" placeholder="What they get" :aria-label="`Reward for ${row.title || 'this milestone'}`" />
 				</div>
 				<Tooltip v-if="teams.can_manage" text="Remove milestone">
-					<Button variant="ghost" icon="trash-2" :label="`Remove ${row.title || 'milestone'}`" @click="remove(row)" />
+					<Button variant="ghost" icon="lucide-trash-2" :label="`Remove ${row.title || 'milestone'}`" @click="remove(row)" />
 				</Tooltip>
 			</li>
 		</ul>
 		<p v-else class="text-base text-ink-gray-5">No milestones. Streaks still count; nothing is promised for them.</p>
 
-		<Button v-if="teams.can_manage" class="self-start" variant="ghost" icon-left="plus" label="Add milestone" @click="add" />
+		<Button v-if="teams.can_manage" class="self-start" variant="ghost" icon-left="lucide-plus" label="Add milestone" @click="add" />
 
 		<template #actions>
 			<Button label="Reset" :disabled="saving" @click="reset" />
@@ -81,9 +81,9 @@ async function remove(row) {
 	}
 	try {
 		fill(await call('ob_projects.api.streaks.delete_milestone', { name: row.name }))
-		showToast({ title: 'Milestone removed', icon: 'check' })
+		showToast({ title: 'Milestone removed', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't remove it", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't remove it", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 
@@ -102,9 +102,9 @@ async function save() {
 			})
 		}
 		if (latest) fill(latest)
-		showToast({ title: 'Milestones saved', icon: 'check' })
+		showToast({ title: 'Milestones saved', icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't save them", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save them", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

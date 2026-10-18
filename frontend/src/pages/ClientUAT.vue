@@ -5,10 +5,10 @@
 		<div class="min-h-0 flex-1 overflow-auto">
 			<AsyncState :status="queue.status" :error="queue.error" :empty="!entries.length" @retry="queue.reload">
 				<template #empty>
-					<EmptyState icon="clipboard-check" title="Nothing waiting for your approval" message="When the team finishes a piece of work, it comes here for you to check and approve." />
+					<EmptyState icon="lucide-clipboard-check" title="Nothing waiting for your approval" message="When the team finishes a piece of work, it comes here for you to check and approve." />
 				</template>
 				<ul class="mx-auto flex max-w-3xl 2xl:max-w-5xl flex-col gap-3 px-4 py-4 sm:px-6">
-					<li v-for="entry in entries" :key="entry.name" class="flex flex-col gap-3 rounded-lg border border-outline-gray-2 bg-surface-white p-4">
+					<li v-for="entry in entries" :key="entry.name" class="flex flex-col gap-3 rounded-6 border border-outline-gray-2 bg-surface-base p-4">
 						<div class="min-w-0">
 							<p class="text-sm text-ink-gray-5">
 								{{ entry.project_name }} · ready {{ timeAgo(entry.creation) }}
@@ -16,14 +16,14 @@
 							<p class="mt-1 font-medium text-ink-gray-9">{{ entry.subject }}</p>
 							<div class="mt-2 flex flex-wrap gap-1.5">
 								<Chip v-if="entry.task_type" :label="entry.task_type" />
-								<Chip v-if="entry.checklist_total" tone="green" icon="list-checks" :label="`${entry.checklist_done}/${entry.checklist_total} checks done by the team`" />
+								<Chip v-if="entry.checklist_total" tone="green" icon="lucide-list-checks" :label="`${entry.checklist_done}/${entry.checklist_total} checks done by the team`" />
 							</div>
 						</div>
 						<div class="flex flex-wrap items-center gap-2">
-							<Button variant="ghost" label="View details" icon-left="eye" @click="openTask(entry.task)" />
+							<Button variant="ghost" label="View details" icon-left="lucide-eye" @click="openTask(entry.task)" />
 							<div class="ml-auto flex gap-2">
 								<Button theme="red" variant="subtle" label="Request changes" @click="startReject(entry)" />
-								<Button theme="green" variant="solid" label="Approve" icon-left="check" :loading="approving === entry.name" @click="respond(entry, 'Approved')" />
+								<Button theme="green" variant="solid" label="Approve" icon-left="lucide-check" :loading="approving === entry.name" @click="respond(entry, 'Approved')" />
 							</div>
 						</div>
 					</li>
@@ -90,9 +90,9 @@ async function respond(entry, decision, comment = null, shots = []) {
 		queue.setData((rows) => rows.filter((row) => row.name !== entry.name))
 		rejectOpen.value = false
 		emitChange('task', entry.task)
-		showToast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', text: entry.subject, icon: 'check' })
+		showToast({ title: decision === 'Approved' ? 'Approved — thank you' : 'Feedback sent to the team', text: entry.subject, icon: 'lucide-check' })
 	} catch (error) {
-		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		approving.value = null
 		saving.value = false

@@ -1,6 +1,6 @@
 <template>
-	<Dialog v-model="state.open" :options="{ title: 'New task', size: '2xl' }">
-		<template #body-content>
+	<Dialog v-model="state.open" title="New task" size="2xl">
+		<template #default>
 			<form class="flex flex-col gap-4" @submit.prevent>
 				<FormControl v-model="form.subject" label="Task" placeholder="What needs doing?" autofocus />
 				<div class="grid gap-4 sm:grid-cols-2">
@@ -18,9 +18,9 @@
 				<fieldset class="flex flex-col gap-2">
 					<legend class="mb-1.5 text-xs text-ink-gray-5">Checklist</legend>
 					<div v-for="(item, index) in form.checklist" :key="index" class="flex items-center gap-2">
-						<Icon icon="square-check" class="size-4 text-ink-gray-4" />
+						<Icon icon="lucide-square-check" class="size-4 text-ink-gray-4" />
 						<TextInput v-model="form.checklist[index]" class="flex-1" :aria-label="`Checklist item ${index + 1}`" />
-						<Button variant="ghost" icon="x" :label="`Remove checklist item ${index + 1}`" @click="form.checklist.splice(index, 1)" />
+						<Button variant="ghost" icon="lucide-x" :label="`Remove checklist item ${index + 1}`" @click="form.checklist.splice(index, 1)" />
 					</div>
 					<TextInput v-model="nextItem" placeholder="Add a checklist item and press Enter" aria-label="New checklist item" @keydown.enter.prevent="addItem" />
 				</fieldset>
@@ -39,8 +39,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Button, DatePicker, Dialog, FormControl, TextInput } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Button, DatePicker, Dialog, FormControl, Icon, TextInput } from 'frappe-ui'
 import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import RichTextEditor from '@/components/ui/RichTextEditor.vue'
@@ -112,10 +111,10 @@ async function submit() {
 		})
 		state.open = false
 		emitChange('task', card.name)
-		showToast({ title: 'Task created', text: card.subject, icon: 'check' })
+		showToast({ title: 'Task created', text: card.subject, icon: 'lucide-check' })
 		openTask(card.name)
 	} catch (error) {
-		showToast({ title: "Couldn't create the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't create the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

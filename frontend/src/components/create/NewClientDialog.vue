@@ -1,12 +1,12 @@
 <template>
-	<Dialog v-model="state.open" :options="{ title: 'New client', size: 'lg' }">
-		<template #body-content>
+	<Dialog v-model="state.open" title="New client" size="lg">
+		<template #default>
 			<form class="flex flex-col gap-4" @submit.prevent>
 				<div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
 					<FormControl v-model="form.customer_name" label="Company name" placeholder="Acme Industries Pvt Ltd" autofocus />
 					<FormControl v-model="form.short_name" label="Short name" placeholder="ACME" />
 				</div>
-				<fieldset class="flex flex-col gap-4 rounded-md border border-outline-gray-2 p-3">
+				<fieldset class="flex flex-col gap-4 rounded-5 border border-outline-gray-2 p-3">
 					<legend class="px-1 text-xs text-ink-gray-5">Client contact (optional)</legend>
 					<div class="grid gap-4 sm:grid-cols-2">
 						<FormControl v-model="form.contact_name" label="Name" placeholder="Priya Sharma" />
@@ -68,10 +68,10 @@ async function submit() {
 				: access.email_sent
 					? `Invite emailed to ${access.user}`
 					: `Login ready for ${access.user}. Email isn't set up, so share a set-password link from Client access.`,
-			icon: 'check',
+			icon: 'lucide-check',
 		})
 	} catch (error) {
-		showToast({ title: "Couldn't add the client", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't add the client", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}

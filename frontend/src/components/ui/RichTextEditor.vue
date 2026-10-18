@@ -1,43 +1,59 @@
 <template>
 	<div class="flex flex-col gap-1">
 		<span v-if="label" class="text-xs text-ink-gray-5">{{ label }}</span>
-		<div class="rich-text overflow-hidden rounded-md border border-outline-gray-2 bg-surface-white focus-within:border-outline-gray-4">
-			<TextEditor
-				:content="modelValue"
-				:placeholder="placeholder"
-				:fixed-menu="TOOLBAR"
-				:bubble-menu="false"
-				:autofocus="autofocus"
-				:editor-class="['prose prose-sm max-w-none px-3 py-2 focus:outline-none', compact ? 'min-h-[4.5rem]' : 'min-h-[8rem]']"
-				@change="(value) => $emit('update:modelValue', value)"
-			/>
-		</div>
+		<Editor
+			:model-value="modelValue"
+			:extensions="EXTENSIONS"
+			:placeholder="placeholder"
+			:autofocus="autofocus"
+			@change="(value) => $emit('update:modelValue', value)"
+		>
+			<div class="overflow-hidden rounded-5 border border-outline-gray-2 bg-surface-base focus-within:border-outline-gray-4">
+				<EditorFixedMenu :items="TOOLBAR" size="sm" class="border-b border-outline-gray-1 px-1.5 py-1" />
+				<EditorContent :class="['prose-sm px-3 py-2 focus:outline-none', compact ? 'min-h-[4.5rem]' : 'min-h-[8rem]']" />
+			</div>
+		</Editor>
 		<span v-if="hint" class="text-xs text-ink-gray-4">Markdown works: type <code>1.</code> or <code>-</code> for lists, <code>**bold**</code>, or paste formatted text.</span>
 	</div>
 </template>
 
 <script setup>
-// frappe-ui's editor already turns typed Markdown shortcuts into formatting and
-// converts pasted Markdown (e.g. from an LLM) on paste; this adds a toolbar
-// and one consistent look for descriptions and comments.
-import { TextEditor } from 'frappe-ui'
+// The editor turns typed Markdown shortcuts into formatting and converts pasted
+// Markdown on paste; uploads stay off because nothing here stores the files.
+import {
+	Blockquote,
+	Bold,
+	BulletList,
+	Editor,
+	EditorContent,
+	EditorFixedMenu,
+	H2,
+	H3,
+	InlineCode,
+	InsertLink,
+	Italic,
+	OrderedList,
+	Paragraph,
+	RichTextKit,
+	Separator,
+	Strike,
+} from 'frappe-ui/editor'
 
-const TOOLBAR = [
-	'Paragraph',
-	['Heading 2', 'Heading 3'],
-	'Separator',
-	'Bold',
-	'Italic',
-	'Strikethrough',
-	'Link',
-	'Separator',
-	'Bullet List',
-	'Numbered List',
-	'Task List',
-	'Separator',
-	'Blockquote',
-	'Code',
+const EXTENSIONS = [
+	RichTextKit.configure({
+		heading: { levels: [2, 3] },
+		image: false,
+		video: false,
+		attachment: false,
+		table: false,
+		iframe: false,
+		slashCommands: false,
+		mention: false,
+		tag: false,
+	}),
 ]
+
+const TOOLBAR = [Paragraph, H2, H3, Separator, Bold, Italic, Strike, InsertLink, Separator, BulletList, OrderedList, Separator, Blockquote, InlineCode]
 
 defineProps({
 	modelValue: { type: String, default: '' },
@@ -49,11 +65,3 @@ defineProps({
 })
 defineEmits(['update:modelValue'])
 </script>
-
-<style>
-/* The fixed toolbar sits flush with the field instead of floating above it. */
-.rich-text > div > div:first-child:not(.ProseMirror) {
-	border-bottom: 1px solid var(--outline-gray-1, rgba(0, 0, 0, 0.06));
-	padding: 0.25rem 0.375rem;
-}
-</style>

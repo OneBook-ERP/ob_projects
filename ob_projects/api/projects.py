@@ -1,10 +1,11 @@
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import flt, getdate, today
 
 from ob_projects.api.access import assert_internal
-from ob_projects.api.concurrency import retry_on_conflict
+from ob_projects.api.boards import attach_project_rollups
 from ob_projects.api.client_access import grant_client_access
+from ob_projects.api.concurrency import retry_on_conflict
 
 
 @frappe.whitelist(methods=["POST"])
@@ -85,3 +86,110 @@ def set_delivery_stage(project, delivery_stage):
 	doc.delivery_stage = delivery_stage
 	doc.save()
 	return doc.delivery_stage
+
+
+# A client is as far along as its furthest project still running.
+CLIENT_STAGES = [
+	("in_delivery", {"In Delivery"}),
+	("in_uat", {"UAT", "Go-Live"}),
+	("onboarding", {"Onboarding", "Kickoff"}),
+]
+
+
+@frappe.whitelist()
+def get_projects(team=None):
+	"""Every project this person may see, with its progress and how it is going."""
+	assert_internal()
+	filters = [["status", "!=", "Cancelled"]]
+	if team:
+		filters.append(["ob_team", "=", team])
+	# get_list (not get_all) so User Permissions on Project are respected.
+	projects = frappe.get_list(
+		"Project",
+		filters=filters,
+		fields=[
+			"name",
+			"project_name",
+			"customer",
+			"status",
+			"delivery_stage",
+			"engagement",
+			"ob_team",
+			"project_owner",
+			"expected_end_date",
+			"estimated_hours",
+		],
+		order_by="modified desc",
+	)
+	attach_project_rollups(projects)
+	for project in projects:
+		project.health = project_health(project)
+	return projects
+
+
+def project_health(project):
+	"""The one thing most worth knowing about a project, worst first."""
+	if project.delivery_stage == "Closed" or project.status == "Completed":
+		return "closed"
+	if project.expected_end_date and getdate(project.expected_end_date) < getdate(today()):
+		return "overdue"
+	if project.estimated_hours and project.logged_hours > project.estimated_hours:
+		return "over_budget"
+	if project.task_bounced:
+		return "sent_back"
+	if project.task_in_client:
+		return "with_client"
+	if not project.task_total:
+		return "not_started"
+	return "on_track"
+
+
+@frappe.whitelist()
+def get_clients(team=None):
+	"""Every client with a status worked out from its projects."""
+	assert_internal()
+	customers = frappe.get_list(
+		"Customer",
+		fields=["name", "customer_name", "short_name", "disabled"],
+		order_by="customer_name asc",
+		limit=500,
+	)
+	projects = get_projects(team)
+	by_customer = {}
+	for project in projects:
+		by_customer.setdefault(project.customer, []).append(project)
+	if team:
+		# A team sees its own clients, plus the ones with no project yet to file.
+		with_projects = set(frappe.get_all("Project", filters={"status": ["!=", "Cancelled"]}, pluck="customer"))
+		customers = [row for row in customers if row.name in by_customer or row.name not in with_projects]
+	return [client_summary(row, by_customer.get(row.name, [])) for row in customers]
+
+
+def client_summary(customer, projects):
+	running = [project for project in projects if project.health != "closed"]
+	go_lives = sorted(project.expected_end_date for project in running if project.expected_end_date)
+	return {
+		**customer,
+		"status": client_status(customer, projects, running),
+		"projects": [
+			{"name": p.name, "project_name": p.project_name, "delivery_stage": p.delivery_stage, "health": p.health}
+			for p in projects
+		],
+		"projects_running": len(running),
+		"tasks_open": sum(p.task_total - p.task_done for p in running),
+		"tasks_with_client": sum(p.task_in_client for p in running),
+		"projects_overdue": sum(p.health == "overdue" for p in running),
+		"next_go_live": go_lives[0] if go_lives else None,
+		"owners": list({p.project_owner: p.owner_info for p in running if p.owner_info}.values()),
+	}
+
+
+def client_status(customer, projects, running):
+	if customer.disabled:
+		return "disabled"
+	if not projects:
+		return "new"
+	if not running:
+		return "completed"
+	stages = {project.delivery_stage for project in running}
+	return next((key for key, members in CLIENT_STAGES if stages & members), "onboarding")

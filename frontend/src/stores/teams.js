@@ -53,6 +53,14 @@ export function teamOptions() {
 	return teams.teams.map((team) => ({ label: team.team_name, value: team.name }))
 }
 
+export function teamInitials(name) {
+	return (name || '?')
+		.split(/\s+/)
+		.slice(0, 2)
+		.map((word) => word[0]?.toUpperCase() || '')
+		.join('')
+}
+
 /** The team to send with a query, as a plain value pages can spread into params. */
 export const currentTeam = computed(() => teams.current || null)
 

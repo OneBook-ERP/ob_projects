@@ -1,6 +1,6 @@
 <template>
-	<Dialog v-model="open" :options="{ title: entry ? 'Edit this time' : 'Log time', size: 'lg' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="entry ? 'Edit this time' : 'Log time'" size="lg">
+		<template #default>
 			<form class="flex flex-col gap-4" @submit.prevent>
 				<FormControl v-model="title" label="What you did" placeholder="e.g. Standup, interview, support call" autofocus />
 				<Picker v-model="project" label="Project (optional)" :options="projectOptions()" placeholder="No project" />
@@ -124,7 +124,7 @@ async function submit() {
 		emit('saved')
 		open.value = false
 	} catch (error) {
-		showToast({ title: "Couldn't save the time", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't save the time", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		saving.value = false
 	}
@@ -137,7 +137,7 @@ async function remove() {
 		emit('saved')
 		open.value = false
 	} catch (error) {
-		showToast({ title: "Couldn't remove the time", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't remove the time", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		removing.value = false
 	}

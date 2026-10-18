@@ -2,7 +2,7 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="Reports" :subtitle="subtitle">
 			<template #controls>
-				<TabButtons v-model="prefs.report" :buttons="REPORTS" />
+				<TabButtons v-model="prefs.report" :options="REPORTS" />
 				<template v-if="prefs.report !== 'delivery'">
 					<div class="flex items-center gap-1">
 						<DatePicker :model-value="range.start" label="" @change="(value) => setRange({ start: value })" />
@@ -10,7 +10,7 @@
 						<DatePicker :model-value="range.end" label="" @change="(value) => setRange({ end: value })" />
 					</div>
 					<Dropdown :options="periodOptions">
-						<Button label="Period" icon-left="calendar" />
+						<Button label="Period" icon-left="lucide-calendar" />
 					</Dropdown>
 				</template>
 				<div v-if="prefs.report === 'tasks'" class="w-44">
@@ -21,7 +21,7 @@
 				</div>
 			</template>
 			<template #actions>
-				<Button icon-left="download" label="Download CSV" :disabled="!rows.length" @click="download" />
+				<Button icon-left="lucide-download" label="Download CSV" :disabled="!rows.length" @click="download" />
 			</template>
 		</PageHeader>
 
@@ -30,7 +30,7 @@
 				<SkeletonList :rows="6" />
 			</template>
 			<template #empty>
-				<EmptyState icon="chart-gantt" title="Nothing to report yet" :message="emptyMessage" />
+				<EmptyState icon="lucide-chart-gantt" title="Nothing to report yet" :message="emptyMessage" />
 			</template>
 
 			<div class="min-h-0 flex-1 overflow-auto px-4 py-3 sm:px-6">
@@ -41,7 +41,7 @@
 								v-for="column in columns"
 								:key="column.key"
 								scope="col"
-								:class="['sticky top-0 z-10 border-b border-outline-gray-2 bg-surface-white px-3 py-2 text-sm font-medium text-ink-gray-5', column.numeric ? 'text-right' : 'text-left']"
+								:class="['sticky top-0 z-10 border-b border-outline-gray-2 bg-surface-base px-3 py-2 text-sm font-medium text-ink-gray-5', column.numeric ? 'text-right' : 'text-left']"
 							>
 								{{ column.label }}
 							</th>
@@ -68,7 +68,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Button, DatePicker, Dropdown, TabButtons } from 'frappe-ui'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
@@ -121,6 +122,22 @@ const prefs = useViewPrefs('reports', {
 	start: addDays(todayISO(), -13),
 	end: todayISO(),
 })
+
+// The sidebar links each report by `?report=`; the tabs write it back so the two agree.
+const route = useRoute()
+const router = useRouter()
+watch(
+	() => route.query.report,
+	(report) => {
+		if (REPORTS.some((option) => option.value === report)) prefs.report = report
+		else router.replace({ query: { ...route.query, report: prefs.report } })
+	},
+	{ immediate: true },
+)
+watch(
+	() => prefs.report,
+	(report) => report !== route.query.report && router.replace({ query: { ...route.query, report } }),
+)
 
 const range = computed(() => ({ start: prefs.start, end: prefs.end }))
 

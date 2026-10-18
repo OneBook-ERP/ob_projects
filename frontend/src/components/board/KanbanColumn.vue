@@ -1,7 +1,7 @@
 <template>
 	<section
 		:class="[
-			'flex max-h-full min-h-0 shrink-0 flex-col rounded-lg bg-surface-gray-1 transition',
+			'flex max-h-full min-h-0 shrink-0 flex-col rounded-6 bg-surface-gray-1 transition',
 			dropState === 'legal' && 'bg-surface-green-1 ring-2 ring-green-500',
 			dropState === 'blocked' && 'opacity-50',
 		]"
@@ -10,7 +10,7 @@
 		<header class="flex items-center gap-2 px-3 pb-2 pt-3">
 			<span :class="['h-3.5 w-1 shrink-0 rounded-full', column.accent || 'bg-gray-300']" aria-hidden="true" />
 			<UserAvatar v-if="column.person" :person="column.person" size="sm" />
-			<h2 class="truncate text-base font-semibold text-ink-gray-8">{{ column.label }}</h2>
+			<h2 class="truncate text-base-semibold text-ink-gray-8">{{ column.label }}</h2>
 			<span class="ml-auto text-sm tabular-nums text-ink-gray-5">{{ column.tasks.length }}</span>
 		</header>
 
@@ -35,7 +35,7 @@
 			<template #footer>
 				<p
 					v-if="!column.tasks.length"
-					class="rounded-md border border-dashed border-outline-gray-2 px-3 py-5 text-center text-sm text-ink-gray-4"
+					class="rounded-5 border border-dashed border-outline-gray-2 px-3 py-5 text-center text-sm text-ink-gray-4"
 				>
 					{{ dropState === 'legal' ? 'Drop to move here' : 'Nothing here' }}
 				</p>

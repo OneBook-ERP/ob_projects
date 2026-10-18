@@ -8,7 +8,7 @@
 				<div class="w-56 2xl:w-72">
 					<Picker :model-value="project" :options="projectOptions(customer)" placeholder="All projects" @update:model-value="(value) => setScope({ project: value })" />
 				</div>
-				<Button v-if="customer || project" variant="ghost" icon-left="x" label="Clear scope" @click="setScope({ customer: null, project: null })" />
+				<Button v-if="customer || project" variant="ghost" icon-left="lucide-x" label="Clear scope" @click="setScope({ customer: null, project: null })" />
 			</template>
 		</PageHeader>
 
@@ -17,7 +17,7 @@
 				<SkeletonList :rows="6" />
 			</template>
 			<template #empty>
-				<EmptyState icon="layers" title="No module work yet" message="Give tasks a module and their progress shows up here.">
+				<EmptyState icon="lucide-layers" title="No module work yet" message="Give tasks a module and their progress shows up here.">
 					<Button label="Manage modules" @click="$router.push({ path: '/settings', query: { section: 'modules' } })" />
 				</EmptyState>
 			</template>
@@ -29,15 +29,15 @@
 							type="button"
 							:aria-pressed="selected === row.key"
 							:class="[
-								'mb-2 w-full rounded-lg border px-3 py-2.5 text-left transition-colors',
+								'mb-2 w-full rounded-6 border px-3 py-2.5 text-left transition-colors',
 								selected === row.key ? 'border-outline-gray-4 bg-surface-gray-2' : 'border-outline-gray-2 hover:bg-surface-gray-1',
 							]"
 							@click="selected = row.key"
 						>
 							<span class="flex items-baseline gap-2">
-								<span class="min-w-0 flex-1 truncate text-base font-medium text-ink-gray-9">{{ row.label }}</span>
+								<span class="min-w-0 flex-1 truncate text-base-medium text-ink-gray-9">{{ row.label }}</span>
 								<span class="text-sm tabular-nums text-ink-gray-5">{{ row.done }}/{{ row.total }}</span>
-								<span class="w-10 text-right text-sm font-medium tabular-nums text-ink-gray-7">{{ row.done_pct }}%</span>
+								<span class="w-10 text-right text-sm-medium tabular-nums text-ink-gray-7">{{ row.done_pct }}%</span>
 							</span>
 							<span class="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-gray-3" :aria-label="`${row.done_pct}% done`">
 								<span class="bg-green-500" :style="{ width: `${pct(row.done, row.total)}%` }" />
@@ -46,12 +46,12 @@
 								<span class="bg-blue-500" :style="{ width: `${pct(row.in_progress, row.total)}%` }" />
 							</span>
 							<span class="mt-2 flex flex-wrap gap-1">
-								<Chip v-if="row.in_progress" icon="play" :label="`${row.in_progress} in progress`" />
-								<Chip v-if="row.in_review" tone="amber" icon="eye" :label="`${row.in_review} in review`" />
-								<Chip v-if="row.with_client" tone="violet" icon="send" :label="`${row.with_client} with client`" />
-								<Chip v-if="row.not_started" icon="circle-dashed" :label="`${row.not_started} not started`" />
-								<Chip v-if="row.blocked" tone="red" icon="circle-alert" :label="`${row.blocked} blocked`" />
-								<Chip v-if="row.overdue" tone="red" icon="calendar" :label="`${row.overdue} overdue`" />
+								<Chip v-if="row.in_progress" icon="lucide-play" :label="`${row.in_progress} in progress`" />
+								<Chip v-if="row.in_review" tone="amber" icon="lucide-eye" :label="`${row.in_review} in review`" />
+								<Chip v-if="row.with_client" tone="violet" icon="lucide-send" :label="`${row.with_client} with client`" />
+								<Chip v-if="row.not_started" icon="lucide-circle-dashed" :label="`${row.not_started} not started`" />
+								<Chip v-if="row.blocked" tone="red" icon="lucide-circle-alert" :label="`${row.blocked} blocked`" />
+								<Chip v-if="row.overdue" tone="red" icon="lucide-calendar" :label="`${row.overdue} overdue`" />
 							</span>
 						</button>
 					</li>
@@ -59,11 +59,11 @@
 
 				<section class="flex min-h-0 flex-col" aria-label="Module tasks">
 					<header class="flex flex-wrap items-center gap-2 border-b border-outline-gray-2 px-4 py-2.5 sm:px-6">
-						<h2 class="text-base font-semibold text-ink-gray-8">{{ selectedRow?.label || 'Pick a module' }}</h2>
+						<h2 class="text-base-semibold text-ink-gray-8">{{ selectedRow?.label || 'Pick a module' }}</h2>
 						<p v-if="selectedRow?.description" class="min-w-0 flex-1 truncate text-sm text-ink-gray-5">{{ selectedRow.description }}</p>
 						<Button
 							v-if="selectedRow && selectedRow.key !== NO_MODULE"
-							icon-left="square-check"
+							icon-left="lucide-square-check"
 							label="Open in My Tasks"
 							@click="$router.push({ path: '/my-tasks' })"
 						/>
@@ -73,7 +73,7 @@
 							<SkeletonList :rows="5" />
 						</template>
 						<template #empty>
-							<EmptyState icon="square-check" title="No tasks in this module" message="Tasks filed under this module show up here." />
+							<EmptyState icon="lucide-square-check" title="No tasks in this module" message="Tasks filed under this module show up here." />
 						</template>
 						<div class="min-h-0 flex-1 overflow-auto">
 							<TaskListView :tasks="taskRows" show-project />

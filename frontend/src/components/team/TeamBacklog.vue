@@ -1,8 +1,8 @@
 <template>
 	<aside
 		:class="[
-			'flex min-h-0 flex-col border-l bg-surface-white transition-colors',
-			dropping ? 'border-outline-green-2 bg-surface-green-1' : 'border-outline-gray-2',
+			'flex min-h-0 flex-col border-l bg-surface-base transition-colors',
+			dropping ? 'border-outline-green-3 bg-surface-green-1' : 'border-outline-gray-2',
 		]"
 		aria-labelledby="backlog-heading"
 		@dragover="onDragOver"
@@ -11,10 +11,10 @@
 	>
 		<header class="flex flex-col gap-2 border-b border-outline-gray-2 px-4 py-3">
 			<div class="flex items-center justify-between">
-				<h2 id="backlog-heading" class="text-base font-semibold text-ink-gray-8">Backlog</h2>
+				<h2 id="backlog-heading" class="text-base-semibold text-ink-gray-8">Backlog</h2>
 				<span class="text-sm text-ink-gray-5">{{ dropping ? 'Drop to unschedule' : 'Drag onto a timeline' }}</span>
 			</div>
-			<TabButtons v-model="tab" :buttons="[{ label: `Unassigned · ${backlog.unassigned.length}`, value: 'unassigned' }, { label: `Not scheduled · ${backlog.unscheduled.length}`, value: 'unscheduled' }]" />
+			<TabButtons v-model="tab" :options="[{ label: `Unassigned · ${backlog.unassigned.length}`, value: 'unassigned' }, { label: `Not scheduled · ${backlog.unscheduled.length}`, value: 'unscheduled' }]" />
 			<TextInput v-model="search" placeholder="Filter tasks" aria-label="Filter backlog" />
 		</header>
 		<ul v-if="items.length" class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
@@ -22,7 +22,7 @@
 				v-for="task in items"
 				:key="task.name"
 				draggable="true"
-				class="cursor-grab rounded-md border border-outline-gray-2 bg-surface-white p-2.5 shadow-sm active:cursor-grabbing"
+				class="cursor-grab rounded-5 border border-outline-gray-2 bg-surface-base p-2.5 shadow-sm active:cursor-grabbing"
 				@dragstart="startScheduleDrag($event, { task, durationMin: sizeDuration(task) })"
 				@dragend="endScheduleDrag"
 			>
@@ -31,18 +31,18 @@
 						<StatusDot :status="task.cycle_status" />
 						<UserAvatar v-if="task.assignees?.length" :person="task.assignees[0]" size="sm" class="ml-auto" />
 					</span>
-					<span class="mt-1 block text-base font-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
+					<span class="mt-1 block text-base-medium leading-snug text-ink-gray-9">{{ task.subject }}</span>
 				</button>
 				<span class="mt-1.5 flex flex-wrap gap-1">
-					<Chip :label="task.customer_short_name || task.project_name" icon="briefcase" />
-					<Chip icon="timer" :label="formatDuration(sizeDuration(task))" :title="task.task_size ? `Size ${task.task_size}` : 'No size — books an hour'" />
-					<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="calendar" :label="dueInfo(task.exp_end_date).label" />
+					<Chip :label="task.customer_short_name || task.project_name" icon="lucide-briefcase" />
+					<Chip icon="lucide-timer" :label="formatDuration(sizeDuration(task))" :title="task.task_size ? `Size ${task.task_size}` : 'No size — books an hour'" />
+					<Chip v-if="dueInfo(task.exp_end_date)" :tone="dueInfo(task.exp_end_date).tone" icon="lucide-calendar" :label="dueInfo(task.exp_end_date).label" />
 					<!-- Unfiled work shows in every team's backlog, so say which it is. -->
-					<Chip v-if="!task.ob_team" tone="amber" icon="users-round" label="No team" />
+					<Chip v-if="!task.ob_team" tone="amber" icon="lucide-users-round" label="No team" />
 				</span>
 			</li>
 		</ul>
-		<p v-else class="m-3 rounded-md border border-dashed border-outline-gray-2 px-3 py-6 text-center text-sm text-ink-gray-4">
+		<p v-else class="m-3 rounded-5 border border-dashed border-outline-gray-2 px-3 py-6 text-center text-sm text-ink-gray-4">
 			{{ search ? 'No tasks match.' : tab === 'unassigned' ? 'Every open task has someone on it.' : 'Every assigned task has a time.' }}
 		</p>
 	</aside>

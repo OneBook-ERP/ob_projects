@@ -1,13 +1,13 @@
 <template>
-	<Dialog v-model="open" :options="{ title: `Client access · ${customerName}`, size: 'xl' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="`Client access · ${customerName}`" size="xl">
+		<template #default>
 			<div class="flex flex-col gap-5">
 				<p class="text-sm text-ink-gray-6">
 					People here can log in to see {{ customerName }}'s tasks and approve finished work. They never see other clients or your internal review notes.
 				</p>
 
-				<div v-if="access.data && !access.data.email_ready" class="flex items-start gap-2 rounded-md bg-surface-amber-2 px-3 py-2 text-sm text-ink-amber-3" role="status">
-					<Icon icon="triangle-alert" class="mt-0.5 size-4 shrink-0" />
+				<div v-if="access.data && !access.data.email_ready" class="flex items-start gap-2 rounded-5 bg-surface-amber-2 px-3 py-2 text-sm text-ink-amber-5" role="status">
+					<Icon icon="lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" />
 					<span>
 						Email isn't set up on this site, so invites can't be emailed.
 						{{ access.data.can_share_links ? 'Invite them, then copy a set-password link and send it yourself.' : 'Invite them, then ask a System Manager for a set-password link.' }}
@@ -16,11 +16,11 @@
 
 				<SkeletonList v-if="access.status === 'loading'" :rows="2" />
 				<ErrorState v-else-if="access.status === 'error'" :error="access.error" @retry="access.reload" />
-				<ul v-else-if="contacts.length" class="divide-y divide-outline-gray-1 rounded-lg border border-outline-gray-2">
+				<ul v-else-if="contacts.length" class="divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-2">
 					<li v-for="contact in contacts" :key="contact.contact" class="flex flex-wrap items-center gap-3 px-3 py-2.5">
 						<Avatar :label="contact.full_name" size="sm" />
 						<div class="min-w-0 flex-1">
-							<p class="truncate text-sm font-medium text-ink-gray-9">{{ contact.full_name }}</p>
+							<p class="truncate text-sm-medium text-ink-gray-9">{{ contact.full_name }}</p>
 							<p class="truncate text-xs text-ink-gray-5">{{ contact.email || 'No email on file' }}</p>
 						</div>
 						<Chip :tone="STATUS[contact.status].tone" :label="STATUS[contact.status].label" />
@@ -34,7 +34,7 @@
 							<Button
 								v-if="canCopyLink(contact)"
 								variant="ghost"
-								icon-left="copy"
+								icon-left="lucide-copy"
 								label="Set-password link"
 								:loading="busy === `link:${contact.email}`"
 								@click="showLink(contact.email)"
@@ -45,7 +45,7 @@
 								:id="`setup-link-${contact.contact}`"
 								:value="shared.link"
 								readonly
-								class="w-full rounded border-outline-gray-2 bg-surface-gray-1 px-2 py-1 font-mono text-xs text-ink-gray-8"
+								class="w-full rounded-4 border-outline-gray-2 bg-surface-gray-1 px-2 py-1 font-mono text-xs text-ink-gray-8"
 								aria-label="Set-password link"
 								@focus="$event.target.select()"
 							/>
@@ -57,14 +57,14 @@
 				</ul>
 				<p v-else class="text-sm text-ink-gray-5">No one from {{ customerName }} has access yet.</p>
 
-				<form class="flex flex-col gap-3 rounded-lg border border-dashed border-outline-gray-3 p-3" @submit.prevent="inviteNew">
-					<p class="text-sm font-medium text-ink-gray-8">Invite someone new</p>
+				<form class="flex flex-col gap-3 rounded-6 border border-dashed border-outline-gray-3 p-3" @submit.prevent="inviteNew">
+					<p class="text-sm-medium text-ink-gray-8">Invite someone new</p>
 					<div class="grid gap-3 sm:grid-cols-2">
 						<FormControl v-model="newName" label="Name" placeholder="Priya Sharma" />
 						<FormControl v-model="newEmail" type="email" label="Work email" placeholder="priya@client.com" />
 					</div>
 					<div class="flex justify-end">
-						<Button variant="solid" label="Invite" icon-left="user-plus" :disabled="!newEmailValid" :loading="busy === 'invite:new'" @click="inviteNew" />
+						<Button variant="solid" label="Invite" icon-left="lucide-user-plus" :disabled="!newEmailValid" :loading="busy === 'invite:new'" @click="inviteNew" />
 					</div>
 				</form>
 			</div>
@@ -75,8 +75,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Avatar, Button, Dialog, FormControl } from 'frappe-ui'
-import Icon from '@/components/Icon.vue'
+import { Avatar, Button, Dialog, FormControl, Icon } from 'frappe-ui'
 import Chip from '@/components/ui/Chip.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
@@ -140,12 +139,12 @@ async function invite(email, fullName, key = `invite:${email}`) {
 		showToast({
 			title: result.email_sent ? `Invite emailed to ${email}` : `Login ready for ${email}`,
 			text: result.email_sent ? undefined : access.data?.can_share_links ? 'Share a set-password link with them.' : 'Ask a System Manager for a set-password link.',
-			icon: 'check',
+			icon: 'lucide-check',
 		})
 		await access.reload()
 		return true
 	} catch (error) {
-		showToast({ title: "Couldn't invite them", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't invite them", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 		return false
 	} finally {
 		busy.value = null
@@ -174,7 +173,7 @@ async function showLink(email) {
 		}
 		shared.value = { email, link, copied }
 	} catch (error) {
-		showToast({ title: "Couldn't create the link", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't create the link", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		busy.value = null
 	}

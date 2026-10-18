@@ -2,7 +2,7 @@
 	<div v-if="progress.next || progress.reached.length" class="flex flex-col gap-1.5">
 		<div v-if="progress.next" class="flex items-baseline justify-between gap-2 text-sm">
 			<span class="min-w-0 truncate text-ink-gray-6">
-				<Icon :icon="progress.next.icon || 'trophy'" class="mr-1 inline size-3.5 align-[-2px] text-ink-gray-5" />
+				<Icon :icon="storedIcon(progress.next.icon, 'lucide-trophy')" class="mr-1 inline size-3.5 align-[-2px] text-ink-gray-5" />
 				{{ progress.next.title }}
 			</span>
 			<span class="shrink-0 tabular-nums text-ink-gray-5">{{ current }}/{{ progress.next.days }}</span>
@@ -14,15 +14,16 @@
 			{{ progress.to_go }} more {{ progress.to_go === 1 ? 'day' : 'days' }} · {{ progress.next.reward }}
 		</p>
 		<p v-if="progress.reached.length" class="flex flex-wrap gap-1 pt-0.5">
-			<Chip v-for="row in progress.reached" :key="row.name" tone="green" :icon="row.icon || 'trophy'" :label="row.title" />
+			<Chip v-for="row in progress.reached" :key="row.name" tone="green" :icon="storedIcon(row.icon, 'lucide-trophy')" :label="row.title" />
 		</p>
 	</div>
 </template>
 
 <script setup>
+import { storedIcon } from '@/design/icons'
 import { computed } from 'vue'
+import { Icon } from 'frappe-ui'
 import Chip from '@/components/ui/Chip.vue'
-import Icon from '@/components/Icon.vue'
 
 const props = defineProps({
 	progress: { type: Object, required: true },

@@ -15,7 +15,7 @@
 
 		<ol v-if="entries.length" class="flex flex-col">
 			<li v-for="entry in entries" :key="entry.key" class="relative flex gap-3 pb-5 last:pb-0">
-				<span class="absolute bottom-0 left-[11px] top-7 w-px bg-outline-gray-1" aria-hidden="true" />
+				<span class="absolute bottom-0 left-[11px] top-7 w-px bg-surface-gray-3" aria-hidden="true" />
 				<template v-if="entry.kind === 'comment'">
 					<UserAvatar :person="entry.author" size="sm" class="relative" />
 					<div class="min-w-0 flex-1">
@@ -23,11 +23,11 @@
 							<span class="font-medium text-ink-gray-8">{{ entry.author?.full_name || entry.comment_email }}</span>
 							· <time :datetime="entry.at" :title="formatDateTime(entry.at)">{{ timeAgo(entry.at) }}</time>
 						</p>
-						<div class="prose prose-sm mt-1 max-w-none rounded-md bg-surface-gray-1 px-3 py-2 text-ink-gray-8" v-html="entry.content" />
+						<div class="prose prose-sm mt-1 max-w-none rounded-5 bg-surface-gray-1 px-3 py-2 text-ink-gray-8" v-html="entry.content" />
 					</div>
 				</template>
 				<template v-else>
-					<span class="relative mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-white ring-1 ring-outline-gray-2">
+					<span class="relative mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-base ring-1 ring-outline-gray-2">
 						<span :class="['size-2 rounded-full', statusMeta(entry.to_status).dot]" />
 					</span>
 					<div class="min-w-0 flex-1 text-base text-ink-gray-6">
@@ -99,7 +99,7 @@ async function post() {
 		editorKey.value += 1
 		emitChange('task', props.detail.task.name)
 	} catch (error) {
-		showToast({ title: "Couldn't post the comment", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't post the comment", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		posting.value = false
 	}

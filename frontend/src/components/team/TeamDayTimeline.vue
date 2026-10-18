@@ -1,8 +1,8 @@
 <template>
 	<div ref="scrollerRef" class="min-h-0 min-w-0 flex-1 overflow-auto">
 		<div class="relative" :style="{ width: `${HEADER_W + trackWidth}px`, minWidth: '100%' }">
-			<div class="sticky top-0 z-20 flex border-b border-outline-gray-2 bg-surface-white">
-				<div class="sticky left-0 z-10 flex shrink-0 items-center border-r border-outline-gray-2 bg-surface-white px-4 text-sm font-medium text-ink-gray-5" :style="{ width: `${HEADER_W}px` }">
+			<div class="sticky top-0 z-20 flex border-b border-outline-gray-2 bg-surface-base">
+				<div class="sticky left-0 z-10 flex shrink-0 items-center border-r border-outline-gray-2 bg-surface-base px-4 text-sm-medium text-ink-gray-5" :style="{ width: `${HEADER_W}px` }">
 					{{ rows.length }} {{ rows.length === 1 ? 'person' : 'people' }}
 				</div>
 				<div class="relative h-9 shrink-0" :style="{ width: `${trackWidth}px` }">
@@ -35,21 +35,21 @@
 						v-for="slot in row.free"
 						:key="slot.startMin"
 						type="button"
-						class="group absolute flex items-center justify-center gap-1 rounded-md border border-dashed border-transparent text-sm text-ink-gray-4 transition-colors hover:border-outline-green-2 hover:bg-surface-green-1 hover:text-ink-green-3 focus-visible:border-outline-green-2 focus-visible:bg-surface-green-1 focus-visible:text-ink-green-3 focus-visible:outline-none"
+						class="group absolute flex items-center justify-center gap-1 rounded-5 border border-dashed border-transparent text-sm text-ink-gray-4 transition-colors hover:border-outline-green-3 hover:bg-surface-green-1 hover:text-ink-green-5 focus-visible:border-outline-green-3 focus-visible:bg-surface-green-1 focus-visible:text-ink-green-5 focus-visible:outline-none"
 						:style="{ left: `${x(slot.startMin) + 2}px`, width: `${x(slot.endMin) - x(slot.startMin) - 4}px`, top: `${ROW_PAD}px`, bottom: `${ROW_PAD}px` }"
 						:aria-label="`${row.full_name} is free ${clockLabel(slot.startMin)} to ${clockLabel(slot.endMin)}. Assign work`"
 						@click="$emit('slot', row, slot)"
 					>
-						<Icon icon="plus" class="size-3.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+						<Icon icon="lucide-plus" class="size-3.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
 						<span v-if="x(slot.endMin) - x(slot.startMin) > 110" class="opacity-70 group-hover:opacity-100">Free {{ formatDuration(slot.endMin - slot.startMin) }}</span>
 					</button>
 
 					<div
 						v-if="preview?.user === row.user"
-						class="pointer-events-none absolute z-10 rounded-md border-2 border-dashed border-outline-gray-4 bg-surface-gray-2"
+						class="pointer-events-none absolute z-10 rounded-5 border-2 border-dashed border-outline-gray-4 bg-surface-gray-2"
 						:style="{ left: `${x(preview.startMin)}px`, width: `${x(preview.endMin) - x(preview.startMin)}px`, top: `${ROW_PAD}px`, height: `${LANE_H - 6}px` }"
 					>
-						<span class="px-2 text-xs font-medium text-ink-gray-7">
+						<span class="px-2 text-xs-medium text-ink-gray-7">
 							{{ clockLabel(preview.startMin) }} · {{ formatDuration(preview.endMin - preview.startMin) }}
 						</span>
 					</div>
@@ -60,7 +60,7 @@
 						type="button"
 						:draggable="resize.preview?.id !== block.block.name && !block.block.locked"
 						:class="[
-							'absolute flex flex-col overflow-hidden rounded-md border-l-[3px] px-2 py-1 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4',
+							'absolute flex flex-col overflow-hidden rounded-5 border-l-[3px] px-2 py-1 text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4',
 							blockTone(block.block),
 							block.conflict && 'ring-1 ring-red-500',
 							block.block.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing',
@@ -77,14 +77,14 @@
 						@dragend="endDrag"
 						@click="$emit('open', block.block)"
 					>
-						<span class="flex min-w-0 items-center gap-1 text-sm font-medium text-ink-gray-9">
-							<Icon v-if="block.conflict" icon="triangle-alert" class="size-3 shrink-0 text-ink-red-4" />
-							<Icon v-else-if="!block.block.task" icon="timer" class="size-3 shrink-0 text-ink-gray-5" />
+						<span class="flex min-w-0 items-center gap-1 text-sm-medium text-ink-gray-9">
+							<Icon v-if="block.conflict" icon="lucide-triangle-alert" class="size-3 shrink-0 text-ink-red-7" />
+							<Icon v-else-if="!block.block.task" icon="lucide-timer" class="size-3 shrink-0 text-ink-gray-5" />
 							<span class="truncate">{{ block.block.subject || block.block.title }}</span>
 						</span>
 						<span class="flex min-w-0 items-center gap-1.5 text-xs text-ink-gray-6">
 							<span class="truncate">{{ clockLabel(block.startMin) }} · {{ block.block.project_name || block.block.activity_type || 'Own time' }}</span>
-							<Icon v-if="block.block.locked" icon="lock" class="ml-auto size-3 shrink-0" title="On a submitted timesheet" />
+							<Icon v-if="block.block.locked" icon="lucide-lock" class="ml-auto size-3 shrink-0" title="On a submitted timesheet" />
 						</span>
 						<span
 							v-if="!block.block.locked && x(endOf(block)) - x(block.startMin) > 48"
@@ -104,7 +104,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import Icon from '@/components/Icon.vue'
+import { Icon } from 'frappe-ui'
 import ResourceRowHeader from './ResourceRowHeader.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { endScheduleDrag, scheduleDrag, startScheduleDrag } from '@/composables/useScheduleDrag'

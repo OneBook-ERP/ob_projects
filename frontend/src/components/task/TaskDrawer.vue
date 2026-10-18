@@ -16,11 +16,11 @@
 				aria-modal="true"
 				:aria-label="current?.task.subject || 'Task details'"
 				tabindex="-1"
-				class="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-surface-white shadow-2xl focus:outline-none sm:w-[36rem] xl:w-[42rem] 2xl:w-[48rem]"
+				class="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-surface-base shadow-2xl focus:outline-none sm:w-[36rem] xl:w-[42rem] 2xl:w-[48rem]"
 				@keydown.esc="!isPopupOpen() && closeTask()"
 			>
 				<div v-if="!current" class="flex items-center justify-end border-b border-outline-gray-2 px-4 py-3">
-					<Button variant="ghost" icon="x" label="Close task" @click="closeTask" />
+					<Button variant="ghost" icon="lucide-x" label="Close task" @click="closeTask" />
 				</div>
 				<ErrorState v-if="!current && detail.error" :error="detail.error" title="This task didn't open" @retry="detail.reload" />
 				<SkeletonList v-else-if="!current" :rows="4" />
@@ -34,24 +34,24 @@
 							<input
 								v-if="current.can_edit"
 								v-model="subjectDraft"
-								class="mt-1 w-full rounded border border-transparent bg-transparent px-1 py-0.5 -ml-1 text-lg font-semibold text-ink-gray-9 hover:border-outline-gray-2 focus:border-outline-gray-3 focus:ring-0"
+								class="mt-1 w-full rounded-4 border border-transparent bg-transparent px-1 py-0.5 -ml-1 text-lg-semibold text-ink-gray-9 hover:border-outline-gray-2 focus:border-outline-gray-3 focus:ring-0"
 								aria-label="Task subject"
 								@keydown.enter.prevent="$event.target.blur()"
 								@blur="saveSubject"
 							/>
-							<h2 v-else class="mt-1 text-lg font-semibold text-ink-gray-9">{{ current.task.subject }}</h2>
+							<h2 v-else class="mt-1 text-lg-semibold text-ink-gray-9">{{ current.task.subject }}</h2>
 							<div class="mt-2 flex flex-wrap items-center gap-1.5">
 								<Badge :theme="statusMeta(current.task.cycle_status).badge" variant="subtle" :label="statusLabel(current.task.cycle_status, { forClient: !current.is_internal })" />
-								<Chip v-if="due" :tone="due.tone" icon="calendar" :label="due.label" />
-								<Chip v-if="current.is_internal && current.task.bounce_count" tone="red" icon="rotate-ccw" :label="current.task.bounce_count === 1 ? 'Sent back once' : `Sent back ${current.task.bounce_count}×`" />
-								<Chip v-if="current.is_internal && priorityOnCard(current.task.priority)" :tone="priorityMeta(current.task.priority).tone" icon="flag" :label="current.task.priority" />
-								<Chip v-if="current.task.task_size" icon="timer" :label="sizeLabel(current.task.task_size)" />
+								<Chip v-if="due" :tone="due.tone" icon="lucide-calendar" :label="due.label" />
+								<Chip v-if="current.is_internal && current.task.bounce_count" tone="red" icon="lucide-rotate-ccw" :label="current.task.bounce_count === 1 ? 'Sent back once' : `Sent back ${current.task.bounce_count}×`" />
+								<Chip v-if="current.is_internal && priorityOnCard(current.task.priority)" :tone="priorityMeta(current.task.priority).tone" icon="lucide-flag" :label="current.task.priority" />
+								<Chip v-if="current.task.task_size" icon="lucide-timer" :label="sizeLabel(current.task.task_size)" />
 							</div>
 						</div>
 						<Dropdown :options="menuOptions" align="end">
 							<Button variant="ghost" icon="lucide-ellipsis" label="More actions" />
 						</Dropdown>
-						<Button variant="ghost" icon="x" label="Close task" @click="closeTask" />
+						<Button variant="ghost" icon="lucide-x" label="Close task" @click="closeTask" />
 					</header>
 
 					<div class="flex flex-col gap-2 border-b border-outline-gray-2 px-5 py-3">
@@ -74,7 +74,7 @@
 							:aria-controls="`task-panel-${tab.key}`"
 							:class="[
 								'-mb-px whitespace-nowrap border-b-2 px-2.5 py-2.5 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3',
-								activeTab === tab.key ? 'border-ink-gray-9 font-medium text-ink-gray-9' : 'border-transparent text-ink-gray-5 hover:text-ink-gray-8',
+								activeTab === tab.key ? 'border-[color:var(--ink-gray-9)] font-medium text-ink-gray-9' : 'border-transparent text-ink-gray-5 hover:text-ink-gray-8',
 							]"
 							@click="activeTab = tab.key"
 						>
@@ -91,8 +91,8 @@
 				</template>
 			</aside>
 		</Transition>
-		<Dialog v-model="deleteOpen" :options="{ title: 'Delete this task?', size: 'md' }">
-			<template #body-content>
+		<Dialog v-model="deleteOpen" title="Delete this task?" size="md">
+			<template #default>
 				<p class="text-base text-ink-gray-7">
 					“{{ current?.task.subject }}” and its checklist, comments, files and review history will be removed. This can't be undone.
 				</p>
@@ -142,17 +142,17 @@ const deleteOpen = ref(false)
 const deleting = ref(false)
 
 const menuOptions = computed(() => [
-	{ label: 'Copy link', icon: 'link-2', onClick: copyLink },
-	...(current.value?.can_delete ? [{ label: 'Delete task', icon: 'trash-2', theme: 'red', onClick: () => (deleteOpen.value = true) }] : []),
+	{ label: 'Copy link', icon: 'lucide-link-2', onClick: copyLink },
+	...(current.value?.can_delete ? [{ label: 'Delete task', icon: 'lucide-trash-2', theme: 'red', onClick: () => (deleteOpen.value = true) }] : []),
 ])
 
 async function copyLink() {
 	const url = `${window.location.origin}/ob-projects/?task=${encodeURIComponent(taskName.value)}`
 	try {
 		await navigator.clipboard.writeText(url)
-		showToast({ title: 'Link copied', icon: 'check' })
+		showToast({ title: 'Link copied', icon: 'lucide-check' })
 	} catch {
-		showToast({ title: 'Copy this link', text: url, icon: 'link-2' })
+		showToast({ title: 'Copy this link', text: url, icon: 'lucide-link-2' })
 	}
 }
 
@@ -163,10 +163,10 @@ async function deleteTask() {
 		await callForTask(name, 'ob_projects.api.tasks.delete_task', { task_name: name })
 		deleteOpen.value = false
 		closeTask()
-		showToast({ title: 'Task deleted', icon: 'check' })
+		showToast({ title: 'Task deleted', icon: 'lucide-check' })
 		emitChange('task', name)
 	} catch (error) {
-		showToast({ title: "Couldn't delete the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't delete the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		deleting.value = false
 	}
@@ -228,7 +228,7 @@ async function saveSubject() {
 		emitChange('task', task.name)
 	} catch (error) {
 		subjectDraft.value = task.subject
-		showToast({ title: "Couldn't rename the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't rename the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 </script>

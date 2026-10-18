@@ -5,7 +5,7 @@
 				<img
 					:src="shot.file_url"
 					:alt="shot.file_name"
-					:class="['rounded-md border border-outline-gray-2 object-cover transition-transform hover:scale-[1.02]', size]"
+					:class="['rounded-5 border border-outline-gray-2 object-cover transition-transform hover:scale-[1.02]', size]"
 				/>
 			</a>
 		</li>

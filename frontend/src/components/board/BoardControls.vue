@@ -1,7 +1,7 @@
 <template>
-	<TabButtons v-model="prefs.view" :buttons="viewButtons" />
+	<TabButtons v-model="prefs.view" :options="viewButtons" />
 	<Dropdown v-if="prefs.view === 'board'" :options="groupOptions">
-		<Button :label="`Group: ${groupLabel}`" icon-right="chevron-down" />
+		<Button :label="`Group: ${groupLabel}`" icon-right="lucide-chevron-down" />
 	</Dropdown>
 </template>
 
@@ -23,7 +23,7 @@ const groupLabel = computed(() => GROUP_BY_OPTIONS.find((option) => option.value
 const groupOptions = computed(() =>
 	GROUP_BY_OPTIONS.map((option) => ({
 		label: option.label,
-		icon: option.value === props.prefs.groupBy ? 'check' : undefined,
+		icon: option.value === props.prefs.groupBy ? 'lucide-check' : undefined,
 		onClick: () => (props.prefs.groupBy = option.value),
 	})),
 )

@@ -14,7 +14,7 @@
 					theme="green"
 					variant="solid"
 					label="Approve for the client"
-					icon-left="check"
+					icon-left="lucide-check"
 					:loading="busy === 'Approved'"
 					@click="respond('Approved')"
 				/>
@@ -24,7 +24,7 @@
 		</template>
 
 		<template v-else-if="clientCanDecide">
-			<Button theme="green" variant="solid" label="Approve" icon-left="check" :loading="busy === 'Approved'" @click="respond('Approved')" />
+			<Button theme="green" variant="solid" label="Approve" icon-left="lucide-check" :loading="busy === 'Approved'" @click="respond('Approved')" />
 			<Button theme="red" variant="subtle" label="Request changes" @click="clientRejectOpen = true" />
 		</template>
 
@@ -106,11 +106,11 @@ async function run(action, reason = null, shots = []) {
 			attachments: shots,
 		})
 		rejectOpen.value = false
-		showToast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'check' })
+		showToast({ title: action.requires_reason ? 'Sent back to the assignee' : `Moved to ${status}`, icon: 'lucide-check' })
 		track('task_transitioned', { from_status: task.value.cycle_status, to_status: status, via: 'button' })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		showToast({ title: "Couldn't update the task", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't update the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		busy.value = null
 	}
@@ -132,12 +132,12 @@ async function respond(decision, comment = null, shots = []) {
 				: decision === 'Approved'
 					? 'Approved — thank you'
 					: 'Feedback sent to the team',
-			icon: 'check',
+			icon: 'lucide-check',
 		})
 		track('client_uat_decision', { decision, recorded_by_owner: props.detail.is_internal })
 		emitChange('task', task.value.name)
 	} catch (error) {
-		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'x', iconClasses: 'text-ink-red-4' })
+		showToast({ title: "Couldn't record your decision", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {
 		busy.value = null
 	}

@@ -1,11 +1,11 @@
 <template>
 	<section class="flex flex-col gap-5 p-6">
 		<header>
-			<h2 class="text-base font-semibold text-ink-gray-9">{{ title }}</h2>
+			<h2 class="text-base-semibold text-ink-gray-9">{{ title }}</h2>
 			<p v-if="description" class="mt-1 text-sm text-ink-gray-5">{{ description }}</p>
 		</header>
-		<p v-if="readOnly" class="flex items-center gap-2 rounded-md bg-surface-gray-2 px-3 py-2 text-sm text-ink-gray-6" role="status">
-			<Icon icon="eye" class="size-4" />
+		<p v-if="readOnly" class="flex items-center gap-2 rounded-5 bg-surface-gray-2 px-3 py-2 text-sm text-ink-gray-6" role="status">
+			<Icon icon="lucide-eye" class="size-4" />
 			You can view these. Projects Managers and System Managers can change them.
 		</p>
 		<slot />
@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import Icon from '@/components/Icon.vue'
+import { Icon } from 'frappe-ui'
 
 defineProps({
 	title: { type: String, required: true },

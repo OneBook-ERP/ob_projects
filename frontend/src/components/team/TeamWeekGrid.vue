@@ -3,14 +3,14 @@
 		<table class="w-full min-w-[860px] border-separate border-spacing-0 text-base text-ink-gray-8">
 			<thead>
 				<tr>
-					<th scope="col" class="sticky left-0 top-0 z-20 w-60 border-b border-r border-outline-gray-2 bg-surface-white px-4 py-2 text-left text-sm font-medium text-ink-gray-5">
+					<th scope="col" class="sticky left-0 top-0 z-20 w-60 border-b border-r border-outline-gray-2 bg-surface-base px-4 py-2 text-left text-sm-medium text-ink-gray-5">
 						Week of {{ formatDate(days[0], { day: 'numeric', month: 'short' }) }}
 					</th>
 					<th
 						v-for="day in days"
 						:key="day"
 						scope="col"
-						:class="['sticky top-0 z-10 border-b border-outline-gray-2 px-2 py-2 text-left text-sm font-medium', day === today ? 'bg-surface-gray-2 text-ink-gray-9' : 'bg-surface-white text-ink-gray-5']"
+						:class="['sticky top-0 z-10 border-b border-outline-gray-2 px-2 py-2 text-left text-sm font-medium', day === today ? 'bg-surface-gray-2 text-ink-gray-9' : 'bg-surface-base text-ink-gray-5']"
 					>
 						{{ formatDate(day, { weekday: 'short', day: 'numeric' }) }}
 					</th>
@@ -18,11 +18,11 @@
 			</thead>
 			<tbody>
 				<tr v-for="row in rows" :key="row.user">
-					<th scope="row" class="sticky left-0 z-10 border-b border-r border-outline-gray-1 bg-surface-white px-4 py-2 text-left font-normal">
+					<th scope="row" class="sticky left-0 z-10 border-b border-r border-outline-gray-1 bg-surface-base px-4 py-2 text-left font-normal">
 						<span class="flex items-center gap-2">
 							<Avatar :image="row.user_image || undefined" :label="row.full_name" size="sm" />
 							<span class="min-w-0">
-								<span class="block truncate text-base font-medium text-ink-gray-9">{{ row.full_name }}</span>
+								<span class="block truncate text-base-medium text-ink-gray-9">{{ row.full_name }}</span>
 								<span class="block text-sm tabular-nums text-ink-gray-5">{{ formatDuration(row.weekBookedMin) }} booked · {{ row.open_count }} open</span>
 							</span>
 						</span>
@@ -30,7 +30,7 @@
 					<td v-for="day in days" :key="day" :class="['border-b border-outline-gray-1 p-1.5 align-top', isRestDay(day) && 'bg-surface-gray-1']">
 						<button
 							type="button"
-							class="flex w-full flex-col gap-1.5 rounded-md p-2 text-left transition-colors hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+							class="flex w-full flex-col gap-1.5 rounded-5 p-2 text-left transition-colors hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
 							:aria-label="cellLabel(row, day)"
 							@click="$emit('pick-day', day)"
 						>
@@ -75,7 +75,7 @@ function isRestDay(day) {
 
 function toneText(day) {
 	const tone = loadTone(ratio(day))
-	return tone === 'red' ? 'text-ink-red-4' : day.bookedMin ? 'text-ink-gray-9' : 'text-ink-gray-4'
+	return tone === 'red' ? 'text-ink-red-7' : day.bookedMin ? 'text-ink-gray-9' : 'text-ink-gray-4'
 }
 
 function freeLabel(day) {

@@ -1,6 +1,6 @@
 <template>
-	<Dialog v-model="open" :options="{ title, size: 'md' }">
-		<template #body-content>
+	<Dialog v-model="open" :title="title" size="md">
+		<template #default>
 			<p v-if="message" class="mb-3 text-sm text-ink-gray-6">{{ message }}</p>
 			<div class="flex flex-col gap-3">
 				<FormControl v-model="reason" type="textarea" :label="label" :placeholder="placeholder" :rows="4" />
