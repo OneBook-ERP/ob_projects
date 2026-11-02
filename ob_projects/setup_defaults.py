@@ -157,6 +157,18 @@ def ensure_workspace():
 	workspace.save(ignore_permissions=True)
 
 
+def ensure_desk_logo():
+	"""Frappe copies an app's logo onto its Desk icon once, at install, and never
+	again — so a new logo would never reach Desk without this."""
+	logo = frappe.get_hooks("add_to_apps_screen", app_name="ob_projects")[0]["logo"]
+	for name in frappe.get_all(
+		"Desktop Icon", filters={"app": "ob_projects", "icon_type": "App", "logo_url": ["!=", logo]}, pluck="name"
+	):
+		icon = frappe.get_doc("Desktop Icon", name)
+		icon.logo_url = logo
+		icon.save(ignore_permissions=True)
+
+
 def ensure_streak_milestones():
 	"""Seed the perks once. After that they are the company's to change."""
 	if frappe.db.count("OB Streak Milestone"):

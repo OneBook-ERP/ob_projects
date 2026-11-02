@@ -14,7 +14,9 @@ required_apps = ["erpnext"]
 add_to_apps_screen = [
 	{
 		"name": "ob_projects",
-		"logo": "/assets/ob_projects/images/logo.svg",
+		# Bump the version whenever the logo changes: browsers and the server's asset
+		# cache keep the old file at an unchanged URL for a long time.
+		"logo": "/assets/ob_projects/images/logo.svg?v=2",
 		"title": "OB Projects",
 		"route": "/ob-projects",
 		"has_permission": "ob_projects.api.access.has_app_permission",

@@ -5,6 +5,7 @@ from ob_projects.custom_fields import get_custom_fields
 from ob_projects.notifications import ensure_notification_type
 from ob_projects.setup_defaults import (
 	convert_task_type_to_link,
+	ensure_desk_logo,
 	ensure_modules,
 	ensure_settings,
 	ensure_task_sizes,
@@ -27,3 +28,4 @@ def after_install():
 	ensure_notification_type()
 	ensure_streak_milestones()
 	ensure_workspace()
+	ensure_desk_logo()
