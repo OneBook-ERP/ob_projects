@@ -57,6 +57,8 @@
 					</div>
 				</section>
 			</template>
+
+			<ManagerDashboard v-if="session.can_manage" />
 		</div>
 	</div>
 </template>
@@ -68,6 +70,7 @@ import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import SkeletonList from '@/components/ui/SkeletonList.vue'
+import ManagerDashboard from '@/components/home/ManagerDashboard.vue'
 import StreakCard from '@/components/home/StreakCard.vue'
 import Sparkline from '@/components/ui/Sparkline.vue'
 import StatTile from '@/components/ui/StatTile.vue'

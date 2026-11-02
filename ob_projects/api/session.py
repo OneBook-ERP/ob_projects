@@ -1,6 +1,7 @@
 import frappe
 
 from ob_projects.api.access import customer_for_user, is_internal, is_system_manager
+from ob_projects.api.settings import can_manage
 
 
 @frappe.whitelist()
@@ -24,6 +25,7 @@ def get_session_user():
 		"user_image": user_image,
 		"is_internal": internal,
 		"is_system_manager": is_system_manager(),
+		"can_manage": internal and can_manage(),
 		# Only System Users can open Desk, so only they get the switcher's Desk entry.
 		"can_open_desk": frappe.db.get_value("User", user, "user_type") == "System User",
 		"customer": customer,

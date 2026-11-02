@@ -402,6 +402,14 @@ def _booked_hours(field, values, start=None, end=None):
 
 def _turnaround(project_names):
 	"""How long reviews and clients take, on average, per project."""
+	return {
+		project: {kind: round(sum(values) / len(values), 1) for kind, values in kinds.items()}
+		for project, kinds in turnaround_spans(project_names).items()
+	}
+
+
+def turnaround_spans(project_names):
+	"""Every wait for a review or a client decision, in hours, per project and kind."""
 	log = frappe.qb.DocType("Task Cycle Log")
 	task = frappe.qb.DocType("Task")
 	rows = (
@@ -430,11 +438,7 @@ def _turnaround(project_names):
 			continue
 		kind = "review" if decided == "Submitted for Review" else "client"
 		spans.setdefault(row.project, {}).setdefault(kind, []).append(time_diff_in_hours(row.timestamp, started))
-
-	return {
-		project: {kind: round(sum(values) / len(values), 1) for kind, values in kinds.items()}
-		for project, kinds in spans.items()
-	}
+	return spans
 
 
 def _submitted_days(users, start, end):
