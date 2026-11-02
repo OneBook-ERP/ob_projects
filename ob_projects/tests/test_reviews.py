@@ -3,7 +3,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import today
 
 from ob_projects.api.blocks import create_block, split_block
-from ob_projects.api.lifecycle import apply_transition
+from ob_projects.api.lifecycle import allowed_transitions, apply_transition
 from ob_projects.api.tasks import quick_add_task
 
 
@@ -78,17 +78,35 @@ class TestReviewTasks(IntegrationTestCase):
 			sorted(review.cycle_status for review in self._reviews_for(card)), ["Assigned", "Closed"]
 		)
 
-	def test_a_review_task_never_asks_for_a_review_of_its_own(self):
+	def test_a_review_task_is_done_once_reviewed_and_never_goes_to_the_client(self):
 		card = quick_add_task("Nested", self.project, assignee=self.builder)
 		self._submit(card)
 		[review] = self._reviews_for(card)
-
 		review_task = frappe.get_doc("Task", review.name)
+
 		apply_transition(review_task, "In Progress")
 		review_task.reload()
-		apply_transition(review_task, "Submitted for Review")
+		self.assertRaises(frappe.ValidationError, apply_transition, review_task, "Submitted for Review")
+		apply_transition(review_task, "Closed")
 
+		self.assertEqual(frappe.db.get_value("Task", review.name, "cycle_status"), "Closed")
 		self.assertEqual(frappe.db.count("Task", {"ob_review_for": review.name}), 0)
+		self.assertFalse(frappe.db.exists("Client UAT Queue", {"task": review.name}))
+
+	def test_a_review_task_offers_only_start_and_done(self):
+		card = quick_add_task("Offered actions", self.project, assignee=self.builder)
+		self._submit(card)
+		[review] = self._reviews_for(card)
+		review_task = frappe.get_doc("Task", review.name)
+
+		self.assertEqual(
+			[action["to_status"] for action in allowed_transitions(review_task, "Administrator")], ["In Progress"]
+		)
+		apply_transition(review_task, "In Progress")
+		review_task.reload()
+		self.assertEqual(
+			[action["to_status"] for action in allowed_transitions(review_task, "Administrator")], ["Closed"]
+		)
 
 	def test_reviews_can_be_switched_off(self):
 		self._set_review_setting(0)

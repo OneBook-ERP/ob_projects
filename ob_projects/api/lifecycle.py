@@ -73,8 +73,9 @@ def transition_task(task_name, to_status, reason=None, attachments=None):
 	return apply_transition(task, to_status, reason, actor_role=_actor_role(task), attachments=attachments)
 
 
-# Work with no client at the end of it — a part of a split task, or anything on
-# an internal project — is started and finished, and that is all. Review, UAT and
+# Work with no client at the end of it — a part of a split task, an owner's
+# review task, or anything on an internal project — is started and finished,
+# and that is all. Review, UAT and
 # sign-off belong to client work.
 SHORT_ACTIONS = {
 	"Created": [{"to_status": "In Progress", "label": "Start work"}],
@@ -221,8 +222,10 @@ def settle_for_short_flow(project):
 
 
 def _is_short(task):
-	"""Parts, and anything on an internal project, skip review and the client."""
-	if is_part(task):
+	"""Parts, review tasks, and anything on an internal project skip review and
+	the client. A review task is the owner's own check: doing it is the review,
+	so it has nothing to submit and nothing to show a client."""
+	if is_part(task) or task.get("ob_review_for"):
 		return True
 	return bool(task.project) and frappe.db.get_value("Project", task.project, "engagement") == "Internal"
 
