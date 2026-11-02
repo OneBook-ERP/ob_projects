@@ -71,15 +71,17 @@ def _overdue_by_day(users, days):
 		assigned.setdefault(row.reference_name, set()).add(row.allocated_to)
 	# Tasks already closed have no open ToDo left, so their history has to be
 	# read from the log as well or a late finish would never count.
+	# A task is finished for its assignee from the client's approval; the owner's
+	# close can come days later, and the wait should not count against them.
 	closed = {}
 	for row in frappe.get_all(
 		"Task Cycle Log",
-		filters={"to_status": "Closed", "timestamp": [">=", days[0]]},
+		filters={"to_status": ["in", DONE_STATUSES], "timestamp": [">=", days[0]]},
 		fields=["task", "timestamp"],
 		order_by="timestamp asc",
 		limit=0,
 	):
-		closed[row.task] = getdate(row.timestamp)
+		closed.setdefault(row.task, getdate(row.timestamp))
 	for row in frappe.get_all(
 		"ToDo",
 		filters={"reference_type": "Task", "status": "Closed", "allocated_to": ["in", users], "reference_name": ["in", list(closed) or [""]]},
@@ -100,7 +102,8 @@ def _overdue_by_day(users, days):
 	counts = {}
 	for task in tasks:
 		due = getdate(task.exp_end_date)
-		finished = closed.get(task.name) if task.cycle_status in DONE_STATUSES else None
+		# Done with no finish in the window means it finished before the window.
+		finished = closed.get(task.name, getdate(days[0])) if task.cycle_status in DONE_STATUSES else None
 		for day in days:
 			if due >= day:
 				continue

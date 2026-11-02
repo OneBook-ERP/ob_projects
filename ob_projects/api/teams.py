@@ -206,7 +206,9 @@ def _booked_hours(team, start, end):
 
 def _unteamed():
 	"""Work nobody has put on a team yet, so it can't quietly go missing."""
+	from ob_projects.api.boards import DONE_STATUSES
+
 	return {
 		"projects": frappe.db.count("Project", {"ob_team": ["in", [None, ""]], "status": "Open"}),
-		"tasks": frappe.db.count("Task", {"ob_team": ["in", [None, ""]], "cycle_status": ["!=", "Closed"]}),
+		"tasks": frappe.db.count("Task", {"ob_team": ["in", [None, ""]], "cycle_status": ["not in", DONE_STATUSES]}),
 	}

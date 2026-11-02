@@ -403,6 +403,28 @@ class TestBoardAPIs(IntegrationTestCase):
 		self.assertEqual(result["overdue"], 1)
 		self.assertEqual(result["completion_pct"], 50.0)
 
+	def test_a_task_the_client_approved_is_not_past_its_plan_date(self):
+		suffix = frappe.generate_hash(length=6)
+		project = frappe.get_doc(doctype="Project", project_name=f"Approved Plan {suffix}").insert()
+		user = frappe.get_doc(
+			doctype="User", email=f"approved-{suffix}@example.com", first_name="Approved", send_welcome_email=0
+		).insert(ignore_permissions=True).name
+		today = frappe.utils.today()
+
+		from frappe.desk.form.assign_to import add as assign_to
+
+		for subject, planned in (("Approved earlier", frappe.utils.add_days(today, -3)), ("Approved today", today)):
+			task = frappe.get_doc(
+				doctype="Task", subject=subject, project=project.name, planned_date=planned, cycle_status="Client Approved"
+			).insert()
+			assign_to({"doctype": "Task", "name": task.name, "assign_to": [user]})
+
+		result = get_home_summary(user=user)
+
+		self.assertEqual(result["overdue"], 0)
+		self.assertEqual(result["due_today"], 0)
+		self.assertEqual(result["completed_today"], 1)
+
 	def test_my_day_holds_todays_blocks_and_what_needs_a_place(self):
 		project = frappe.get_doc(doctype="Project", project_name="My Day Test Project").insert()
 		today = frappe.utils.today()

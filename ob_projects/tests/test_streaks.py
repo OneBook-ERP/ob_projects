@@ -3,6 +3,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from ob_projects.api.blocks import create_block
+from ob_projects.api.lifecycle import _log_transition
 from ob_projects.api.streaks import (
 	day_records,
 	get_streaks,
@@ -117,6 +118,42 @@ class TestStreaks(IntegrationTestCase):
 		self.assertFalse(records[-2]["kept"])
 		self.assertTrue(records[-2]["submitted"])
 		self.assertEqual(run_of_kept_days(records), 0)
+
+	def test_a_late_task_stops_counting_once_the_client_approves_it(self):
+		for day in self.days[:-1]:
+			self._keep(day)
+		card = quick_add_task(
+			"Approved late", self.project, assignee=self.user, exp_end_date=str(add_days(self.days[0], -1))
+		)
+		frappe.set_user("Administrator")
+		# Approved on the second day: late before it, finished from it on. The
+		# owner never closed it, so no Closed row exists.
+		frappe.db.set_value("Task", card["name"], "cycle_status", "Client Approved")
+		_log_transition(card["name"], "Client Review", "Client Approved", "Client", None)
+		frappe.db.set_value(
+			"Task Cycle Log", {"task": card["name"], "to_status": "Client Approved"}, "timestamp", f"{self.days[1]} 12:00:00"
+		)
+
+		records = self._records()
+
+		self.assertEqual(records[0]["overdue"], 1)
+		self.assertEqual([record["overdue"] for record in records[1:]], [0, 0, 0, 0])
+
+	def test_a_task_approved_before_the_window_never_counts_as_late(self):
+		card = quick_add_task(
+			"Approved long ago", self.project, assignee=self.user, exp_end_date=str(add_days(self.days[0], -30))
+		)
+		frappe.set_user("Administrator")
+		frappe.db.set_value("Task", card["name"], "cycle_status", "Client Approved")
+		_log_transition(card["name"], "Client Review", "Client Approved", "Client", None)
+		frappe.db.set_value(
+			"Task Cycle Log",
+			{"task": card["name"], "to_status": "Client Approved"},
+			"timestamp",
+			f"{add_days(self.days[0], -20)} 12:00:00",
+		)
+
+		self.assertEqual([record["overdue"] for record in self._records()], [0, 0, 0, 0, 0])
 
 	def test_today_is_reported_but_cannot_break_the_run(self):
 		for day in self.days[:-1]:

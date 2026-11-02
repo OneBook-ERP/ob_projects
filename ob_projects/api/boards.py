@@ -191,9 +191,11 @@ def get_home_summary(user=None):
 	task_names = _assigned_task_names(user) or [""]
 	mine = {"name": ["in", task_names]}
 
-	due_today = frappe.db.count("Task", {**mine, "planned_date": now, "cycle_status": ["!=", "Closed"]})
-	overdue = frappe.db.count("Task", {**mine, "planned_date": ["<", now], "cycle_status": ["!=", "Closed"]})
-	completed_today = frappe.db.count("Task", {**mine, "planned_date": now, "cycle_status": "Closed"})
+	# Client Approved is done for the assignee — only the owner's close is left —
+	# so it counts as finished here, as it does on Standup where this tile leads.
+	due_today = frappe.db.count("Task", {**mine, "planned_date": now, "cycle_status": ["not in", DONE_STATUSES]})
+	overdue = frappe.db.count("Task", {**mine, "planned_date": ["<", now], "cycle_status": ["not in", DONE_STATUSES]})
+	completed_today = frappe.db.count("Task", {**mine, "planned_date": now, "cycle_status": ["in", DONE_STATUSES]})
 	total_today = due_today + completed_today
 
 	return {
