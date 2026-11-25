@@ -1,8 +1,9 @@
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import today
+from frappe.utils import add_days, today
 
 from ob_projects.api.blocks import create_block, split_block
+from ob_projects.api.boards import get_resource_board, get_schedule
 from ob_projects.api.lifecycle import allowed_transitions, apply_transition
 from ob_projects.api.tasks import quick_add_task
 
@@ -107,6 +108,36 @@ class TestReviewTasks(IntegrationTestCase):
 		self.assertEqual(
 			[action["to_status"] for action in allowed_transitions(review_task, "Administrator")], ["Closed"]
 		)
+
+	def test_a_review_task_has_no_due_date_of_its_own(self):
+		card = quick_add_task("Dated work", self.project, assignee=self.builder, exp_end_date=add_days(today(), -2))
+		self._submit(card)
+
+		[review] = self._reviews_for(card)
+
+		# The original's date is the builder's deadline, not the reviewer's: copied
+		# across, every review of late work arrived already overdue.
+		self.assertIsNone(frappe.db.get_value("Task", review.name, "exp_end_date"))
+
+	def test_my_day_counts_reviews_instead_of_listing_them(self):
+		card = quick_add_task("Waiting on the owner", self.project, assignee=self.builder)
+		self._submit(card)
+		own = quick_add_task("The owner's own work", self.project, assignee=self.owner)
+
+		frappe.set_user(self.owner)
+		schedule = get_schedule(today())
+
+		self.assertEqual([task.name for task in schedule["unscheduled"]], [own["name"]])
+		self.assertEqual(schedule["reviews"], 1)
+
+	def test_my_tasks_leaves_reviews_to_the_review_queue(self):
+		card = quick_add_task("Reviewed elsewhere", self.project, assignee=self.builder)
+		self._submit(card)
+		own = quick_add_task("Mine to do", self.project, assignee=self.owner)
+
+		frappe.set_user(self.owner)
+
+		self.assertEqual([task.name for task in get_resource_board()], [own["name"]])
 
 	def test_reviews_can_be_switched_off(self):
 		self._set_review_setting(0)

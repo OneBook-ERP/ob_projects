@@ -16,6 +16,9 @@ DONE_STATUSES = ["Client Approved", "Closed"]
 REVIEW_STATUSES = ["Submitted for Review", "Owner Review"]
 CLIENT_STATUSES = ["UAT Queued", "Client Review"]
 BOARD_LIMIT = 500
+# A reviewer can hold a review task for every task in their queue. Those are
+# worked from the Review queue, so the personal lists leave them out.
+NOT_A_REVIEW = ["ob_review_for", "is", "not set"]
 
 
 def _assert_self_or_system_manager(user):
@@ -120,9 +123,27 @@ def get_resource_board(user=None, filters=None, limit=BOARD_LIMIT, team=None):
 		return []
 
 	return get_task_cards(
-		[["name", "in", task_names], *team_filter(team), *_task_filters(filters)],
+		[["name", "in", task_names], NOT_A_REVIEW, *team_filter(team), *_task_filters(filters)],
 		order_by="planned_date asc, exp_end_date asc",
 		limit=limit,
+	)
+
+
+@frappe.whitelist()
+def get_open_reviews():
+	"""How many review tasks wait on me. They are worked from the Review queue, so
+	My Tasks and My Day show this count instead of listing each one."""
+	return open_review_count(frappe.session.user)
+
+
+def open_review_count(user):
+	return frappe.db.count(
+		"Task",
+		{
+			"name": ["in", _assigned_task_names(user) or [""]],
+			"ob_review_for": ["is", "set"],
+			"cycle_status": ["not in", DONE_STATUSES],
+		},
 	)
 
 
@@ -244,6 +265,7 @@ def get_schedule(date, team=None):
 	return {
 		"blocks": blocks_for([user], day, day),
 		**waiting_cards(user, day, team),
+		"reviews": open_review_count(user),
 		"outside": outside_day_cards(user, day, team),
 	}
 
@@ -263,7 +285,7 @@ def waiting_cards(user, date, team=None):
 	worked_before = {row.task for row in sittings if getdate(row.entry_date) < day}
 
 	open_tasks = get_task_cards(
-		[["name", "in", task_names or [""]], ["cycle_status", "not in", DONE_STATUSES], *team_filter(team)],
+		[["name", "in", task_names or [""]], ["cycle_status", "not in", DONE_STATUSES], NOT_A_REVIEW, *team_filter(team)],
 		order_by="exp_end_date asc",
 	)
 	return {

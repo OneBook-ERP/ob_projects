@@ -153,7 +153,8 @@ def _open_review_task(task):
 		project=task.project,
 		ob_review_for=task.name,
 		task_size=settings.review_task_size or None,
-		exp_end_date=task.exp_end_date,
+		# No due date: the original's is the builder's deadline, and copied across it
+		# made every review of late work arrive already overdue.
 		priority=task.priority,
 		cycle_status="Assigned",
 	)

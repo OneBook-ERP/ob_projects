@@ -43,6 +43,12 @@
 					@dragleave="onAsideDragLeave"
 					@drop.prevent="onAsideDrop"
 				>
+					<ReviewsWaiting v-if="reviews" :count="reviews" class="mb-5">
+						<Dropdown v-if="!locked" :options="timeOptions({ title: 'Reviews' }, scheduleReviews)">
+							<Button variant="ghost" icon-left="lucide-calendar-plus" label="Book time" />
+						</Dropdown>
+					</ReviewsWaiting>
+
 					<section v-if="carriedOver.length" class="mb-5">
 						<h2 class="flex items-baseline gap-2 text-base-semibold text-ink-gray-8">
 							Carried over
@@ -222,6 +228,7 @@ import { emitChange, onChange } from '@/realtime'
 import { openCreateTask } from '@/composables/useCreate'
 import { useBlockResize } from '@/composables/useBlockResize'
 import { useQuery } from '@/composables/useQuery'
+import ReviewsWaiting from '@/components/task/ReviewsWaiting.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { addDays, dueInfo, formatTime, parseDate, toISODateTime, todayISO } from '@/design/dates'
 import { atMinutes, blockDuration, formatDuration, minutesOfDay, sizeDuration } from '@/design/schedule'
@@ -257,6 +264,7 @@ onChange('block', reload)
 const dayBlocks = computed(() => schedule.data?.blocks || [])
 const unscheduled = computed(() => schedule.data?.unscheduled || [])
 const carriedOver = computed(() => schedule.data?.carried_over || [])
+const reviews = computed(() => schedule.data?.reviews || 0)
 // Grouped as the app that sent them labels them, in the order they arrived.
 const outsideGroups = computed(() => {
 	const groups = new Map()
@@ -455,6 +463,23 @@ async function scheduleCard(card, startMin) {
 		showToast({ title: `Scheduled ${clockRange(startMin, minutes)}`, text: card.title, icon: 'lucide-check' })
 	} catch (error) {
 		showToast({ title: "Couldn't schedule it", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
+	}
+}
+
+// One sitting for the queue as a whole: booking a block per review task would
+// fill the day with them again.
+async function scheduleReviews(item, startMin) {
+	const minutes = 60
+	try {
+		await call('ob_projects.api.blocks.create_block', {
+			title: item.title,
+			from_time: toISODateTime(atMinutes(date.value, startMin)),
+			to_time: toISODateTime(atMinutes(date.value, startMin + minutes)),
+		})
+		emitChange('block')
+		showToast({ title: `Scheduled ${clockRange(startMin, minutes)}`, text: item.title, icon: 'lucide-check' })
+	} catch (error) {
+		showToast({ title: "Couldn't book review time", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	}
 }
 

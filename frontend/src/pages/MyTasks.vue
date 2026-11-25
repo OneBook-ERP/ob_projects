@@ -4,6 +4,14 @@
 			<template #controls>
 				<TeamScopeChip />
 				<BoardControls :prefs="prefs" />
+				<Button
+					v-if="reviews.data"
+					route="/owner-queue"
+					variant="subtle"
+					icon-left="lucide-circle-check"
+					:label="`${reviews.data} ${reviews.data === 1 ? 'review' : 'reviews'} waiting`"
+					title="Review tasks are worked from the Review queue, not listed here"
+				/>
 			</template>
 			<template #actions>
 				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
@@ -55,7 +63,9 @@ import SkeletonBoard from '@/components/ui/SkeletonBoard.vue'
 import { openCreateTask } from '@/composables/useCreate'
 import { useSavedView } from '@/composables/useSavedView'
 import { useTaskBoard } from '@/composables/useTaskBoard'
+import { useQuery } from '@/composables/useQuery'
 import { useViewPrefs } from '@/composables/useViewPrefs'
+import { onChange } from '@/realtime'
 import { dayDiff } from '@/design/dates'
 import { isDone } from '@/design/status'
 import { session } from '@/stores/session'
@@ -69,6 +79,8 @@ const board = useTaskBoard('ob_projects.api.boards.get_resource_board', () => ({
 	team: teams.current,
 }))
 const { currentState } = useSavedView(prefs)
+const reviews = useQuery('ob_projects.api.boards.get_open_reviews')
+onChange('task', reviews.reload)
 
 const tasks = computed(() => board.data || [])
 const hasFilters = computed(() => Object.values(prefs.filters).some(Boolean))
