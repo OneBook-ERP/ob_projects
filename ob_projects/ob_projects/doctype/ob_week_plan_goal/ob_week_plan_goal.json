@@ -1,0 +1,49 @@
+{
+    "name": "OB Week Plan Goal",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "istable": 1,
+    "fields": [
+        {
+            "fieldname": "title",
+            "fieldtype": "Data",
+            "label": "Goal",
+            "reqd": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "planned_hours",
+            "fieldtype": "Float",
+            "label": "Planned Hours",
+            "in_list_view": 1,
+            "description": "For a goal with no tasks; a goal's tasks carry their own hours."
+        },
+        {
+            "fieldname": "done",
+            "fieldtype": "Check",
+            "label": "Done",
+            "in_list_view": 1,
+            "description": "Ticked by hand. A goal whose tasks are all done counts as done anyway."
+        },
+        {
+            "fieldname": "carried_over",
+            "fieldtype": "Check",
+            "label": "Carried Over"
+        },
+        {
+            "fieldname": "note",
+            "fieldtype": "Small Text",
+            "label": "Note"
+        },
+        {
+            "fieldname": "key",
+            "fieldtype": "Data",
+            "label": "Key",
+            "reqd": 1,
+            "hidden": 1,
+            "description": "Ties tasks to this goal; set before the goal is first saved, so a row name cannot serve."
+        }
+    ],
+    "permissions": []
+}

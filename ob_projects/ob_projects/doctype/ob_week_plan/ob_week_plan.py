@@ -13,6 +13,7 @@ class OBWeekPlan(Document):
 
 		self.week_start = week_start(self.week_start)
 		self._one_per_week()
+		self._clean_goals()
 		self._clean_items()
 
 	def _one_per_week(self):
@@ -22,7 +23,20 @@ class OBWeekPlan(Document):
 		if other:
 			frappe.throw(_("{0} already has a plan for this week.").format(self.user))
 
+	def _clean_goals(self):
+		keys = set()
+		for row in list(self.goals):
+			row.title = (row.title or "").strip()
+			if not row.title:
+				self.remove(row)
+				continue
+			if not row.key or row.key in keys:
+				row.key = frappe.generate_hash(length=10)
+			keys.add(row.key)
+			row.planned_hours = max(flt(row.planned_hours), 0)
+
 	def _clean_items(self):
+		keys = {row.key for row in self.goals}
 		seen = set()
 		for row in list(self.items):
 			if row.task in seen:
@@ -30,3 +44,6 @@ class OBWeekPlan(Document):
 				continue
 			seen.add(row.task)
 			row.planned_hours = max(flt(row.planned_hours), 0)
+			# A task whose goal was removed stays in the plan on its own.
+			if row.goal and row.goal not in keys:
+				row.goal = None

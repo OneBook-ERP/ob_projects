@@ -20,7 +20,7 @@
 				<TeamWeek v-if="tab === 'team'" :week-start="weekStart" @open="openPerson" />
 				<AsyncState v-else :status="week.status" :error="week.error" @retry="week.reload">
 					<WeekPlanEditor v-if="tab === 'plan'" :week="week.data" :saving="saving" @save="savePlan" />
-					<WeekReview v-else :week="week.data" :saving="saving" @review="saveReview" @carry="carry" />
+					<WeekReview v-else :week="week.data" :saving="saving" @review="saveReview" @carry="carry" @mark="markGoal" />
 				</AsyncState>
 			</div>
 		</div>
@@ -111,8 +111,12 @@ async function run(method, params, done) {
 	}
 }
 
-function savePlan({ items, note }) {
-	run('ob_projects.api.week_plans.save_week_plan', { items: JSON.stringify(items), note }, 'Plan saved')
+function savePlan({ goals, items, note }) {
+	run('ob_projects.api.week_plans.save_week_plan', { goals: JSON.stringify(goals), items: JSON.stringify(items), note }, 'Plan saved')
+}
+
+function markGoal(key, done) {
+	run('ob_projects.api.week_plans.mark_goal', { key, done: done ? 1 : 0 }, done ? 'Goal done' : 'Goal reopened')
 }
 
 function saveReview(note) {

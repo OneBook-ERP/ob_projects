@@ -61,7 +61,7 @@ const form = reactive(blankForm())
 
 function blankForm(defaults = {}) {
 	return {
-		subject: '',
+		subject: defaults.subject || '',
 		project: defaults.project || null,
 		assignees: defaults.assignee ? [defaults.assignee] : [],
 		priority: defaults.priority || null,
@@ -112,7 +112,8 @@ async function submit() {
 		state.open = false
 		emitChange('task', card.name)
 		showToast({ title: 'Task created', text: card.subject, icon: 'lucide-check' })
-		openTask(card.name)
+		if (state.onCreated) state.onCreated(card)
+		else openTask(card.name)
 	} catch (error) {
 		showToast({ title: "Couldn't create the task", text: error.message, icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
 	} finally {

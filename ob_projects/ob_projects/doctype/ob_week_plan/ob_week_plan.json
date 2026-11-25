@@ -48,9 +48,15 @@
             "label": "Plan Note"
         },
         {
+            "fieldname": "goals",
+            "fieldtype": "Table",
+            "label": "Goals",
+            "options": "OB Week Plan Goal"
+        },
+        {
             "fieldname": "items",
             "fieldtype": "Table",
-            "label": "Committed Work",
+            "label": "Committed Tasks",
             "options": "OB Week Plan Item"
         },
         {
@@ -79,8 +85,23 @@
         }
     ],
     "permissions": [
-        {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
-        {"role": "Projects Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
-        {"role": "Projects User", "read": 1}
+        {
+            "role": "System Manager",
+            "read": 1,
+            "write": 1,
+            "create": 1,
+            "delete": 1
+        },
+        {
+            "role": "Projects Manager",
+            "read": 1,
+            "write": 1,
+            "create": 1,
+            "delete": 1
+        },
+        {
+            "role": "Projects User",
+            "read": 1
+        }
     ]
 }

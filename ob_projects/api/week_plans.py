@@ -26,6 +26,7 @@ def get_week(user=None, week=None):
 	start = week_start(week or today())
 	plan = _plan(user, start)
 	items = _plan_cards(plan)
+	goals = plan.goals if plan else []
 	planned = {item.name for item in items}
 	return {
 		"user": user,
@@ -35,26 +36,63 @@ def get_week(user=None, week=None):
 		"closed": getdate(today()) > week_end(start),
 		"capacity_hours": flt(plan.capacity_hours) if plan else capacity(start),
 		"plan": _plan_header(plan),
+		"goals": [_goal_dict(goal) for goal in goals],
 		"items": items,
 		"candidates": [card for card in _open_cards(user) if card.name not in planned],
-		"review": week_review(user, start, week_end(start), items),
+		"review": week_review(user, start, week_end(start), items, goals),
 	}
 
 
 @frappe.whitelist(methods=["POST"])
-def save_week_plan(user=None, week=None, items=None, note=None):
+def save_week_plan(user=None, week=None, items=None, note=None, goals=None):
+	"""Replace the plan's goals and tasks. A task names its goal by the goal's key;
+	without one it is planned on its own."""
 	user = _person(user)
 	start = week_start(week or today())
 	plan = _plan(user, start) or _new_plan(user, start)
 	carried = {row.task for row in plan.items if row.carried_over}
+	carried_goals = {row.key for row in plan.goals if row.carried_over}
+	if goals is not None:
+		plan.set("goals", [])
+		for goal in frappe.parse_json(goals) or []:
+			plan.append(
+				"goals",
+				{
+					"key": goal.get("key"),
+					"title": goal.get("title"),
+					"note": goal.get("note"),
+					"planned_hours": flt(goal.get("planned_hours")),
+					"done": cint(goal.get("done")),
+					"carried_over": goal.get("key") in carried_goals,
+				},
+			)
 	plan.set("items", [])
 	for item in frappe.parse_json(items) or []:
 		plan.append(
 			"items",
-			{"task": item["task"], "planned_hours": flt(item.get("planned_hours")), "carried_over": item["task"] in carried},
+			{
+				"task": item["task"],
+				"planned_hours": flt(item.get("planned_hours")),
+				"goal": item.get("goal") or None,
+				"carried_over": item["task"] in carried,
+			},
 		)
 	plan.note = note if note is not None else plan.note
 	plan.planned_by = frappe.session.user
+	plan.save(ignore_permissions=True)
+	return get_week(user, start)
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_goal(user=None, week=None, key=None, done=1):
+	"""Tick a goal done, or untick it, from the review."""
+	user = _person(user)
+	start = week_start(week or today())
+	plan = _plan(user, start)
+	goal = next((row for row in (plan.goals if plan else []) if row.key == key), None)
+	if not goal:
+		frappe.throw(_("That goal is not in this week's plan."))
+	goal.done = cint(done)
 	plan.save(ignore_permissions=True)
 	return get_week(user, start)
 
@@ -83,17 +121,34 @@ def carry_over(user=None, week=None):
 	following = add_days(start, 7)
 	plan = _plan(user, following) or _new_plan(user, following)
 	already = {row.task for row in plan.items}
-	for row in review["items"]:
+	titles = {row.title for row in plan.goals}
+	for goal in review["goals"]:
+		if goal["done"] or goal["title"] in titles:
+			continue
+		key = frappe.generate_hash(length=10)
+		plan.append(
+			"goals",
+			{"key": key, "title": goal["title"], "note": goal["note"], "carried_over": 1,
+			 "planned_hours": 0 if goal["tasks"] else goal["planned_hours"]},
+		)
+		_carry_tasks(plan, goal["tasks"], already, key)
+	_carry_tasks(plan, review["loose"], already, None)
+	plan.planned_by = plan.planned_by or frappe.session.user
+	plan.save(ignore_permissions=True)
+	return get_week(user, following)
+
+
+def _carry_tasks(plan, rows, already, goal):
+	"""Unfinished tasks into next week's plan, with the hours still left on them."""
+	for row in rows:
 		if row["done"] or row["name"] in already:
 			continue
 		left = flt(row["planned_hours"]) - flt(row["booked_hours"])
 		plan.append(
 			"items",
-			{"task": row["name"], "planned_hours": left if left > 0 else row["planned_hours"], "carried_over": 1},
+			{"task": row["name"], "planned_hours": left if left > 0 else row["planned_hours"], "carried_over": 1, "goal": goal},
 		)
-	plan.planned_by = plan.planned_by or frappe.session.user
-	plan.save(ignore_permissions=True)
-	return get_week(user, following)
+		already.add(row["name"])
 
 
 @frappe.whitelist()
@@ -118,8 +173,8 @@ def get_team_week(team=None, week=None):
 	people = []
 	for user in users:
 		plan = plans.get(user)
-		items = _plan_cards(frappe.get_doc("OB Week Plan", plan.name)) if plan else []
-		review = week_review(user, start, end, items)["totals"] if plan else None
+		doc = frappe.get_doc("OB Week Plan", plan.name) if plan else None
+		review = week_review(user, start, end, _plan_cards(doc), doc.goals)["totals"] if doc else None
 		people.append(
 			{
 				**info[user],
@@ -182,6 +237,10 @@ def _plan_header(plan):
 	}
 
 
+def _goal_dict(goal):
+	return {key: goal.get(key) for key in ("key", "title", "note", "planned_hours", "done", "carried_over")}
+
+
 def _plan_cards(plan):
 	if not plan or not plan.items:
 		return []
@@ -192,6 +251,7 @@ def _plan_cards(plan):
 		if card:
 			card.planned_hours = flt(row.planned_hours)
 			card.carried_over = row.carried_over
+			card.goal = row.goal
 			items.append(card)
 	return items
 

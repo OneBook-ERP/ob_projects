@@ -2,7 +2,7 @@
 	<div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
 		<section class="flex flex-col gap-3" aria-labelledby="week-committed">
 			<header class="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 id="week-committed" class="text-base-semibold text-ink-gray-8">Committed this week</h2>
+				<h2 id="week-committed" class="text-base-semibold text-ink-gray-8">This week's plan</h2>
 				<span :class="['text-sm tabular-nums', overbooked ? 'text-ink-red-7' : 'text-ink-gray-5']">
 					{{ plannedHours }}h of {{ week.capacity_hours }}h
 				</span>
@@ -11,24 +11,33 @@
 				<span :class="overbooked ? 'bg-red-500' : load >= 60 ? 'bg-green-500' : 'bg-amber-500'" :style="{ width: `${Math.min(100, load)}%` }" />
 			</span>
 
-			<EmptyState v-if="!draft.length" icon="lucide-calendar-range" title="Nothing committed yet" message="Add the tasks this week is for from the list beside." />
-			<ul v-else class="divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-2">
-				<li v-for="(item, index) in draft" :key="item.name" class="flex items-center gap-3 px-3 py-2">
-					<button type="button" class="min-w-0 flex-1 text-left" @click="openTask(item.name)">
-						<span class="block truncate text-base-medium text-ink-gray-9">{{ item.subject }}</span>
-						<span class="flex items-center gap-2 text-sm text-ink-gray-5">
-							<StatusDot :status="item.cycle_status" />
-							<span class="truncate">{{ item.project_name }}</span>
-							<Chip v-if="item.carried_over" tone="amber" label="Carried over" />
-						</span>
-					</button>
-					<div class="w-20">
-						<FormControl v-model="item.planned_hours" type="number" min="0" step="0.5" :aria-label="`Hours for ${item.subject}`" @update:model-value="dirty = true" />
-					</div>
-					<span class="text-sm text-ink-gray-5">h</span>
-					<Button variant="ghost" icon="lucide-x" :label="`Remove ${item.subject}`" @click="remove(index)" />
-				</li>
-			</ul>
+			<GoalCard
+				v-for="(goal, index) in goals"
+				:key="goal.key"
+				:goal="goal"
+				:tasks="items.filter((item) => item.goal === goal.key)"
+				:candidates="available"
+				@change="dirty = true"
+				@remove="removeGoal(index)"
+				@add-task="(name) => addTask(name, goal.key)"
+				@remove-task="removeTask"
+				@new-task="newTask(goal)"
+				@make-task="newTask(goal, goal.title)"
+			/>
+			<Button class="self-start" icon-left="lucide-target" label="Add a goal" @click="addGoal" />
+
+			<section v-if="loose.length" class="flex flex-col gap-2" aria-labelledby="week-loose">
+				<h3 id="week-loose" class="text-sm-medium text-ink-gray-6">Other tasks</h3>
+				<ul class="divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-2">
+					<PlanTaskRow v-for="item in loose" :key="item.name" :item="item" @change="dirty = true" @remove="removeTask(item)" />
+				</ul>
+			</section>
+			<EmptyState
+				v-if="!goals.length && !loose.length"
+				icon="lucide-calendar-range"
+				title="Nothing planned yet"
+				message="Add a goal for what this week should close — with tasks under it, or none — or add tasks from the list beside."
+			/>
 
 			<FormControl v-model="note" type="textarea" label="Plan note (optional)" :rows="2" placeholder="What this week is about" @update:model-value="dirty = true" />
 			<div class="flex items-center gap-2">
@@ -53,7 +62,9 @@
 							<Chip v-if="dueInfo(card.exp_end_date)" :tone="dueInfo(card.exp_end_date).tone" :label="dueInfo(card.exp_end_date).label" />
 						</span>
 					</button>
-					<Button icon-left="lucide-plus" :label="`${card.suggested_hours}h`" :title="`Commit ${card.subject} for ${card.suggested_hours}h`" @click="add(card)" />
+					<Dropdown :options="addOptions(card)">
+						<Button icon-left="lucide-plus" :label="`${card.suggested_hours}h`" :title="`Plan ${card.subject}`" />
+					</Dropdown>
 				</li>
 			</ul>
 		</section>
@@ -62,10 +73,12 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, FormControl } from 'frappe-ui'
+import { Button, Dropdown, FormControl } from 'frappe-ui'
 import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import StatusDot from '@/components/ui/StatusDot.vue'
+import GoalCard from '@/components/week/GoalCard.vue'
+import PlanTaskRow from '@/components/week/PlanTaskRow.vue'
+import { openCreateTask } from '@/composables/useCreate'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
 import { meta, useMeta } from '@/stores/meta'
@@ -78,45 +91,105 @@ const emit = defineEmits(['save'])
 
 const { openTask } = useTaskDrawer()
 useMeta()
-const draft = ref([])
+const goals = ref([])
+const items = ref([])
 const note = ref('')
 const dirty = ref(false)
+// Tasks made from this screen before it is saved, so they can be planned at once.
+const created = ref([])
 
 // Reset the draft whenever a different week or person loads, or a save returns.
 watch(
 	() => props.week,
 	(week) => {
-		draft.value = week.items.map((item) => ({ ...item }))
+		goals.value = (week.goals || []).map((goal) => ({ ...goal }))
+		items.value = week.items.map((item) => ({ ...item }))
 		note.value = week.plan?.note || ''
 		dirty.value = false
+		created.value = []
 	},
 	{ immediate: true },
 )
 
-const inDraft = computed(() => new Set(draft.value.map((item) => item.name)))
-const available = computed(() => [
-	...props.week.candidates.filter((card) => !inDraft.value.has(card.name)),
-	// Removed from the draft but not saved yet: offer it back.
-	...props.week.items.filter((item) => !inDraft.value.has(item.name)).map((item) => ({ ...item, suggested_hours: item.planned_hours })),
+const inPlan = computed(() => new Set(items.value.map((item) => item.name)))
+const loose = computed(() => items.value.filter((item) => !item.goal))
+const pool = computed(() => [
+	...props.week.candidates,
+	// Taken out of the plan but not saved yet: offer it back.
+	...props.week.items.map((item) => ({ ...item, suggested_hours: item.planned_hours })),
+	...created.value,
 ])
-const plannedHours = computed(() => Math.round(draft.value.reduce((sum, item) => sum + Number(item.planned_hours || 0), 0) * 10) / 10)
+const available = computed(() => {
+	const seen = new Set()
+	return pool.value.filter((card) => !inPlan.value.has(card.name) && !seen.has(card.name) && seen.add(card.name))
+})
+const plannedHours = computed(() => {
+	const goalHours = goals.value.filter((goal) => !items.value.some((item) => item.goal === goal.key))
+	const total = [...goalHours, ...items.value].reduce((sum, row) => sum + Number(row.planned_hours || 0), 0)
+	return Math.round(total * 10) / 10
+})
 const load = computed(() => (props.week.capacity_hours ? Math.round((plannedHours.value / props.week.capacity_hours) * 100) : 0))
 const overbooked = computed(() => plannedHours.value > props.week.capacity_hours)
 const plannerName = computed(() => meta.users.find((person) => person.user === props.week.plan.planned_by)?.full_name || props.week.plan.planned_by)
 
-function add(card) {
-	draft.value.push({ ...card, planned_hours: card.suggested_hours })
+function newKey() {
+	return Math.random().toString(36).slice(2, 12)
+}
+
+function addGoal() {
+	goals.value.push({ key: newKey(), title: '', note: '', planned_hours: 0, done: 0 })
 	dirty.value = true
 }
 
-function remove(index) {
-	draft.value.splice(index, 1)
+function removeGoal(index) {
+	const [goal] = goals.value.splice(index, 1)
+	// Its tasks stay in the plan, on their own.
+	for (const item of items.value) if (item.goal === goal.key) item.goal = null
 	dirty.value = true
+}
+
+function addTask(name, goal = null) {
+	const card = pool.value.find((candidate) => candidate.name === name)
+	if (!card || inPlan.value.has(name)) return
+	items.value.push({ ...card, planned_hours: card.suggested_hours ?? 1, goal })
+	dirty.value = true
+}
+
+function removeTask(item) {
+	items.value = items.value.filter((row) => row.name !== item.name)
+	dirty.value = true
+}
+
+function addOptions(card) {
+	return [
+		{ label: 'On its own', icon: 'lucide-square-check', onClick: () => addTask(card.name) },
+		...goals.value.filter((goal) => goal.title).map((goal) => ({ label: `Under “${goal.title}”`, icon: 'lucide-target', onClick: () => addTask(card.name, goal.key) })),
+	]
+}
+
+// A task thought of while planning is created for this person and lands in the
+// goal straight away; the plan is saved so the new task is not lost on leaving.
+function newTask(goal, subject = '') {
+	openCreateTask(
+		{ assignee: props.week.user, subject },
+		{
+			onCreated: (card) => {
+				created.value.push({ ...card, suggested_hours: card.size_minutes ? card.size_minutes / 60 : 1 })
+				addTask(card.name, goal.key)
+				if (subject && goal.planned_hours) {
+					items.value.find((item) => item.name === card.name).planned_hours = goal.planned_hours
+					goal.planned_hours = 0
+				}
+				save()
+			},
+		},
+	)
 }
 
 function save() {
 	emit('save', {
-		items: draft.value.map((item) => ({ task: item.name, planned_hours: Number(item.planned_hours || 0) })),
+		goals: goals.value.filter((goal) => goal.title.trim()),
+		items: items.value.map((item) => ({ task: item.name, planned_hours: Number(item.planned_hours || 0), goal: item.goal || null })),
 		note: note.value,
 	})
 }

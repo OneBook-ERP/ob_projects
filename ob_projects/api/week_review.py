@@ -7,7 +7,9 @@ from frappe.utils import flt, getdate, time_diff_in_hours
 from ob_projects.api.boards import DONE_STATUSES
 
 
-def week_review(user, start, end, items):
+def week_review(user, start, end, items, goals=()):
+	"""The plan's goals and tasks set against the week. A goal is done when ticked,
+	or when it has tasks and every one of them is done."""
 	hours, other_hours = _hours_by_task(user, start, end)
 	finished = _finished_on([item.name for item in items] + list(hours))
 	planned = {item.name for item in items}
@@ -18,6 +20,7 @@ def week_review(user, start, end, items):
 			"subject": item.subject,
 			"project_name": item.project_name,
 			"cycle_status": item.cycle_status,
+			"goal": item.goal,
 			"planned_hours": flt(item.planned_hours),
 			"booked_hours": round(hours.get(item.name, 0), 2),
 			"done": _done_by(item.cycle_status, finished.get(item.name), end),
@@ -25,18 +28,40 @@ def week_review(user, start, end, items):
 		}
 		for item in items
 	]
+	goal_rows = [_goal_row(goal, [row for row in rows if row["goal"] == goal.key]) for goal in goals]
+	loose = [row for row in rows if not row["goal"]]
 	unplanned = _unplanned(hours, planned, finished, end)
 	return {
 		"items": rows,
+		"goals": goal_rows,
+		"loose": loose,
 		"unplanned": unplanned,
 		"totals": {
-			"committed": len(rows),
-			"completed": sum(1 for row in rows if row["done"]),
-			"planned_hours": round(sum(row["planned_hours"] for row in rows), 2),
+			# What was committed is each goal plus each task planned on its own.
+			"committed": len(goal_rows) + len(loose),
+			"completed": sum(1 for row in goal_rows + loose if row["done"]),
+			"planned_hours": round(sum(flt(goal.planned_hours) for goal in goals) + sum(row["planned_hours"] for row in rows), 2),
 			"booked_planned_hours": round(sum(row["booked_hours"] for row in rows), 2),
 			"booked_unplanned_hours": round(sum(row["booked_hours"] for row in unplanned), 2),
 			"other_hours": round(other_hours, 2),
 		},
+	}
+
+
+def _goal_row(goal, tasks):
+	tasks_done = sum(1 for task in tasks if task["done"])
+	return {
+		"key": goal.key,
+		"title": goal.title,
+		"note": goal.note,
+		"ticked": bool(goal.done),
+		"done": bool(goal.done) or (bool(tasks) and tasks_done == len(tasks)),
+		"carried_over": goal.carried_over,
+		"tasks": tasks,
+		"tasks_done": tasks_done,
+		"tasks_total": len(tasks),
+		"planned_hours": round(flt(goal.planned_hours) + sum(task["planned_hours"] for task in tasks), 2),
+		"booked_hours": round(sum(task["booked_hours"] for task in tasks), 2),
 	}
 
 

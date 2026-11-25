@@ -10,6 +10,7 @@ from ob_projects.api.week_plans import (
 	carry_over,
 	get_team_week,
 	get_week,
+	mark_goal,
 	save_week_plan,
 	save_week_review,
 	week_end,
@@ -168,3 +169,72 @@ class TestWeekPlans(IntegrationTestCase):
 
 		frappe.set_user(self.meera)
 		self.assertRaises(frappe.PermissionError, get_team_week, team=f"Week Team {self.suffix}", week=str(self.week))
+
+	def _plan_goals(self, goals, items=(), user=None):
+		user = user or self.meera
+		frappe.set_user(user)
+		week = save_week_plan(
+			user=user,
+			week=str(self.week),
+			goals=frappe.as_json(goals),
+			items=frappe.as_json([{"task": t, "planned_hours": h, "goal": g} for t, h, g in items]),
+		)
+		frappe.set_user("Administrator")
+		return week
+
+	def test_a_goal_needs_no_task_and_is_done_when_ticked(self):
+		self._plan_goals([{"key": "calls", "title": "Call five leads", "planned_hours": 3}])
+
+		frappe.set_user(self.meera)
+		before = get_week(week=str(self.week))["review"]
+		after = mark_goal(week=str(self.week), key="calls", done=1)["review"]
+
+		self.assertEqual(before["goals"][0]["title"], "Call five leads")
+		self.assertEqual((before["totals"]["committed"], before["totals"]["completed"]), (1, 0))
+		self.assertEqual(before["totals"]["planned_hours"], 3)
+		self.assertTrue(after["goals"][0]["done"])
+		self.assertEqual(after["totals"]["completed"], 1)
+
+	def test_a_goal_with_tasks_shows_progress_and_is_done_when_they_all_are(self):
+		first, second = self._task("Close UAT one"), self._task("Close UAT two")
+		week = self._plan_goals(
+			[{"key": "uat", "title": "Close the UAT backlog"}],
+			[(first, 2, "uat"), (second, 3, "uat")],
+		)
+		self.assertEqual([item["goal"] for item in week["items"]], ["uat", "uat"])
+		for status in ("In Progress", "Closed"):
+			apply_transition(frappe.get_doc("Task", first), status)
+
+		frappe.set_user(self.meera)
+		goal = get_week(week=str(self.week))["review"]["goals"][0]
+		self.assertEqual((goal["tasks_done"], goal["tasks_total"], goal["done"]), (1, 2, False))
+
+		frappe.set_user("Administrator")
+		for status in ("In Progress", "Closed"):
+			apply_transition(frappe.get_doc("Task", second), status)
+		frappe.set_user(self.meera)
+		self.assertTrue(get_week(week=str(self.week))["review"]["goals"][0]["done"])
+
+	def test_a_task_whose_goal_is_gone_stays_on_its_own(self):
+		task = self._task("Orphaned")
+
+		week = self._plan_goals([], [(task, 2, "missing")])
+
+		self.assertIsNone(week["items"][0]["goal"])
+		self.assertEqual(week["review"]["totals"]["committed"], 1)
+
+	def test_an_unfinished_goal_carries_over_with_only_its_unfinished_tasks(self):
+		done, left = self._task("Done part"), self._task("Left part")
+		self._plan_goals(
+			[{"key": "uat", "title": "Close the UAT backlog"}, {"key": "demo", "title": "Prepare the demo", "planned_hours": 2, "done": 1}],
+			[(done, 2, "uat"), (left, 4, "uat")],
+		)
+		for status in ("In Progress", "Closed"):
+			apply_transition(frappe.get_doc("Task", done), status)
+
+		frappe.set_user(self.meera)
+		following = carry_over(week=str(self.week))
+
+		self.assertEqual([(goal["title"], goal["carried_over"]) for goal in following["goals"]], [("Close the UAT backlog", 1)])
+		key = following["goals"][0]["key"]
+		self.assertEqual([(item["name"], item["goal"]) for item in following["items"]], [(left, key)])
