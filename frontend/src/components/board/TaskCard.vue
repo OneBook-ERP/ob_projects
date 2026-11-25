@@ -22,6 +22,9 @@
 			<Chip v-if="task.ob_module" icon="lucide-layers" :label="task.ob_module" />
 			<Chip v-if="task.parts_total" icon="lucide-split" :label="`${task.parts_done}/${task.parts_total} parts`" title="Split between people" />
 			<Chip v-if="due" :tone="due.tone" icon="lucide-calendar" :label="due.label" :title="due.title" />
+			<!-- Standup cards carry the reasons they are on the radar. -->
+			<Chip v-if="task.reasons?.includes('slipped')" tone="amber" icon="lucide-history" label="Slipped" :title="REASONS.slipped.hint" />
+			<Chip v-if="task.reasons?.[0] === 'planned'" icon="lucide-calendar-check" label="Today" :title="REASONS.planned.hint" />
 			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
 				<Chip tone="red" icon="lucide-rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
 			</Tooltip>
@@ -64,6 +67,7 @@ import AvatarStack from '@/components/ui/AvatarStack.vue'
 import AssigneePicker from './AssigneePicker.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
+import { REASONS } from '@/design/reasons'
 import { priorityMeta, priorityOnCard } from '@/design/priority'
 import { isDone, statusLabel } from '@/design/status'
 import { sizeLabel, useMeta } from '@/stores/meta'
@@ -94,6 +98,7 @@ const hasChips = computed(
 		props.task.task_size ||
 		priorityOnCard(props.task.priority) ||
 		due.value ||
+		props.task.reasons?.length ||
 		(!props.forClient && (props.task.bounce_count || props.task.needs_clarification)),
 )
 </script>

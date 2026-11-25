@@ -1,14 +1,26 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="Standup" :subtitle="subtitle">
-			<template v-if="session.is_system_manager" #controls>
-				<div class="w-56 2xl:w-72">
+			<template #controls>
+				<TabButtons v-model="prefs.view" :options="VIEWS" />
+				<template v-if="prefs.view === 'board'">
+					<TeamScopeChip />
+					<TabButtons v-model="prefs.groupBy" :options="GROUPINGS" />
+				</template>
+				<div v-else-if="session.is_system_manager" class="w-56 2xl:w-72">
 					<Picker :model-value="person" :options="userOptions()" placeholder="Me" @update:model-value="(value) => (person = value)" />
 				</div>
 			</template>
 		</PageHeader>
 
-		<div class="min-h-0 flex-1 overflow-auto">
+		<AsyncState v-if="prefs.view === 'board'" :status="team.status" :error="team.error" :empty="!teamTasks.length" @retry="team.reload">
+			<template #empty>
+				<EmptyState icon="lucide-circle-check" title="Clear runway" message="Nobody on this team has anything planned today or stuck." />
+			</template>
+			<KanbanBoard :tasks="teamTasks" :group-by="prefs.groupBy" show-project />
+		</AsyncState>
+
+		<div v-else class="min-h-0 flex-1 overflow-auto">
 			<AsyncState :status="radar.status" :error="radar.error" :empty="!tasks.length" @retry="radar.reload">
 				<template #empty>
 					<EmptyState icon="lucide-circle-check" title="Clear runway" message="Nothing planned for today and nothing stuck." />
@@ -47,26 +59,52 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { TabButtons } from 'frappe-ui'
+import KanbanBoard from '@/components/board/KanbanBoard.vue'
+import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import Picker from '@/components/ui/Picker.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
+import { useQuery } from '@/composables/useQuery'
 import { useTaskBoard } from '@/composables/useTaskBoard'
+import { useViewPrefs } from '@/composables/useViewPrefs'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo, formatDate, todayISO } from '@/design/dates'
 import { REASON_ORDER, REASONS } from '@/design/reasons'
 import { useMeta, userOptions } from '@/stores/meta'
 import { session } from '@/stores/session'
+import { useTeams } from '@/stores/teams'
+import { onChange } from '@/realtime'
 
 const { openTask } = useTaskDrawer()
 if (session.is_system_manager) useMeta()
 
+const VIEWS = [
+	{ label: 'Mine', value: 'list' },
+	{ label: 'Team board', value: 'board' },
+]
+const GROUPINGS = [
+	{ label: 'Person', value: 'assignee' },
+	{ label: 'Project', value: 'project' },
+	{ label: 'Status', value: 'status' },
+]
+
+const prefs = useViewPrefs('standup', { view: 'list', groupBy: 'assignee' })
+const teams = useTeams()
+
 const person = ref(null)
 const radar = useTaskBoard('ob_projects.api.boards.get_standup_radar', () => ({ user: person.value, date: todayISO() }))
+const team = useQuery('ob_projects.api.standup.get_team_standup', () => ({ team: teams.current, date: todayISO() }), {
+	enabled: () => prefs.view === 'board',
+})
+onChange('task', team.reload)
+onChange('block', team.reload)
 
 const tasks = computed(() => radar.data || [])
+const teamTasks = computed(() => team.data || [])
 
 // Each task is discussed once, under its most pressing reason.
 const sections = computed(() =>
@@ -79,8 +117,10 @@ const sections = computed(() =>
 
 const subtitle = computed(() => {
 	const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
-	if (!radar.loaded) return date
-	const stuck = tasks.value.filter((task) => task.reasons[0] !== 'planned').length
-	return `${date} · ${tasks.value.length} on the radar${stuck ? ` · ${stuck} need a word` : ''}`
+	const source = prefs.view === 'board' ? team : radar
+	if (!source.loaded) return date
+	const shown = prefs.view === 'board' ? teamTasks : tasks
+	const stuck = shown.value.filter((task) => task.reasons[0] !== 'planned').length
+	return `${date} · ${shown.value.length} on the radar${stuck ? ` · ${stuck} need a word` : ''}`
 })
 </script>

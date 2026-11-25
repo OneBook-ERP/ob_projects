@@ -1,0 +1,97 @@
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, today
+
+from ob_projects.api.blocks import create_block
+from ob_projects.api.lifecycle import apply_transition
+from ob_projects.api.standup import get_team_standup
+from ob_projects.api.tasks import quick_add_task
+from ob_projects.api.teams import save_team
+from ob_projects.tests.test_teams import _company
+
+
+class TestTeamStandup(IntegrationTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.suffix = frappe.generate_hash(length=6)
+		self.anna = self._member("anna")
+		self.ravi = self._member("ravi")
+		self.outsider = self._member("outsider")
+		self.project = frappe.get_doc(
+			doctype="Project", project_name=f"Standup Project {self.suffix}"
+		).insert().name
+		save_team(team_name=f"Standup Team {self.suffix}", members=frappe.as_json([self.anna, self.ravi]))
+		self.team = f"Standup Team {self.suffix}"
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def _member(self, prefix):
+		email = f"standup-{prefix}-{self.suffix}@example.com"
+		user = frappe.get_doc(
+			doctype="User", email=email, first_name=prefix.title(), send_welcome_email=0
+		).insert(ignore_permissions=True)
+		user.add_roles("Projects User")
+		if not frappe.db.exists("Gender", "Other"):
+			frappe.get_doc(doctype="Gender", gender="Other").insert(ignore_permissions=True)
+		frappe.get_doc(
+			doctype="Employee",
+			first_name=prefix.title(),
+			gender="Other",
+			date_of_birth="1990-01-01",
+			date_of_joining="2024-01-01",
+			company=_company(),
+			status="Active",
+			user_id=email,
+			create_user_permission=0,
+		).insert(ignore_permissions=True)
+		return email
+
+	def _book(self, card, user, day):
+		frappe.set_user(user)
+		create_block(f"{day} 10:00:00", f"{day} 11:00:00", task=card["name"])
+		frappe.set_user("Administrator")
+
+	def _board(self):
+		return {row.name: row.reasons for row in get_team_standup(team=self.team)}
+
+	def test_the_board_holds_everyone_on_the_team(self):
+		annas = quick_add_task("Anna's today", self.project, assignee=self.anna)
+		ravis = quick_add_task("Ravi's slipped", self.project, assignee=self.ravi)
+		theirs = quick_add_task("Outsider's today", self.project, assignee=self.outsider)
+		self._book(annas, self.anna, today())
+		apply_transition(frappe.get_doc("Task", ravis["name"]), "In Progress")
+		self._book(ravis, self.ravi, add_days(today(), -2))
+		self._book(theirs, self.outsider, today())
+
+		board = self._board()
+
+		self.assertEqual(board[annas["name"]], ["planned"])
+		self.assertEqual(board[ravis["name"]], ["slipped"])
+		self.assertNotIn(theirs["name"], board)
+
+	def test_a_shared_task_appears_once_with_every_reason(self):
+		shared = quick_add_task("Shared work", self.project, assignee=self.anna)
+		frappe.get_doc(
+			doctype="ToDo", allocated_to=self.ravi, reference_type="Task", reference_name=shared["name"], description="Shared"
+		).insert(ignore_permissions=True)
+		apply_transition(frappe.get_doc("Task", shared["name"]), "In Progress")
+		self._book(shared, self.anna, today())
+		self._book(shared, self.ravi, add_days(today(), -2))
+
+		standup = get_team_standup(team=self.team)
+
+		self.assertEqual([row.name for row in standup].count(shared["name"]), 1)
+		# Anna has it today, but Ravi has not touched it since his sitting: his
+		# slip is still worth a word, and outranks a plain "today".
+		self.assertEqual(self._board()[shared["name"]], ["slipped"])
+
+	def test_work_waiting_on_review_has_not_slipped(self):
+		card = quick_add_task("Handed in", self.project, assignee=self.anna)
+		task = frappe.get_doc("Task", card["name"])
+		apply_transition(task, "In Progress")
+		self._book(card, self.anna, add_days(today(), -2))
+		task.reload()
+		apply_transition(task, "Submitted for Review")
+
+		self.assertEqual(self._board().get(card["name"]), ["waiting"])

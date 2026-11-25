@@ -322,8 +322,11 @@ def outside_day_cards(user, date, team=None):
 def get_standup_radar(user=None, date=None):
 	user = user or frappe.session.user
 	_assert_self_or_system_manager(user)
+	return radar_for(user, getdate(date or today()))
 
-	date = getdate(date or today())
+
+def radar_for(user, date):
+	"""One person's standup: today's work and anything stuck, each with its reasons."""
 	task_names = _assigned_task_names(user)
 	if not task_names:
 		return []
@@ -343,7 +346,10 @@ def get_standup_radar(user=None, date=None):
 		order_by="bounce_count desc, modified asc",
 	)
 	for row in rows:
-		row.reasons = _radar_reasons(row, date, slipped=row.name in slipped)
+		# Work waiting on a reviewer or the client is out of the assignee's hands:
+		# nothing booked since is expected, not a slip. My Day's carried_over agrees.
+		waiting = row.cycle_status in REVIEW_STATUSES + CLIENT_STATUSES
+		row.reasons = _radar_reasons(row, date, slipped=row.name in slipped and not waiting)
 	return rows
 
 
