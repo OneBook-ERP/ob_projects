@@ -10,6 +10,7 @@ from ob_projects.api.access import (
 	is_internal,
 )
 from ob_projects.api.cards import get_task_cards, users_info
+from ob_projects.api.settings import can_manage
 from ob_projects.api.teams import team_filter
 
 DONE_STATUSES = ["Client Approved", "Closed"]
@@ -321,7 +322,9 @@ def outside_day_cards(user, date, team=None):
 @frappe.whitelist()
 def get_standup_radar(user=None, date=None):
 	user = user or frappe.session.user
-	_assert_self_or_system_manager(user)
+	# Whoever runs the standup goes through each person's radar in turn.
+	if user != frappe.session.user and not can_manage():
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	return radar_for(user, getdate(date or today()))
 
 

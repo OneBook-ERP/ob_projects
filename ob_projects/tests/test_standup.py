@@ -4,6 +4,7 @@ from frappe.utils import add_days, today
 
 from ob_projects.api.blocks import create_block
 from ob_projects.api.lifecycle import apply_transition
+from ob_projects.api.boards import get_standup_radar
 from ob_projects.api.standup import get_team_standup
 from ob_projects.api.tasks import quick_add_task
 from ob_projects.api.teams import save_team
@@ -95,3 +96,15 @@ class TestTeamStandup(IntegrationTestCase):
 		apply_transition(task, "Submitted for Review")
 
 		self.assertEqual(self._board().get(card["name"]), ["waiting"])
+
+	def test_a_projects_manager_runs_anyones_standup(self):
+		card = quick_add_task("Anna's today", self.project, assignee=self.anna)
+		self._book(card, self.anna, today())
+		manager = self._member("lead")
+		frappe.get_doc("User", manager).add_roles("Projects Manager")
+
+		frappe.set_user(self.ravi)
+		self.assertRaises(frappe.PermissionError, get_standup_radar, user=self.anna)
+
+		frappe.set_user(manager)
+		self.assertEqual([row.name for row in get_standup_radar(user=self.anna)], [card["name"]])

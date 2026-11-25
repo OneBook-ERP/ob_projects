@@ -2,6 +2,7 @@ import { STATUS_GROUPS } from './status'
 import { dueBucket, todayISO } from './dates'
 import { PRIORITY_META } from './priority'
 import { meta } from '../stores/meta'
+import { REASON_ORDER, REASONS } from './reasons'
 
 export const GROUP_BY_OPTIONS = [
 	{ label: 'Status', value: 'status' },
@@ -28,6 +29,7 @@ const DUE_BUCKETS = [
  */
 export function buildColumns(tasks, groupBy) {
 	if (groupBy === 'assignee') return byAssignee(tasks)
+	if (groupBy === 'reason') return byReason(tasks)
 	if (groupBy === 'priority') return byPriority(tasks)
 	if (groupBy === 'size') return bySize(tasks)
 	if (groupBy === 'project') return byField(tasks, 'project', (task) => task.project_name || task.project, 'No project')
@@ -79,6 +81,18 @@ function byPriority(tasks) {
 			tasks: tasks.filter((task) => (task.priority || 'Low') === priority),
 		}))
 		.filter((column) => column.tasks.length || column.key !== 'Low')
+}
+
+// Standup cards carry `reasons`, most pressing first: each sits under that one.
+function byReason(tasks) {
+	const accents = { red: 'bg-red-500', amber: 'bg-amber-500', blue: 'bg-blue-500' }
+	return REASON_ORDER.map((key) => ({
+		key,
+		label: REASONS[key].title,
+		accent: accents[REASONS[key].tone] || 'bg-gray-400',
+		defaults: {},
+		tasks: tasks.filter((task) => task.reasons?.[0] === key),
+	})).filter((column) => column.tasks.length)
 }
 
 function bySize(tasks) {
