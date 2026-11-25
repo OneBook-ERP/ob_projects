@@ -15,6 +15,7 @@ export function useNavSections() {
 			...section,
 			groups: section.groups
 				.map((group) => (group.key === 'schedules' ? { ...group, items: scheduleItems.value } : group))
+				.map((group) => ({ ...group, items: group.items.filter((item) => !item.can || session[item.can]) }))
 				.filter((group) => group.items.length),
 		})),
 	)

@@ -12,6 +12,7 @@ import Pipeline from './pages/Pipeline.vue'
 import Projects from './pages/Projects.vue'
 import ProjectBoard from './pages/ProjectBoard.vue'
 import Standup from './pages/Standup.vue'
+import Attendance from './pages/Attendance.vue'
 import Teams from './pages/Teams.vue'
 import TeamSchedule from './pages/TeamSchedule.vue'
 import ClientTasks from './pages/ClientTasks.vue'
@@ -37,6 +38,7 @@ const internalRoutes = [
 			{ path: 'projects/:project', name: 'Project', component: ProjectBoard, meta: { section: 'delivery', navPath: '/projects' } },
 			{ path: 'reports', name: 'Reports', component: Reports, meta: { section: 'reports' } },
 			{ path: 'standup', name: 'Standup', component: Standup, meta: { section: 'team' } },
+			{ path: 'attendance', name: 'Attendance', component: Attendance, meta: { section: 'team' } },
 			// Never rendered: the guard below turns it into the settings dialog.
 			{ path: 'settings', name: 'Settings', component: Home },
 			{ path: '/:pathMatch(.*)*', redirect: '/' },

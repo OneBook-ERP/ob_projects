@@ -27,6 +27,8 @@ export const SECTIONS = [
 				items: [
 					{ label: 'Teams', icon: 'lucide-layout-grid', route: '/team' },
 					{ label: 'Standup', icon: 'lucide-activity', route: '/standup' },
+					// Attendance is managers' and HR's; `can` names the session flag that shows it.
+					{ label: 'Attendance', icon: 'lucide-user-check', route: '/attendance', can: 'can_see_attendance' },
 				],
 			},
 			// Filled from the teams store: one timeline per team.
