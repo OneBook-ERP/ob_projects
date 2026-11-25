@@ -12,6 +12,7 @@ export const SECTIONS = [
 					{ label: 'Home', icon: 'lucide-house', route: '/' },
 					{ label: 'My Day', icon: 'lucide-calendar', route: '/my-day' },
 					{ label: 'My Tasks', icon: 'lucide-square-check', route: '/my-tasks' },
+					{ label: 'My Week', icon: 'lucide-calendar-range', route: '/week' },
 					{ label: 'Review queue', icon: 'lucide-circle-check', route: '/owner-queue' },
 				],
 			},

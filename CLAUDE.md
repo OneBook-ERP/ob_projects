@@ -10,7 +10,7 @@ because something in that stack behaves in a way you would not guess.
 | Layer | Where | Notes |
 |---|---|---|
 | APIs | `ob_projects/api/*.py` | One module per area, all `@frappe.whitelist()`. The frontend calls nothing else. |
-| Doctypes | `ob_projects/ob_projects/doctype/` | `OB Time Entry` (a block), `Task Size`, `Task Checklist Item`, `Task Cycle Log`, `Client UAT Queue`, `OB Saved View`, `OB Project Module`, `OB Team`, `OB Streak Milestone`, `OB Projects Settings` (single) |
+| Doctypes | `ob_projects/ob_projects/doctype/` | `OB Time Entry` (a block), `Task Size`, `Task Checklist Item`, `Task Cycle Log`, `Client UAT Queue`, `OB Saved View`, `OB Project Module`, `OB Team`, `OB Streak Milestone`, `OB Week Plan` (one person's week, frozen when planned), `OB Projects Settings` (single) |
 | Custom fields | `ob_projects/custom_fields.py` | Everything the app adds to Task, Project and Customer. Applied by `install.py` on install **and** on every migrate. |
 | Defaults | `ob_projects/setup_defaults.py` | Task types, sizes, modules, activity mapping, the Desk workspace, the overlap switches |
 | Frontend | `frontend/src/` | `pages/` one per screen, `components/`, `composables/`, `design/` (pure helpers), `stores/` |

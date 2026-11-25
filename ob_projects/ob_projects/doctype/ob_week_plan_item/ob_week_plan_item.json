@@ -1,0 +1,31 @@
+{
+    "name": "OB Week Plan Item",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "istable": 1,
+    "fields": [
+        {
+            "fieldname": "task",
+            "fieldtype": "Link",
+            "label": "Task",
+            "options": "Task",
+            "reqd": 1,
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "planned_hours",
+            "fieldtype": "Float",
+            "label": "Planned Hours",
+            "in_list_view": 1
+        },
+        {
+            "fieldname": "carried_over",
+            "fieldtype": "Check",
+            "label": "Carried Over",
+            "in_list_view": 1,
+            "description": "Committed last week and not finished."
+        }
+    ],
+    "permissions": []
+}

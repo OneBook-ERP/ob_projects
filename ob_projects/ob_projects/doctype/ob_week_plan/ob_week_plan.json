@@ -1,0 +1,86 @@
+{
+    "name": "OB Week Plan",
+    "module": "OB Projects",
+    "doctype": "DocType",
+    "engine": "InnoDB",
+    "autoname": "hash",
+    "naming_rule": "Random",
+    "title_field": "user",
+    "sort_field": "week_start",
+    "sort_order": "DESC",
+    "fields": [
+        {
+            "fieldname": "user",
+            "fieldtype": "Link",
+            "label": "Person",
+            "options": "User",
+            "reqd": 1,
+            "in_list_view": 1,
+            "in_standard_filter": 1,
+            "ignore_user_permissions": 1
+        },
+        {
+            "fieldname": "week_start",
+            "fieldtype": "Date",
+            "label": "Week Of",
+            "reqd": 1,
+            "in_list_view": 1,
+            "in_standard_filter": 1
+        },
+        {
+            "fieldname": "planned_by",
+            "fieldtype": "Link",
+            "label": "Planned By",
+            "options": "User",
+            "read_only": 1,
+            "ignore_user_permissions": 1
+        },
+        {
+            "fieldname": "capacity_hours",
+            "fieldtype": "Float",
+            "label": "Capacity (hours)",
+            "read_only": 1,
+            "description": "The week's working hours when it was planned."
+        },
+        {
+            "fieldname": "note",
+            "fieldtype": "Small Text",
+            "label": "Plan Note"
+        },
+        {
+            "fieldname": "items",
+            "fieldtype": "Table",
+            "label": "Committed Work",
+            "options": "OB Week Plan Item"
+        },
+        {
+            "fieldname": "review_section",
+            "fieldtype": "Section Break",
+            "label": "Review"
+        },
+        {
+            "fieldname": "review_note",
+            "fieldtype": "Small Text",
+            "label": "Review Note"
+        },
+        {
+            "fieldname": "reviewed_by",
+            "fieldtype": "Link",
+            "label": "Reviewed By",
+            "options": "User",
+            "read_only": 1,
+            "ignore_user_permissions": 1
+        },
+        {
+            "fieldname": "reviewed_on",
+            "fieldtype": "Datetime",
+            "label": "Reviewed On",
+            "read_only": 1
+        }
+    ],
+    "permissions": [
+        {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+        {"role": "Projects Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+        {"role": "Projects User", "read": 1}
+    ]
+}

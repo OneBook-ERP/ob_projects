@@ -13,6 +13,7 @@ import Projects from './pages/Projects.vue'
 import ProjectBoard from './pages/ProjectBoard.vue'
 import Standup from './pages/Standup.vue'
 import Attendance from './pages/Attendance.vue'
+import MyWeek from './pages/MyWeek.vue'
 import Teams from './pages/Teams.vue'
 import TeamSchedule from './pages/TeamSchedule.vue'
 import ClientTasks from './pages/ClientTasks.vue'
@@ -27,6 +28,7 @@ const internalRoutes = [
 			{ path: '', name: 'Home', component: Home, meta: { section: 'work' } },
 			{ path: 'my-day', name: 'MyDay', component: MyDay, meta: { section: 'work' } },
 			{ path: 'my-tasks', name: 'MyTasks', component: MyTasks, meta: { section: 'work' } },
+			{ path: 'week', name: 'MyWeek', component: MyWeek, meta: { section: 'work' } },
 			{ path: 'team', name: 'Teams', component: Teams, meta: { section: 'team' } },
 			// A card on the Teams page opens its timeline; 'all' is every team at once.
 			{ path: 'team/:team', name: 'Team', component: TeamSchedule, meta: { section: 'team' } },
