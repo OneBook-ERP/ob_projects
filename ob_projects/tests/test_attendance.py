@@ -2,7 +2,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, today
 
-from ob_projects.api.attendance import get_attendance
+from ob_projects.api.attendance import get_attendance, get_attendance_range
 from ob_projects.api.teams import save_team
 from ob_projects.tests.test_teams import _company
 
@@ -169,3 +169,36 @@ class TestAttendance(IntegrationTestCase):
 		hr_user, _employee = self._employee("hr", role="HR User")
 		frappe.set_user(hr_user)
 		self.assertTrue(get_attendance(date=self.yesterday)["rows"])
+
+	def _grid(self, start, end):
+		grid = get_attendance_range(start=start, end=end, team=self.team)
+		return grid, {row["user"]: row for row in grid["people"]}
+
+	def test_a_range_shows_each_persons_days_and_totals(self):
+		first, second = add_days(today(), -3), add_days(today(), -2)
+		self._punch("asha", first, "10:00:00", "IN")
+		self._punch("asha", first, "18:00:00", "OUT")
+		self._punch("asha", second, "10:00:00", "IN")
+		self._leave("chitra", first)
+		self._leave("chitra", second, half_day=1)
+		self._punch("chitra", second, "14:00:00", "IN")
+		self._punch("chitra", second, "18:00:00", "OUT")
+
+		grid, people = self._grid(first, second)
+		asha, chitra = people[self.people["asha"][0]], people[self.people["chitra"][0]]
+
+		self.assertEqual(grid["days"], [str(getdate(first)), str(getdate(second))])
+		self.assertEqual([asha["days"][day]["status"] for day in grid["days"]], ["present", "not_checked_out"])
+		self.assertEqual((asha["totals"]["present"], asha["totals"]["not_checked_out"], asha["totals"]["hours"]), (2, 1, 8))
+		self.assertEqual([chitra["days"][day]["status"] for day in grid["days"]], ["on_leave", "present"])
+		self.assertEqual((chitra["totals"]["on_leave"], chitra["totals"]["present"]), (1.5, 1))
+		self.assertEqual(people[self.people["dev"][0]]["totals"]["absent"], 2)
+
+	def test_days_still_to_come_are_left_blank(self):
+		grid, people = self._grid(today(), add_days(today(), 2))
+		dev = people[self.people["dev"][0]]
+
+		self.assertEqual([dev["days"][day]["status"] for day in grid["days"]], ["not_in", "upcoming", "upcoming"])
+
+	def test_a_range_is_a_month_at_most(self):
+		self.assertRaises(frappe.ValidationError, get_attendance_range, start=add_days(today(), -40), end=today())

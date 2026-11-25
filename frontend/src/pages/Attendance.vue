@@ -2,16 +2,28 @@
 	<div class="flex h-full min-h-0 flex-col">
 		<PageHeader title="Attendance" :subtitle="subtitle">
 			<template #controls>
+				<TabButtons v-model="view" :options="VIEWS" />
 				<TeamScopeChip />
 				<div class="flex items-center gap-1">
-					<Button variant="ghost" icon="lucide-chevron-left" label="Previous day" @click="shift(-1)" />
-					<Button :label="isToday ? 'Today' : 'Back to today'" :disabled="isToday" @click="goTo(null)" />
-					<Button variant="ghost" icon="lucide-chevron-right" label="Next day" :disabled="isToday" @click="shift(1)" />
+					<Button variant="ghost" icon="lucide-chevron-left" :label="`Previous ${view}`" @click="shift(-1)" />
+					<Button :label="isCurrent ? CURRENT[view] : `Back to ${CURRENT[view].toLowerCase()}`" :disabled="isCurrent" @click="goTo(null)" />
+					<Button variant="ghost" icon="lucide-chevron-right" :label="`Next ${view}`" :disabled="isCurrent" @click="shift(1)" />
 				</div>
 			</template>
 		</PageHeader>
 
-		<div class="min-h-0 flex-1 overflow-auto">
+		<div v-if="view !== 'day'" class="min-h-0 flex-1 overflow-auto">
+			<AsyncState :status="range.status" :error="range.error" :empty="!range.data?.people.length" @retry="range.reload">
+				<template #empty>
+					<EmptyState icon="lucide-user-check" title="Nobody here" message="No active employees in this team." />
+				</template>
+				<div class="mx-auto px-4 py-5 sm:px-6">
+					<AttendanceGrid v-if="range.data" :grid="range.data" />
+				</div>
+			</AsyncState>
+		</div>
+
+		<div v-else class="min-h-0 flex-1 overflow-auto">
 			<AsyncState :status="board.status" :error="board.error" :empty="!rows.length" @retry="board.reload">
 				<template #empty>
 					<EmptyState icon="lucide-user-check" title="Nobody here" message="No active employees in this team." />
@@ -67,7 +79,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button } from 'frappe-ui'
+import { Button, TabButtons } from 'frappe-ui'
+import AttendanceGrid from '@/components/attendance/AttendanceGrid.vue'
 import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
@@ -76,7 +89,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import StatTile from '@/components/ui/StatTile.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useQuery } from '@/composables/useQuery'
-import { addDays, formatDate, formatTime, todayISO } from '@/design/dates'
+import { addDays, formatDate, formatTime, toISODate, todayISO } from '@/design/dates'
 import { useTeams } from '@/stores/teams'
 
 const STATUS = {
@@ -89,27 +102,76 @@ const STATUS = {
 	holiday: { label: 'Holiday', tone: 'gray', hint: 'Off on their holiday list' },
 }
 
+const VIEWS = [
+	{ label: 'Day', value: 'day' },
+	{ label: 'Week', value: 'week' },
+	{ label: 'Month', value: 'month' },
+]
+const CURRENT = { day: 'Today', week: 'This week', month: 'This month' }
+
 const route = useRoute()
 const router = useRouter()
 const teams = useTeams()
 const today = ref(todayISO())
 const date = computed(() => route.query.date || today.value)
+const view = computed({
+	get: () => route.query.view || 'day',
+	set: (value) => router.replace({ query: { ...route.query, view: value === 'day' ? undefined : value } }),
+})
 const isToday = computed(() => date.value === today.value)
 
-const board = useQuery('ob_projects.api.attendance.get_attendance', () => ({ date: date.value, team: teams.current }))
+// The week runs Monday to Sunday, so its holidays show; the month is the calendar month.
+const span = computed(() => spanOf(view.value, date.value))
+const isCurrent = computed(() => {
+	const current = spanOf(view.value, today.value)
+	return current.start === span.value.start
+})
+
+const board = useQuery('ob_projects.api.attendance.get_attendance', () => ({ date: date.value, team: teams.current }), {
+	enabled: () => view.value === 'day',
+})
+const range = useQuery(
+	'ob_projects.api.attendance.get_attendance_range',
+	() => ({ start: span.value.start, end: span.value.end, team: teams.current }),
+	{ enabled: () => view.value !== 'day' },
+)
 const rows = computed(() => board.data?.rows || [])
 const counts = computed(() => board.data?.counts || {})
 
-const subtitle = computed(() =>
-	isToday.value ? `Today, ${formatDate(date.value, { weekday: 'long', day: 'numeric', month: 'short' })}` : formatDate(date.value, { weekday: 'long', day: 'numeric', month: 'short' }),
-)
+const subtitle = computed(() => {
+	const long = { weekday: 'long', day: 'numeric', month: 'short' }
+	if (view.value === 'month') return formatDate(span.value.start, { month: 'long', year: 'numeric' })
+	if (view.value === 'week') return `${formatDate(span.value.start)} – ${formatDate(span.value.end)}`
+	return isToday.value ? `Today, ${formatDate(date.value, long)}` : formatDate(date.value, long)
+})
+
+function spanOf(kind, iso) {
+	if (kind === 'week') {
+		const start = addDays(iso, -((new Date(`${iso}T00:00:00`).getDay() + 6) % 7))
+		return { start, end: addDays(start, 6) }
+	}
+	if (kind === 'month') {
+		const start = `${iso.slice(0, 7)}-01`
+		const next = new Date(`${start}T00:00:00`)
+		next.setMonth(next.getMonth() + 1)
+		return { start, end: addDays(toISODate(next), -1) }
+	}
+	return { start: iso, end: iso }
+}
 
 function goTo(value) {
 	router.replace({ query: { ...route.query, date: value || undefined } })
 }
 
-function shift(days) {
-	const next = addDays(date.value, days)
-	goTo(next === today.value ? null : next)
+function shift(step) {
+	let next
+	if (view.value === 'day') next = addDays(date.value, step)
+	else if (view.value === 'week') next = addDays(span.value.start, step * 7)
+	else {
+		const moved = new Date(`${span.value.start}T00:00:00`)
+		moved.setMonth(moved.getMonth() + step)
+		next = toISODate(moved)
+	}
+	goTo(spanOf(view.value, next).start === spanOf(view.value, today.value).start ? null : next)
 }
 </script>
