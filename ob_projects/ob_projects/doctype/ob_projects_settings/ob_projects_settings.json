@@ -49,6 +49,27 @@
             "description": "Which activity a task type is logged as on the timesheet"
         },
         {
+            "fieldname": "auto_submit_timesheets",
+            "fieldtype": "Check",
+            "label": "Submit unsubmitted days automatically",
+            "default": "0",
+            "description": "At the time below, the previous working day is submitted from My Day for anyone who has not done it, and they are told."
+        },
+        {
+            "fieldname": "auto_submit_time",
+            "fieldtype": "Time",
+            "label": "Submit At",
+            "default": "12:00:00",
+            "depends_on": "auto_submit_timesheets"
+        },
+        {
+            "fieldname": "last_auto_submit_on",
+            "fieldtype": "Date",
+            "label": "Last Automatic Submit",
+            "read_only": 1,
+            "hidden": 1
+        },
+        {
             "fieldname": "review_section",
             "fieldtype": "Section Break",
             "label": "Reviews"

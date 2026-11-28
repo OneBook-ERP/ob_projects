@@ -44,9 +44,14 @@ def submit_day(date, note=None):
 	"""Create and submit the day's timesheet. One per person per day; a day that
 	already has one is corrected in Desk."""
 	assert_internal()
-	user = frappe.session.user
-	day = getdate(date)
+	submit_day_for(frappe.session.user, getdate(date), note=note)
+	return get_day(str(getdate(date)))
 
+
+def submit_day_for(user, day, note=None, auto=False):
+	"""Write and submit `user`'s timesheet for `day`. With `auto`, the noon job is
+	submitting for someone who did not: rows missing an activity type take the
+	default, and the sheet is marked so the streak does not count it."""
 	existing = _timesheet_for(user, day)
 	if existing:
 		frappe.throw(_("This day was already submitted as {0}. Change it in Desk.").format(existing["name"]))
@@ -55,6 +60,9 @@ def submit_day(date, note=None):
 	rows = _rows_for(user, day)
 	if not rows:
 		frappe.throw(_("There's nothing on this day to submit."))
+	if auto:
+		for row in rows:
+			row["activity_type"] = row["activity_type"] or _default_activity_type()
 	missing = [row["title"] for row in rows if not row["activity_type"]]
 	if missing:
 		frappe.throw(
@@ -64,7 +72,13 @@ def submit_day(date, note=None):
 	cost = cost_rate(user, day)
 	timesheet = frappe.new_doc("Timesheet")
 	timesheet.update(
-		{"employee": employee["name"], "company": employee["company"], "user": user, "note": note or None}
+		{
+			"employee": employee["name"],
+			"company": employee["company"],
+			"user": user,
+			"note": note or None,
+			"ob_auto_submitted": 1 if auto else 0,
+		}
 	)
 	for row in rows:
 		timesheet.append(
@@ -86,13 +100,16 @@ def submit_day(date, note=None):
 				"billing_rate": billing_rate(row["project"]) if row["is_billable"] else 0,
 			},
 		)
+	# The noon job writes someone else's timesheet, which their own permissions
+	# would allow but the job's session would not.
+	timesheet.flags.ignore_permissions = auto
 	timesheet.insert()
 	timesheet.submit()
 
 	frappe.db.set_value(
 		"OB Time Entry", {"name": ["in", [row["block"] for row in rows]]}, "timesheet", timesheet.name
 	)
-	return get_day(str(day))
+	return timesheet
 
 
 def activity_type_for(task):
@@ -152,7 +169,7 @@ def _timesheet_for(user, day):
 	rows = frappe.get_all(
 		"Timesheet",
 		filters={"user": user, "start_date": day, "docstatus": ["<", 2]},
-		fields=["name", "status", "total_hours", "docstatus"],
+		fields=["name", "status", "total_hours", "docstatus", "ob_auto_submitted"],
 		limit=1,
 	)
 	return rows[0] if rows else None

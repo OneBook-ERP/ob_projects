@@ -193,6 +193,8 @@ scheduler_events = {
 	"cron": {
 		# Morning digest of due and overdue work, Monday to Saturday.
 		"0 8 * * 1-6": ["ob_projects.notifications.send_daily_digest"],
+		# Checks every quarter hour whether the set auto-submit time has passed today.
+		"*/15 * * * *": ["ob_projects.api.auto_submit.run_auto_submit"],
 	},
 }
 

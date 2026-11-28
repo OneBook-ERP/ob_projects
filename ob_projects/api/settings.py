@@ -50,6 +50,8 @@ def get_workspace_settings():
 		"daily_digest": bool(settings.daily_digest),
 		"default_activity_type": settings.default_activity_type,
 		"create_review_tasks": bool(settings.create_review_tasks),
+		"auto_submit_timesheets": bool(settings.auto_submit_timesheets),
+		"auto_submit_time": str(settings.auto_submit_time or "12:00:00")[:5],
 		"review_task_size": settings.review_task_size,
 		"activity_types": frappe.get_all("Activity Type", filters={"disabled": 0}, pluck="name", order_by="name asc"),
 		"activity_type_map": [
@@ -95,11 +97,23 @@ def save_working_hours(
 
 
 @frappe.whitelist(methods=["POST"])
-def save_timesheet_settings(default_activity_type, activity_type_map, create_review_tasks=None, review_task_size=None):
-	"""Which activity each kind of task is logged as, and whether reviewing is a task of its own."""
+def save_timesheet_settings(
+	default_activity_type,
+	activity_type_map,
+	create_review_tasks=None,
+	review_task_size=None,
+	auto_submit_timesheets=None,
+	auto_submit_time=None,
+):
+	"""Which activity each kind of task is logged as, whether reviewing is a task of
+	its own, and whether unsubmitted days go in by themselves at a set time."""
 	_assert_can_manage()
 	settings = frappe.get_doc("OB Projects Settings")
 	settings.default_activity_type = default_activity_type or None
+	if auto_submit_timesheets is not None:
+		settings.auto_submit_timesheets = 1 if frappe.parse_json(auto_submit_timesheets) else 0
+	if auto_submit_time:
+		settings.auto_submit_time = auto_submit_time
 	if create_review_tasks is not None:
 		settings.create_review_tasks = 1 if frappe.parse_json(create_review_tasks) else 0
 	settings.review_task_size = review_task_size or None

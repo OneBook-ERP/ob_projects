@@ -245,4 +245,16 @@ def get_custom_fields():
 				"insert_after": "customer_name",
 			},
 		],
+		"Timesheet": [
+			{
+				# Submitted by the noon job for someone who had not: still real hours,
+				# but not a day they kept, so streaks leave it out.
+				"fieldname": "ob_auto_submitted",
+				"label": "Submitted Automatically",
+				"fieldtype": "Check",
+				"insert_after": "user",
+				"read_only": 1,
+				"in_standard_filter": 1,
+			},
+		],
 	}

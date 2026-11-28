@@ -43,7 +43,13 @@ def _submitted(users, start, end):
 	days = {}
 	for sheet in frappe.get_all(
 		"Timesheet",
-		filters={"user": ["in", users], "docstatus": 1, "start_date": ["between", [start, end]]},
+		# A day the noon job submitted for someone is on record, but they did not keep it.
+		filters={
+			"user": ["in", users],
+			"docstatus": 1,
+			"start_date": ["between", [start, end]],
+			"ob_auto_submitted": ["!=", 1],
+		},
 		fields=["user", "start_date"],
 		limit=0,
 	):

@@ -134,7 +134,7 @@
 				<div ref="timelineRef" class="min-h-0 overflow-y-auto">
 					<div v-if="submitted" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-green-3 bg-surface-green-1 px-4 py-2 text-sm text-ink-green-5">
 						<Icon icon="lucide-check-check" class="size-4" />
-						This day is on timesheet {{ submitted.name }} ({{ formatDuration(totalHours * 60) }}). Corrections are made in Desk.
+						This day is on timesheet {{ submitted.name }} ({{ formatDuration(totalHours * 60) }}){{ submitted.ob_auto_submitted ? ', submitted automatically because it had not gone in by the set time' : '' }}. Corrections are made in Desk.
 					</div>
 
 					<div class="relative" :style="{ height: `${HOURS.length * HOUR_PX}px` }" role="list" aria-label="Timeline">
