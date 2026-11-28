@@ -14,6 +14,10 @@
 					<DatePicker v-model="form.exp_end_date" label="Due date" placeholder="No due date" />
 				</div>
 				<RichTextEditor v-model="form.description" label="Description" placeholder="Context, acceptance criteria, links" />
+				<div>
+					<p class="mb-1.5 text-xs text-ink-gray-5">Voice note (optional) — say it instead of typing it</p>
+					<VoiceRecorder v-if="state.open" v-model="voiceNote" />
+				</div>
 
 				<fieldset class="flex flex-col gap-2">
 					<legend class="mb-1.5 text-xs text-ink-gray-5">Checklist</legend>
@@ -39,10 +43,11 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { showToast } from '@/utils/toast'
-import { Button, DatePicker, Dialog, FormControl, Icon, TextInput } from 'frappe-ui'
+import { Button, DatePicker, Dialog, FormControl, Icon, TextInput, upload } from 'frappe-ui'
 import PeoplePicker from '@/components/ui/PeoplePicker.vue'
 import Picker from '@/components/ui/Picker.vue'
 import RichTextEditor from '@/components/ui/RichTextEditor.vue'
+import VoiceRecorder from '@/components/task/VoiceRecorder.vue'
 import { call } from '@/api'
 import { emitChange } from '@/realtime'
 import { createState } from '@/composables/useCreate'
@@ -57,6 +62,7 @@ const { openTask } = useTaskDrawer()
 
 const saving = ref(false)
 const nextItem = ref('')
+const voiceNote = ref(null)
 const form = reactive(blankForm())
 
 function blankForm(defaults = {}) {
@@ -81,6 +87,7 @@ watch(
 		if (!open) return
 		Object.assign(form, blankForm(state.defaults))
 		nextItem.value = ''
+		voiceNote.value = null
 	},
 )
 
@@ -89,6 +96,17 @@ const valid = computed(() => form.subject.trim() && form.project)
 function addItem() {
 	if (nextItem.value.trim()) form.checklist.push(nextItem.value.trim())
 	nextItem.value = ''
+}
+
+// The task exists by now, so a failed upload must not lose it: say so and move on.
+async function attachVoiceNote(card) {
+	if (!voiceNote.value) return
+	try {
+		await upload(voiceNote.value, { private: true, doctype: 'Task', docname: card.name })
+		card.voice_note_count = (card.voice_note_count || 0) + 1
+	} catch (error) {
+		showToast({ title: 'Task created, but the voice note did not save', text: error?.message || '', icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
+	}
 }
 
 async function submit() {
@@ -109,6 +127,7 @@ async function submit() {
 			description: form.description.replace(/<p><\/p>/g, '').trim() || null,
 			checklist: form.checklist,
 		})
+		await attachVoiceNote(card)
 		state.open = false
 		emitChange('task', card.name)
 		showToast({ title: 'Task created', text: card.subject, icon: 'lucide-check' })

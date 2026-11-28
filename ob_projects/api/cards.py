@@ -33,6 +33,9 @@ TASK_CARD_FIELDS = [
 	"creation",
 ]
 
+# Matches VOICE_NOTE_PREFIX in frontend/src/design/voice.js.
+VOICE_NOTE_PREFIX = "voice-note-"
+
 
 def get_task_cards(filters, order_by="modified desc", limit=None):
 	rows = frappe.get_all(
@@ -53,6 +56,7 @@ def enrich_tasks(rows):
 		"Comment", "reference_name", names, {"reference_doctype": "Task", "comment_type": "Comment"}
 	)
 	files = _count_by_reference("File", "attached_to_name", names, {"attached_to_doctype": "Task"})
+	voice_notes = _voice_note_counts(names)
 	size_minutes = dict(frappe.get_all("Task Size", fields=["name", "minutes"], as_list=True))
 	parts = _part_counts(names)
 
@@ -67,6 +71,7 @@ def enrich_tasks(rows):
 		row.checklist_total, row.checklist_done = checklist.get(row.name, (0, 0))
 		row.comment_count = comments.get(row.name, 0)
 		row.attachment_count = files.get(row.name, 0)
+		row.voice_note_count = voice_notes.get(row.name, 0)
 		row.size_minutes = size_minutes.get(row.task_size)
 		row.parts_total, row.parts_done = parts.get(row.name, (0, 0))
 	return rows
@@ -150,6 +155,21 @@ def _checklist_counts(task_names):
 		.groupby(item.parent)
 	).run()
 	return {parent: (int(total), int(done or 0)) for parent, total, done in rows}
+
+
+def _voice_note_counts(task_names):
+	"""Voice notes are files the recorder names with VOICE_NOTE_PREFIX; the name
+	is the only mark, since a recording is stored like any other attachment."""
+	table = frappe.qb.DocType("File")
+	return dict(
+		frappe.qb.from_(table)
+		.select(table.attached_to_name, Count("*"))
+		.where(table.attached_to_name.isin(task_names))
+		.where(table.attached_to_doctype == "Task")
+		.where(table.file_name.like(f"{VOICE_NOTE_PREFIX}%"))
+		.groupby(table.attached_to_name)
+		.run()
+	)
 
 
 def _count_by_reference(doctype, name_field, task_names, conditions):

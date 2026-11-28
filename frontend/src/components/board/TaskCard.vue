@@ -47,6 +47,9 @@
 			<span v-if="task.comment_count" class="flex items-center gap-1" :title="`${task.comment_count} comments`">
 				<Icon icon="lucide-message-square" class="size-3.5" />{{ task.comment_count }}
 			</span>
+			<span v-if="task.voice_note_count" class="flex items-center gap-1" :title="`${task.voice_note_count} voice ${task.voice_note_count === 1 ? 'note' : 'notes'}`">
+				<Icon icon="lucide-mic" class="size-3.5" />{{ task.voice_note_count }}
+			</span>
 			<span v-if="task.attachment_count" class="flex items-center gap-1" :title="`${task.attachment_count} files`">
 				<Icon icon="lucide-paperclip" class="size-3.5" />{{ task.attachment_count }}
 			</span>

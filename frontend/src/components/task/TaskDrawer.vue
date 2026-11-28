@@ -83,7 +83,10 @@
 					</nav>
 
 					<div :id="`task-panel-${activeTab}`" role="tabpanel" :aria-labelledby="`task-tab-${activeTab}`" class="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-						<OverviewFields v-if="activeTab === 'overview'" :detail="current" />
+						<template v-if="activeTab === 'overview'">
+							<VoiceNotes :detail="current" />
+							<OverviewFields :detail="current" />
+						</template>
 						<ChecklistEditor v-else-if="activeTab === 'checklist'" :task-name="current.task.name" :items="current.checklist" :editable="current.can_edit" />
 						<ActivityFeed v-else-if="activeTab === 'activity'" :detail="current" />
 						<FilesPanel v-else-if="activeTab === 'files'" :detail="current" />
@@ -119,6 +122,7 @@ import ChecklistEditor from './ChecklistEditor.vue'
 import ClarificationBar from './ClarificationBar.vue'
 import FilesPanel from './FilesPanel.vue'
 import OverviewFields from './OverviewFields.vue'
+import VoiceNotes from './VoiceNotes.vue'
 import TransitionBar from './TransitionBar.vue'
 import { callForTask } from '@/api'
 import { emitChange, onChange } from '@/realtime'
