@@ -21,6 +21,10 @@ from ob_projects.tests.test_teams import _company
 
 class TestWeekPlans(IntegrationTestCase):
 	def setUp(self):
+		# Mid-week, mid-morning: work booked and finished "today" must fall inside
+		# the Monday-to-Saturday week, whatever day the suite happens to run.
+		self.clock = self.freeze_time("2026-11-25 11:00:00")
+		self.clock.__enter__()
 		frappe.set_user("Administrator")
 		self.suffix = frappe.generate_hash(length=6)
 		self.meera = self._member("meera")
@@ -33,6 +37,7 @@ class TestWeekPlans(IntegrationTestCase):
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
+		self.clock.__exit__(None, None, None)
 
 	def _member(self, prefix, role="Projects User"):
 		email = f"week-{prefix}-{self.suffix}@example.com"

@@ -86,6 +86,8 @@ class TestManagerDashboard(IntegrationTestCase):
 		self.assertTrue(dashboard["show_money"])
 		self.assertIn("contract_value", self._client(dashboard)["money"])
 
+	# Away from midnight, so "half an hour ago" is still today.
+	@IntegrationTestCase.freeze_time("2026-11-25 11:00:00")
 	def test_a_person_today_shows_what_they_are_on_and_what_they_have_booked(self):
 		card = quick_add_task("Ledger import", self.project, assignee=self.builder)
 		start = add_to_date(now_datetime(), minutes=-30)
