@@ -89,8 +89,6 @@ def send_daily_digest():
 		filters={"reference_type": "Task", "status": "Open", "allocated_to": ["is", "set"]},
 		fields=["reference_name", "allocated_to"],
 	)
-	if not todos:
-		return
 	now = today()
 	tasks = {
 		row.name: row
@@ -101,7 +99,7 @@ def send_daily_digest():
 		)
 	}
 	counts = {}
-	for todo in todos:
+	for todo in todos or []:
 		task = tasks.get(todo.reference_name)
 		if not task:
 			continue
@@ -112,22 +110,38 @@ def send_daily_digest():
 		elif due < now:
 			tally["overdue"] += 1
 
-	for user, tally in counts.items():
-		if not (tally["today"] or tally["overdue"]) or not is_notifications_enabled(user):
+	from ob_projects.api.meetings import meetings_today
+
+	calls = meetings_today(list({todo.allocated_to for todo in todos or []} | _people_with_blocks(now)), now)
+	for user in set(counts) | set(calls):
+		tally = counts.get(user, {"today": 0, "overdue": 0})
+		mine = calls.get(user, [])
+		if not (tally["today"] or tally["overdue"] or mine) or not is_notifications_enabled(user):
 			continue
 		parts = []
 		if tally["today"]:
 			parts.append(f"<strong>{tally['today']}</strong> due today")
 		if tally["overdue"]:
 			parts.append(f"<strong>{tally['overdue']}</strong> overdue")
+		if mine:
+			first = mine[0]
+			parts.append(
+				f"<strong>{len(mine)}</strong> {'call' if len(mine) == 1 else 'calls'}, first at "
+				f"{str(first.from_time)[11:16]} (<a href=\"{first.meet_link}\">join</a>)"
+			)
 		enqueue_create_notification(
 			[user],
 			{
 				"type": NOTIFICATION_TYPE,
-				"subject": f"Your tasks this morning: {' and '.join(parts)}",
-				"link": get_url(f"{APP_PATH}/my-tasks"),
+				"subject": f"{'Your tasks this morning' if tally['today'] or tally['overdue'] else 'Your day'}: {' and '.join(parts)}",
+				# Calls are on the day's timeline; tasks on the task list.
+				"link": get_url(f"{APP_PATH}/{'my-day' if mine else 'my-tasks'}"),
 			},
 		)
+
+
+def _people_with_blocks(day):
+	return set(frappe.get_all("OB Time Entry", filters={"entry_date": day, "meet_link": ["is", "set"]}, pluck="user"))
 
 
 def send(users, task, subject, detail=None, path=None):

@@ -31,6 +31,7 @@ import { computed, markRaw } from 'vue'
 import { Avatar, Icon, SettingsContent, SettingsDialog, SettingsNavGroup, SettingsNavItem, SettingsPanel, SettingsSidebar } from 'frappe-ui'
 import ContributionSettings from '@/components/Settings/ContributionSettings.vue'
 import GitHubSettings from '@/components/Settings/GitHubSettings.vue'
+import GoogleMeetSettings from '@/components/Settings/GoogleMeetSettings.vue'
 import MilestonesSettings from '@/components/Settings/MilestonesSettings.vue'
 import ModulesSettings from '@/components/Settings/ModulesSettings.vue'
 import NotificationSettings from '@/components/Settings/NotificationSettings.vue'
@@ -59,6 +60,7 @@ const SECTIONS = [
 	{ key: 'timesheets', label: 'Timesheets', icon: 'lucide-timer', group: 'Workspace', component: markRaw(TimesheetSettings) },
 	{ key: 'contribution', label: 'Contribution', icon: 'lucide-chart-pie', group: 'Workspace', component: markRaw(ContributionSettings) },
 	// Loads its own data; only a System Manager connects outside services.
+	{ key: 'google', label: 'Google Meet', icon: 'lucide-video', group: 'Connections', component: markRaw(GoogleMeetSettings) },
 	{ key: 'github', label: 'GitHub', icon: 'lucide-git-branch', group: 'Connections', component: markRaw(GitHubSettings), systemManager: true },
 ]
 const sections = computed(() => SECTIONS.filter((section) => !section.systemManager || session.is_system_manager))

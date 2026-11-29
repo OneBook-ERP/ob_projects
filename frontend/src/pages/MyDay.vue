@@ -178,6 +178,28 @@
 									{{ formatTime(block.start) }}–{{ formatTime(block.end) }} · {{ block.subtitle }}
 								</p>
 							</template>
+							<a
+								v-if="block.record.meet_link"
+								:href="block.record.meet_link"
+								target="_blank"
+								rel="noopener"
+								class="absolute bottom-2 right-1 inline-flex items-center gap-1 rounded-4 bg-surface-base px-1.5 py-0.5 text-xs-medium text-ink-gray-9 shadow-sm hover:bg-surface-gray-2"
+								:aria-label="`Join the Meet call for ${block.title}`"
+								@click.stop
+							>
+								<Icon icon="lucide-video" class="size-3.5" />
+								Join
+							</a>
+							<button
+								v-else-if="!locked"
+								type="button"
+								:class="['absolute top-1 rounded-4 bg-surface-base/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100', block.record.task && block.minutes > 30 ? 'right-8' : 'right-1']"
+								title="Make it a Google Meet call"
+								aria-label="Make it a Google Meet call"
+								@click.stop="openMeet(block.record)"
+							>
+								<Icon icon="lucide-video" class="size-3.5" />
+							</button>
 							<button
 								v-if="!locked && block.record.task && block.minutes > 30"
 								type="button"
@@ -201,6 +223,7 @@
 			</div>
 		</AsyncState>
 
+		<MeetDialog v-model:open="meetOpen" :block="meetBlock" @saved="onMeetSaved" />
 		<TimeEntryDialog
 			v-model:open="entryOpen"
 			:block="editingBlock"
@@ -219,6 +242,7 @@ import { showToast } from '@/utils/toast'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Dropdown, Icon } from 'frappe-ui'
 import SubmitDayDialog from '@/components/day/SubmitDayDialog.vue'
+import MeetDialog from '@/components/day/MeetDialog.vue'
 import TimeEntryDialog from '@/components/day/TimeEntryDialog.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
@@ -389,6 +413,20 @@ function open(record) {
 	// Booked against another app's record: its page is where the work is.
 	if (record.reference_url) return (window.location.href = record.reference_url)
 	openEntry(record)
+}
+
+const meetOpen = ref(false)
+const meetBlock = ref(null)
+
+function openMeet(record) {
+	meetBlock.value = record
+	meetOpen.value = true
+}
+
+function onMeetSaved(row) {
+	// The dialog stays open on the new link, so it can be copied straight away.
+	meetBlock.value = row
+	reload()
 }
 
 function openEntry(record) {

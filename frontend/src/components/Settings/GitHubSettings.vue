@@ -14,7 +14,7 @@
 					</div>
 					<p class="text-sm text-ink-gray-5">
 						GitHub opens with the app ready to create. Approve it, then pick the repositories it may read. It gets read-only access to code
-						and receives pushes at <code class="text-xs">{{ status.data.webhook_url }}</code>, which must be reachable from the internet.
+						and receives pushes at <code class="break-all text-xs">{{ status.data.webhook_url }}</code>, which must be reachable from the internet.
 					</p>
 				</div>
 

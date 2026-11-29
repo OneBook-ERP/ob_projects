@@ -31,6 +31,7 @@ BLOCK_FIELDS = [
 	"reference_doctype",
 	"reference_name",
 	"reference_url",
+	"meet_link",
 ]
 
 
