@@ -7,6 +7,9 @@
 				<BoardControls v-if="tab === 'board'" :prefs="prefs" />
 			</template>
 			<template #actions>
+				<Dropdown v-if="session.is_system_manager" :options="deskOptions">
+					<Button icon-left="lucide-external-link" label="Desk" />
+				</Dropdown>
 				<Button v-if="project?.customer" icon-left="lucide-building-2" label="Client" :route="{ path: '/clients', query: { customer: project.customer } }" />
 				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ project: projectName })" />
 			</template>
@@ -51,7 +54,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, TabButtons } from 'frappe-ui'
+import { Button, Dropdown, TabButtons } from 'frappe-ui'
 import BoardControls from '@/components/board/BoardControls.vue'
 import FilterBar from '@/components/board/FilterBar.vue'
 import KanbanBoard from '@/components/board/KanbanBoard.vue'
@@ -69,9 +72,11 @@ import { openCreateTask } from '@/composables/useCreate'
 import { useSavedView } from '@/composables/useSavedView'
 import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useViewPrefs } from '@/composables/useViewPrefs'
+import { openInDesk } from '@/design/desk'
 import { STAGE_TONES } from '@/design/projectStatus'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'
+import { session } from '@/stores/session'
 
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
@@ -94,6 +99,12 @@ const prefs = useViewPrefs('project-board', { view: 'board', groupBy: 'status', 
 const { currentState } = useSavedView(prefs, { query: () => ({ tab: 'board' }) })
 
 const projectName = computed(() => route.params.project)
+const deskOptions = computed(() => [
+	{ label: 'Project', icon: 'lucide-folder', onClick: () => openInDesk('Project', projectName.value) },
+	{ label: 'Tasks', icon: 'lucide-square-check', onClick: () => openInDesk('Task', null, { project: projectName.value }) },
+	// Timesheet rows carry the project, so Desk filters the sheets by it.
+	{ label: 'Timesheets', icon: 'lucide-clock', onClick: () => openInDesk('Timesheet', null, { project: projectName.value }) },
+])
 const project = computed(() => meta.projects.find((row) => row.name === projectName.value))
 
 // Internal work is started and finished (SHORT_FLOW): it is never reviewed or sent to a client.

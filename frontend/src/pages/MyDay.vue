@@ -135,6 +135,7 @@
 					<div v-if="submitted" class="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-outline-green-3 bg-surface-green-1 px-4 py-2 text-sm text-ink-green-5">
 						<Icon icon="lucide-check-check" class="size-4" />
 						This day is on timesheet {{ submitted.name }} ({{ formatDuration(totalHours * 60) }}){{ submitted.ob_auto_submitted ? ', submitted automatically because it had not gone in by the set time' : '' }}. Corrections are made in Desk.
+						<a v-if="session.is_system_manager" :href="deskUrl('Timesheet', submitted.name)" target="_blank" rel="noopener" class="font-medium underline">Open in Desk</a>
 					</div>
 
 					<div class="relative" :style="{ height: `${HOURS.length * HOUR_PX}px` }" role="list" aria-label="Timeline">
@@ -231,6 +232,7 @@ import { useQuery } from '@/composables/useQuery'
 import ReviewsWaiting from '@/components/task/ReviewsWaiting.vue'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { addDays, dueInfo, formatTime, parseDate, toISODateTime, todayISO } from '@/design/dates'
+import { deskUrl } from '@/design/desk'
 import { atMinutes, blockDuration, formatDuration, minutesOfDay, sizeDuration } from '@/design/schedule'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'

@@ -18,3 +18,18 @@ const ICONS = [
 export function fileIcon(name) {
 	return ICONS.find(([pattern]) => pattern.test(name || ''))?.[1] || 'lucide-file'
 }
+
+const PREVIEWS = [
+	[/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i, 'image'],
+	[/\.pdf$/i, 'pdf'],
+	[/\.(mp4|mov|webm)$/i, 'video'],
+	[/\.(m4a|ogg|mp3|wav|oga)$/i, 'audio'],
+	[/\.(txt|md|csv|json|log|xml|ya?ml)$/i, 'text'],
+]
+
+/** How the browser can show a file: image, pdf, video, audio, text — or 'none'. */
+export function previewKind(name) {
+	// A voice note is a .webm with sound only, so it plays as audio.
+	if (/^voice-note-.*\.webm$/i.test(name || '')) return 'audio'
+	return PREVIEWS.find(([pattern]) => pattern.test(name || ''))?.[1] || 'none'
+}

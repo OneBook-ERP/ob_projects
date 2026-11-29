@@ -129,9 +129,11 @@ import { emitChange, onChange } from '@/realtime'
 import { useQuery } from '@/composables/useQuery'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { dueInfo } from '@/design/dates'
+import { openInDesk } from '@/design/desk'
 import { priorityMeta, priorityOnCard } from '@/design/priority'
 import { isDone, statusLabel, statusMeta } from '@/design/status'
 import { sizeLabel, useMeta } from '@/stores/meta'
+import { session } from '@/stores/session'
 
 const { taskName, closeTask } = useTaskDrawer()
 
@@ -147,6 +149,13 @@ const deleting = ref(false)
 
 const menuOptions = computed(() => [
 	{ label: 'Copy link', icon: 'lucide-link-2', onClick: copyLink },
+	...(session.is_system_manager
+		? [
+				{ label: 'Open in Desk', icon: 'lucide-external-link', onClick: () => openInDesk('Task', taskName.value) },
+				// Timesheet rows carry the task, so Desk filters the sheets by it.
+				{ label: 'Timesheets in Desk', icon: 'lucide-clock', onClick: () => openInDesk('Timesheet', null, { task: taskName.value }) },
+			]
+		: []),
 	...(current.value?.can_delete ? [{ label: 'Delete task', icon: 'lucide-trash-2', theme: 'red', onClick: () => (deleteOpen.value = true) }] : []),
 ])
 
