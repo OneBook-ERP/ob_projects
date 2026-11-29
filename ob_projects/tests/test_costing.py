@@ -3,7 +3,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, get_first_day, today
 
 from ob_projects.api.blocks import create_block
-from ob_projects.api.costing import billing_rate, cost_rate, working_days
+from ob_projects.api.costing import billing_rate, cost_rate, rerate_submitted_hours, working_days
 from ob_projects.api.projects import create_project
 from ob_projects.api.reports import get_delivery_report, get_people_report, get_task_report
 from ob_projects.api.sales import create_sales_order, save_agreement
@@ -63,21 +63,27 @@ class TestCosting(IntegrationTestCase):
 		"""Put the person on a monthly salary, the way HR would."""
 		structure = f"Monthly {self.suffix}"
 		if not frappe.db.exists("Salary Structure", structure):
-			component = f"Basic {self.suffix}"
-			if not frappe.db.exists("Salary Component", component):
+			basic, hra = f"Basic {self.suffix}", f"HRA {self.suffix}"
+			# HRA reads Basic, which is already cut for leave, so HRMS wants it not cut again.
+			for component, abbr, by_days in ((basic, f"B{self.suffix}", 1), (hra, f"H{self.suffix}", 0)):
 				frappe.get_doc(
 					doctype="Salary Component",
 					salary_component=component,
 					type="Earning",
-					salary_component_abbr="B",
+					salary_component_abbr=abbr,
+					depends_on_payment_days=by_days,
 				).insert(ignore_permissions=True)
+			# As HR sets it up: Basic is the assignment's base, HRA 40% of Basic on top.
 			doc = frappe.get_doc(
 				doctype="Salary Structure",
 				name=structure,
 				company=self.company,
 				payroll_frequency="Monthly",
 				currency="INR",
-				earnings=[{"salary_component": component, "amount": base}],
+				earnings=[
+					{"salary_component": basic, "amount_based_on_formula": 1, "formula": "base"},
+					{"salary_component": hra, "amount_based_on_formula": 1, "formula": f"B{self.suffix} * 0.4"},
+				],
 			).insert(ignore_permissions=True)
 			doc.submit()
 		assignment = frappe.get_doc(
@@ -100,11 +106,12 @@ class TestCosting(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		return card
 
-	def test_a_salary_becomes_an_hourly_cost(self):
+	def test_gross_pay_not_basic_becomes_the_hourly_cost(self):
 		self._paid(base=96000)
 
 		month_hours = working_days(get_first_day(today()), frappe.utils.get_last_day(today())) * 8
-		self.assertEqual(cost_rate(self.user, today()), round(96000 / month_hours, 2))
+		# Basic 96,000 + HRA 38,400.
+		self.assertEqual(cost_rate(self.user, today()), round(134400 / month_hours, 2))
 
 	def test_overhead_loads_the_rate(self):
 		self._paid(base=96000)
@@ -112,7 +119,7 @@ class TestCosting(IntegrationTestCase):
 		frappe.clear_document_cache("OB Projects Settings", "OB Projects Settings")
 		try:
 			month_hours = working_days(get_first_day(today()), frappe.utils.get_last_day(today())) * 8
-			self.assertEqual(cost_rate(self.user, today()), round(96000 / month_hours * 1.5, 2))
+			self.assertEqual(cost_rate(self.user, today()), round(134400 / month_hours * 1.5, 2))
 		finally:
 			frappe.db.set_single_value("OB Projects Settings", "overhead_multiplier", 1)
 			frappe.clear_document_cache("OB Projects Settings", "OB Projects Settings")
@@ -152,6 +159,29 @@ class TestCosting(IntegrationTestCase):
 
 		self.assertEqual(frappe.db.get_value("Timesheet Detail", {"task": card["name"]}, "costing_rate"), booked)
 		self.assertGreater(cost_rate(self.user, today()), booked)
+
+	def test_hours_submitted_before_the_salary_was_entered_are_priced_again(self):
+		card = self._log(hours=4)
+		self.assertEqual(frappe.db.get_value("Timesheet Detail", {"task": card["name"]}, "costing_rate"), 0)
+		self._paid(base=96000)
+
+		rerate_submitted_hours()
+
+		day = add_days(today(), -1)
+		row = frappe.db.get_value("Timesheet Detail", {"task": card["name"]}, ["costing_rate", "costing_amount"], as_dict=True)
+		self.assertEqual(row.costing_rate, cost_rate(self.user, day))
+		self.assertEqual(frappe.db.get_value("Task", card["name"], "total_costing_amount"), row.costing_amount)
+		self.assertEqual(frappe.db.get_value("Project", self.project, "total_costing_amount"), row.costing_amount)
+
+	def test_pricing_again_uses_the_pay_in_force_on_the_day(self):
+		self._paid(base=96000)
+		card = self._log(hours=4)
+		booked = frappe.db.get_value("Timesheet Detail", {"task": card["name"]}, "costing_rate")
+		self._paid(base=192000, from_date=today())
+
+		rerate_submitted_hours()
+
+		self.assertEqual(frappe.db.get_value("Timesheet Detail", {"task": card["name"]}, "costing_rate"), booked)
 
 	def test_the_delivery_report_reads_cost_value_and_margin(self):
 		self._paid(base=96000)

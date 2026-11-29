@@ -64,8 +64,10 @@ Settings → Ignore User/Employee Time Overlap*. That is a site-wide ERPNext
 setting; mention it if you touch it.
 
 **Money is two rates, frozen at submit.** `api/costing.py` reads a person's
-cost from their **Salary Structure Assignment** (HRMS) — base ÷ the working
-hours of the period it covers × the overhead multiplier — and a project's value
+cost from their **Salary Structure Assignment** (HRMS) — the *gross* pay its
+salary structure works out to (`costing.gross_pay` has HRMS evaluate it as for
+a slip preview; the assignment's `base` is only Basic) ÷ the working hours of
+the period it covers × the overhead multiplier — and a project's value
 from its agreed hours and contract value. `submit_day` writes both onto each
 Timesheet Detail row, and from there ERPNext computes `costing_amount`,
 `billing_amount`, `Task.total_costing_amount` and the project's margin on its
