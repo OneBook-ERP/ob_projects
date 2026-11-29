@@ -167,7 +167,7 @@ def _stuck():
 		flag(row, "bounced")
 	for row in frappe.get_all("Task", filters={**deliverable, "needs_clarification": 1}, pluck="name"):
 		flag(row, "needs_clarification")
-	for row in _reviews_waiting():
+	for row in reviews_waiting():
 		flag(row, "review_waiting")
 	for row in _slipped():
 		flag(row, "slipped")
@@ -184,23 +184,22 @@ def _stuck():
 	return cards[:STUCK_LIMIT], len(cards)
 
 
-def _reviews_waiting():
+def reviews_waiting(project=None):
 	"""Tasks whose latest submission has waited on the owner for days."""
 	log = frappe.qb.DocType("Task Cycle Log")
 	task = frappe.qb.DocType("Task")
 	cutoff = add_days(now_datetime(), -REVIEW_WAIT_DAYS)
-	return [
-		name
-		for name, submitted in (
-			frappe.qb.from_(log)
-			.join(task)
-			.on(log.task == task.name)
-			.select(log.task, Max(log.timestamp))
-			.where((log.to_status == "Submitted for Review") & task.cycle_status.isin(REVIEW_STATUSES))
-			.groupby(log.task)
-		).run()
-		if get_datetime(submitted) < cutoff
-	]
+	query = (
+		frappe.qb.from_(log)
+		.join(task)
+		.on(log.task == task.name)
+		.select(log.task, Max(log.timestamp))
+		.where((log.to_status == "Submitted for Review") & task.cycle_status.isin(REVIEW_STATUSES))
+		.groupby(log.task)
+	)
+	if project:
+		query = query.where(task.project == project)
+	return [name for name, submitted in query.run() if get_datetime(submitted) < cutoff]
 
 
 def _slipped():

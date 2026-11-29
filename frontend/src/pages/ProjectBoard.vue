@@ -4,18 +4,22 @@
 			<template #controls>
 				<Chip v-if="project" :tone="project.engagement === 'Internal' ? 'gray' : 'blue'" :label="project.engagement === 'Internal' ? 'Internal' : 'Client project'" />
 				<Chip v-if="project?.delivery_stage" :tone="STAGE_TONES[project.delivery_stage]" :label="project.delivery_stage" />
-				<BoardControls :prefs="prefs" />
+				<BoardControls v-if="tab === 'board'" :prefs="prefs" />
 			</template>
 			<template #actions>
 				<Button v-if="project?.customer" icon-left="lucide-building-2" label="Client" :route="{ path: '/clients', query: { customer: project.customer } }" />
 				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ project: projectName })" />
 			</template>
 			<template #toolbar>
-				<FilterBar :filters="prefs.filters" :fields="['assignee']" :pin-route="`/projects/${encodeURIComponent(projectName)}`" :pin-state="currentState" />
+				<div class="flex flex-wrap items-center gap-3">
+					<TabButtons v-model="tab" :options="TABS" />
+					<FilterBar v-if="tab === 'board'" :filters="prefs.filters" :fields="['assignee']" :pin-route="`/projects/${encodeURIComponent(projectName)}`" :pin-state="currentState" />
+				</div>
 			</template>
 		</PageHeader>
 
-		<AsyncState :status="board.status" :error="board.error" :empty="!tasks.length" @retry="board.reload">
+		<ProjectOverview v-if="tab === 'overview'" :project="projectName" :tasks="tasks" />
+		<AsyncState v-else :status="board.status" :error="board.error" :empty="!tasks.length" @retry="board.reload">
 			<template #loading>
 				<SkeletonBoard />
 			</template>
@@ -44,12 +48,13 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { Button } from 'frappe-ui'
+import { useRoute, useRouter } from 'vue-router'
+import { Button, TabButtons } from 'frappe-ui'
 import BoardControls from '@/components/board/BoardControls.vue'
 import FilterBar from '@/components/board/FilterBar.vue'
 import KanbanBoard from '@/components/board/KanbanBoard.vue'
 import TaskListView from '@/components/board/TaskListView.vue'
+import ProjectOverview from '@/components/project/ProjectOverview.vue'
 import { EMPTY_FILTERS } from '@/components/board/filters'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import Chip from '@/components/ui/Chip.vue'
@@ -64,11 +69,23 @@ import { STAGE_TONES } from '@/design/projectStatus'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'
 
+const TABS = [
+	{ label: 'Overview', value: 'overview' },
+	{ label: 'Board', value: 'board' },
+]
+
 const route = useRoute()
+const router = useRouter()
+// In the URL, so a link can open the board straight away.
+const tab = computed({
+	get: () => (TABS.some((option) => option.value === route.query.tab) ? route.query.tab : 'overview'),
+	set: (value) => router.replace({ query: { ...route.query, tab: value === 'overview' ? undefined : value } }),
+})
 const meta = useMeta()
 // One set of board preferences for every project, like the client boards share theirs.
 const prefs = useViewPrefs('project-board', { view: 'board', groupBy: 'status', filters: EMPTY_FILTERS })
-const { currentState } = useSavedView(prefs)
+// A pin is made from the Board tab, so it opens there.
+const { currentState } = useSavedView(prefs, { query: () => ({ tab: 'board' }) })
 
 const projectName = computed(() => route.params.project)
 const project = computed(() => meta.projects.find((row) => row.name === projectName.value))
