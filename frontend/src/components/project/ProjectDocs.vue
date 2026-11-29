@@ -47,6 +47,9 @@
 								<button v-if="file.task" type="button" class="truncate hover:text-ink-gray-8 hover:underline" @click="openTask(file.task)">
 									{{ file.source === 'send_back' ? 'Send-back on ' : '' }}{{ file.source_label }}
 								</button>
+								<router-link v-else-if="file.page" :to="{ query: { tab: 'knowledge', page: file.page } }" class="truncate hover:text-ink-gray-8 hover:underline">
+									{{ file.source_label }}
+								</router-link>
 								<span v-else class="truncate">Project</span>
 								<span class="hidden shrink-0 sm:inline">· {{ file.uploaded_by?.full_name || file.owner }} · {{ timeAgo(file.creation) }}</span>
 							</span>
@@ -92,9 +95,10 @@ const SOURCES = [
 	{ label: 'All', value: 'all' },
 	{ label: 'Project', value: 'project' },
 	{ label: 'Tasks', value: 'task' },
+	{ label: 'Pages', value: 'page' },
 	{ label: 'Send-backs', value: 'send_back' },
 ]
-const SOURCE_ICONS = { project: 'lucide-folder', task: 'lucide-square-check', send_back: 'lucide-rotate-ccw' }
+const SOURCE_ICONS = { project: 'lucide-folder', task: 'lucide-square-check', page: 'lucide-book-open', send_back: 'lucide-rotate-ccw' }
 
 const props = defineProps({ project: { type: String, required: true } })
 

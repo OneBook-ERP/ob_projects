@@ -1,0 +1,25 @@
+{
+ "name": "OB Project Page",
+ "module": "OB Projects",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "title",
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "fields": [
+  {"fieldname": "project", "fieldtype": "Link", "label": "Project", "options": "Project", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "parent_page", "fieldtype": "Link", "label": "Under", "options": "OB Project Page", "description": "Empty for a page at the top of the project's tree."},
+  {"fieldname": "sort_order", "fieldtype": "Int", "label": "Order", "default": "0"},
+  {"fieldname": "content", "fieldtype": "Text Editor", "label": "Content"},
+  {"fieldname": "last_edited_by", "fieldtype": "Link", "label": "Last Edited By", "options": "User", "read_only": 1, "ignore_user_permissions": 1}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Projects Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Projects User", "read": 1, "write": 1, "create": 1, "delete": 1}
+ ]
+}

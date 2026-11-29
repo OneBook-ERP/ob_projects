@@ -1,5 +1,6 @@
-"""Every file on a project in one place: the project's own, its tasks', and the
-screenshots attached to send-backs, each saying where it lives.
+"""Every file on a project in one place: the project's own, its tasks', its
+knowledge pages', and the screenshots attached to send-backs, each saying where
+it lives.
 
 Files stay where they were attached — a task's spec is still on the task — so
 this is a view, not a store. A category is the only thing it adds.
@@ -63,6 +64,17 @@ def _files_on_project(project, tasks):
 	):
 		row.source, row.task, row.source_label = "project", None, _("Project")
 		files.append(row)
+	pages = dict(
+		frappe.get_all("OB Project Page", filters={"project": project}, fields=["name", "title"], as_list=True)
+	)
+	if pages:
+		for row in frappe.get_all(
+			"File",
+			filters={"attached_to_doctype": "OB Project Page", "attached_to_name": ["in", list(pages)], "is_folder": 0},
+			fields=FILE_FIELDS,
+		):
+			row.source, row.task, row.page, row.source_label = "page", None, row.attached_to_name, pages[row.attached_to_name]
+			files.append(row)
 	if not tasks:
 		return files
 	for row in frappe.get_all(
