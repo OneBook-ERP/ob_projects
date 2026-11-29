@@ -19,6 +19,7 @@
 		</PageHeader>
 
 		<ProjectOverview v-if="tab === 'overview'" :project="projectName" :tasks="tasks" />
+		<ProjectDocs v-else-if="tab === 'docs'" :project="projectName" />
 		<AsyncState v-else :status="board.status" :error="board.error" :empty="!tasks.length" @retry="board.reload">
 			<template #loading>
 				<SkeletonBoard />
@@ -54,6 +55,7 @@ import BoardControls from '@/components/board/BoardControls.vue'
 import FilterBar from '@/components/board/FilterBar.vue'
 import KanbanBoard from '@/components/board/KanbanBoard.vue'
 import TaskListView from '@/components/board/TaskListView.vue'
+import ProjectDocs from '@/components/project/ProjectDocs.vue'
 import ProjectOverview from '@/components/project/ProjectOverview.vue'
 import { EMPTY_FILTERS } from '@/components/board/filters'
 import AsyncState from '@/components/ui/AsyncState.vue'
@@ -72,6 +74,7 @@ import { useMeta } from '@/stores/meta'
 const TABS = [
 	{ label: 'Overview', value: 'overview' },
 	{ label: 'Board', value: 'board' },
+	{ label: 'Docs', value: 'docs' },
 ]
 
 const route = useRoute()

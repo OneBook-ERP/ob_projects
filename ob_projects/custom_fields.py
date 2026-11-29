@@ -245,6 +245,17 @@ def get_custom_fields():
 				"insert_after": "customer_name",
 			},
 		],
+		"File": [
+			{
+				# What a document is, for the project's Docs tab. Blank until someone files it.
+				"fieldname": "ob_doc_category",
+				"label": "Document Category",
+				"fieldtype": "Select",
+				"options": "\nSoW\nSpec\nDesign\nSign-off\nMeeting notes\nOther",
+				"insert_after": "is_private",
+				"in_standard_filter": 1,
+			},
+		],
 		"Timesheet": [
 			{
 				# Submitted by the noon job for someone who had not: still real hours,

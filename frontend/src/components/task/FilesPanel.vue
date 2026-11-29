@@ -40,6 +40,7 @@ import { FileUploader, Icon } from 'frappe-ui'
 import { showToast } from '@/utils/toast'
 import { emitChange } from '@/realtime'
 import { timeAgo } from '@/design/dates'
+import { formatSize } from '@/design/files'
 
 const props = defineProps({ detail: { type: Object, required: true } })
 
@@ -50,12 +51,5 @@ function onUploaded(file) {
 
 function onFailed(error) {
 	showToast({ title: "Couldn't upload the file", text: error?.message || String(error || ''), icon: 'lucide-x', iconClasses: 'text-ink-red-7' })
-}
-
-function formatSize(bytes) {
-	if (!bytes) return '—'
-	if (bytes < 1024) return `${bytes} B`
-	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 </script>
