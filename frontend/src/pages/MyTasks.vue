@@ -1,11 +1,15 @@
 <template>
 	<div class="flex h-full min-h-0 flex-col">
-		<PageHeader title="My Tasks" :subtitle="subtitle">
+		<PageHeader :title="pageTitle" :subtitle="subtitle">
 			<template #controls>
+				<!-- Managers open anyone's tasks here: the same board, for that person. -->
+				<div v-if="session.can_manage" class="w-48">
+					<Picker :model-value="person" :options="personOptions" placeholder="Me" aria-label="Whose tasks" @update:model-value="setPerson" />
+				</div>
 				<TeamScopeChip />
 				<BoardControls :prefs="prefs" />
 				<Button
-					v-if="reviews.data"
+					v-if="reviews.data && isMe"
 					route="/owner-queue"
 					variant="subtle"
 					icon-left="lucide-circle-check"
@@ -14,7 +18,7 @@
 				/>
 			</template>
 			<template #actions>
-				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ assignee: session.user })" />
+				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ assignee: person })" />
 			</template>
 			<template #toolbar>
 				<FilterBar :filters="prefs.filters" :fields="['project']" pin-route="/my-tasks" :pin-state="currentState" />
@@ -36,7 +40,7 @@
 				:group-by="prefs.groupBy"
 				editable
 				show-project
-				:quick-add-defaults="{ assignee: session.user }"
+				:quick-add-defaults="{ assignee: person }"
 				@patch="board.patchTask"
 				@refresh="board.reload"
 			/>
@@ -50,6 +54,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Button } from 'frappe-ui'
 import BoardControls from '@/components/board/BoardControls.vue'
 import FilterBar from '@/components/board/FilterBar.vue'
@@ -58,6 +63,7 @@ import TaskListView from '@/components/board/TaskListView.vue'
 import { EMPTY_FILTERS } from '@/components/board/filters'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import Picker from '@/components/ui/Picker.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SkeletonBoard from '@/components/ui/SkeletonBoard.vue'
 import { openCreateTask } from '@/composables/useCreate'
@@ -68,17 +74,34 @@ import { useViewPrefs } from '@/composables/useViewPrefs'
 import { onChange } from '@/realtime'
 import { dayDiff } from '@/design/dates'
 import { isDone } from '@/design/status'
+import { meta, useMeta, userOptions } from '@/stores/meta'
 import { session } from '@/stores/session'
 import TeamScopeChip from '@/components/shell/TeamScopeChip.vue'
 import { useTeams } from '@/stores/teams'
 
+useMeta()
 const teams = useTeams()
 const prefs = useViewPrefs('my-tasks', { view: 'board', groupBy: 'status', filters: EMPTY_FILTERS })
+// Whose tasks: the URL says, so a manager can link to someone's board.
+const route = useRoute()
+const router = useRouter()
+const person = computed(() => (session.can_manage && route.query.person) || session.user)
+const isMe = computed(() => person.value === session.user)
+const personName = computed(() => meta.users.find((row) => row.user === person.value)?.full_name || person.value)
+const pageTitle = computed(() => (isMe.value ? 'My Tasks' : `${personName.value}'s tasks`))
+const personOptions = computed(() => userOptions().map((option) => (option.value === session.user ? { ...option, label: `${option.label} (me)` } : option)))
+
+function setPerson(user) {
+	router.replace({ query: { ...route.query, person: user && user !== session.user ? user : undefined } })
+}
+
 const board = useTaskBoard('ob_projects.api.boards.get_resource_board', () => ({
+	user: person.value,
 	filters: prefs.filters,
 	team: teams.current,
 }))
-const { currentState } = useSavedView(prefs)
+// A pin made while looking at someone's tasks opens on that person again.
+const { currentState } = useSavedView(prefs, { query: () => (isMe.value ? {} : { person: person.value }) })
 const reviews = useQuery('ob_projects.api.boards.get_open_reviews')
 onChange('task', reviews.reload)
 

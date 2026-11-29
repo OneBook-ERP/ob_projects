@@ -663,3 +663,25 @@ class TestBoardAPIs(IntegrationTestCase):
 		cards = get_project_board(project.name, filters=frappe.as_json({"due": "overdue"}))
 
 		self.assertEqual([card.name for card in cards], [late.name])
+
+	def test_a_projects_manager_opens_anyones_tasks_and_a_projects_user_does_not(self):
+		from ob_projects.api.tasks import quick_add_task
+
+		suffix = frappe.generate_hash(length=6)
+		people = {}
+		for name, role in (("lead", "Projects Manager"), ("dev", "Projects User"), ("peer", "Projects User")):
+			user = frappe.get_doc(doctype="User", email=f"board-{name}-{suffix}@example.com", first_name=name.title(), send_welcome_email=0).insert(
+				ignore_permissions=True
+			)
+			user.add_roles(role)
+			people[name] = user.name
+		project = frappe.get_doc(doctype="Project", project_name=f"Board People {suffix}").insert().name
+		task = quick_add_task("Ledger import", project, assignee=people["dev"])["name"]
+
+		try:
+			frappe.set_user(people["lead"])
+			self.assertEqual([card.name for card in get_resource_board(user=people["dev"])], [task])
+			frappe.set_user(people["peer"])
+			self.assertRaises(frappe.PermissionError, get_resource_board, user=people["dev"])
+		finally:
+			frappe.set_user("Administrator")

@@ -118,7 +118,12 @@ def get_project_board(project, filters=None, limit=BOARD_LIMIT):
 @frappe.whitelist()
 def get_resource_board(user=None, filters=None, limit=BOARD_LIMIT, team=None):
 	user = user or frappe.session.user
-	_assert_self_or_system_manager(user)
+	# Managers look at anyone's tasks from My Tasks; everyone else sees their own.
+	if user != frappe.session.user:
+		from ob_projects.api.settings import can_manage
+
+		if not can_manage():
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	task_names = _assigned_task_names(user)
 	if not task_names:
