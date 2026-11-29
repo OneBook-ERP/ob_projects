@@ -650,3 +650,16 @@ class TestBoardAPIs(IntegrationTestCase):
 		finally:
 			# Always switch back to the original user to avoid leaking state
 			frappe.set_user(original_user)
+
+	def test_the_overdue_filter_leaves_out_work_with_no_due_date(self):
+		from frappe.utils import add_days, today
+
+		from ob_projects.api.boards import get_project_board
+
+		project = frappe.get_doc(doctype="Project", project_name=f"Due filter {frappe.generate_hash(length=6)}").insert()
+		late = frappe.get_doc(doctype="Task", subject="Late", project=project.name, exp_end_date=add_days(today(), -1)).insert()
+		frappe.get_doc(doctype="Task", subject="Undated", project=project.name).insert()
+
+		cards = get_project_board(project.name, filters=frappe.as_json({"due": "overdue"}))
+
+		self.assertEqual([card.name for card in cards], [late.name])

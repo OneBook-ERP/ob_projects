@@ -64,7 +64,8 @@ def _task_filters(filters):
 	due = filters.get("due")
 	now = today()
 	if due == "overdue":
-		out += [["exp_end_date", "<", now], ["cycle_status", "not in", DONE_STATUSES]]
+		# Under "<" Frappe reads a missing date as 0001-01-01: undated work is not late.
+		out += [["exp_end_date", "is", "set"], ["exp_end_date", "<", now], ["cycle_status", "not in", DONE_STATUSES]]
 	elif due == "today":
 		out += [["exp_end_date", ">=", now], ["exp_end_date", "<", add_days(now, 1)]]
 	elif due == "week":
