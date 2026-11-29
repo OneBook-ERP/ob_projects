@@ -1,136 +1,160 @@
 {
-    "name": "OB Projects Settings",
-    "module": "OB Projects",
-    "doctype": "DocType",
-    "engine": "InnoDB",
-    "issingle": 1,
-    "fields": [
-        {
-            "fieldname": "workday_start_hour",
-            "fieldtype": "Int",
-            "label": "Working day starts (hour)",
-            "default": "9"
-        },
-        {
-            "fieldname": "workday_end_hour",
-            "fieldtype": "Int",
-            "label": "Working day ends (hour)",
-            "default": "18"
-        },
-        {
-            "fieldname": "capacity_hours",
-            "fieldtype": "Float",
-            "label": "Hours of work per person per day",
-            "default": "8"
-        },
-        {
-            "fieldname": "daily_digest",
-            "fieldtype": "Check",
-            "label": "Send the morning digest",
-            "default": "1"
-        },
-        {
-            "fieldname": "timesheet_section",
-            "fieldtype": "Section Break",
-            "label": "Timesheets"
-        },
-        {
-            "fieldname": "default_activity_type",
-            "fieldtype": "Link",
-            "label": "Default Activity Type",
-            "options": "Activity Type",
-            "description": "Used when a task's type has no mapping of its own"
-        },
-        {
-            "fieldname": "activity_type_map",
-            "fieldtype": "Table",
-            "label": "Task Type Activities",
-            "options": "OB Activity Type Map",
-            "description": "Which activity a task type is logged as on the timesheet"
-        },
-        {
-            "fieldname": "auto_submit_timesheets",
-            "fieldtype": "Check",
-            "label": "Submit unsubmitted days automatically",
-            "default": "0",
-            "description": "At the time below, the previous working day is submitted from My Day for anyone who has not done it, and they are told."
-        },
-        {
-            "fieldname": "auto_submit_time",
-            "fieldtype": "Time",
-            "label": "Submit At",
-            "default": "12:00:00",
-            "depends_on": "auto_submit_timesheets"
-        },
-        {
-            "fieldname": "last_auto_submit_on",
-            "fieldtype": "Date",
-            "label": "Last Automatic Submit",
-            "read_only": 1,
-            "hidden": 1
-        },
-        {
-            "fieldname": "review_section",
-            "fieldtype": "Section Break",
-            "label": "Reviews"
-        },
-        {
-            "fieldname": "create_review_tasks",
-            "fieldtype": "Check",
-            "label": "Create a review task for the project owner",
-            "default": "1",
-            "description": "When work is submitted for review, the owner gets a task for the review itself"
-        },
-        {
-            "fieldname": "review_task_size",
-            "fieldtype": "Link",
-            "label": "Review Task Size",
-            "options": "Task Size",
-            "description": "How long a review is expected to take"
-        },
-        {
-            "fieldname": "working_days_per_week",
-            "fieldtype": "Int",
-            "label": "Working Days A Week",
-            "default": "6",
-            "description": "Used for capacity and for turning a salary into an hourly cost",
-            "insert_after": "capacity_hours"
-        },
-        {
-            "fieldname": "money_section",
-            "fieldtype": "Section Break",
-            "label": "Cost and billing"
-        },
-        {
-            "fieldname": "overhead_multiplier",
-            "fieldtype": "Float",
-            "label": "Overhead Multiplier",
-            "default": "1",
-            "precision": "2",
-            "description": "1 costs people at salary; 1.4 adds 40% for everything around them"
-        },
-        {
-            "fieldname": "service_item",
-            "fieldtype": "Link",
-            "label": "Service Item For Sales Orders",
-            "options": "Item",
-            "description": "The item a project's hours are sold as"
-        }
-    ],
-    "permissions": [
-        {
-            "role": "System Manager",
-            "read": 1,
-            "write": 1
-        },
-        {
-            "role": "Projects Manager",
-            "read": 1,
-            "write": 1
-        },
-        {
-            "role": "Projects User",
-            "read": 1
-        }
-    ]
+ "name": "OB Projects Settings",
+ "module": "OB Projects",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "fields": [
+  {
+   "fieldname": "workday_start_hour",
+   "fieldtype": "Int",
+   "label": "Working day starts (hour)",
+   "default": "9"
+  },
+  {
+   "fieldname": "workday_end_hour",
+   "fieldtype": "Int",
+   "label": "Working day ends (hour)",
+   "default": "18"
+  },
+  {
+   "fieldname": "capacity_hours",
+   "fieldtype": "Float",
+   "label": "Hours of work per person per day",
+   "default": "8"
+  },
+  {
+   "fieldname": "daily_digest",
+   "fieldtype": "Check",
+   "label": "Send the morning digest",
+   "default": "1"
+  },
+  {
+   "fieldname": "timesheet_section",
+   "fieldtype": "Section Break",
+   "label": "Timesheets"
+  },
+  {
+   "fieldname": "default_activity_type",
+   "fieldtype": "Link",
+   "label": "Default Activity Type",
+   "options": "Activity Type",
+   "description": "Used when a task's type has no mapping of its own"
+  },
+  {
+   "fieldname": "activity_type_map",
+   "fieldtype": "Table",
+   "label": "Task Type Activities",
+   "options": "OB Activity Type Map",
+   "description": "Which activity a task type is logged as on the timesheet"
+  },
+  {
+   "fieldname": "auto_submit_timesheets",
+   "fieldtype": "Check",
+   "label": "Submit unsubmitted days automatically",
+   "default": "0",
+   "description": "At the time below, the previous working day is submitted from My Day for anyone who has not done it, and they are told."
+  },
+  {
+   "fieldname": "auto_submit_time",
+   "fieldtype": "Time",
+   "label": "Submit At",
+   "default": "12:00:00",
+   "depends_on": "auto_submit_timesheets"
+  },
+  {
+   "fieldname": "last_auto_submit_on",
+   "fieldtype": "Date",
+   "label": "Last Automatic Submit",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "Reviews"
+  },
+  {
+   "fieldname": "create_review_tasks",
+   "fieldtype": "Check",
+   "label": "Create a review task for the project owner",
+   "default": "1",
+   "description": "When work is submitted for review, the owner gets a task for the review itself"
+  },
+  {
+   "fieldname": "review_task_size",
+   "fieldtype": "Link",
+   "label": "Review Task Size",
+   "options": "Task Size",
+   "description": "How long a review is expected to take"
+  },
+  {
+   "fieldname": "working_days_per_week",
+   "fieldtype": "Int",
+   "label": "Working Days A Week",
+   "default": "6",
+   "description": "Used for capacity and for turning a salary into an hourly cost",
+   "insert_after": "capacity_hours"
+  },
+  {
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Cost and billing"
+  },
+  {
+   "fieldname": "overhead_multiplier",
+   "fieldtype": "Float",
+   "label": "Overhead Multiplier",
+   "default": "1",
+   "precision": "2",
+   "description": "1 costs people at salary; 1.4 adds 40% for everything around them"
+  },
+  {
+   "fieldname": "service_item",
+   "fieldtype": "Link",
+   "label": "Service Item For Sales Orders",
+   "options": "Item",
+   "description": "The item a project's hours are sold as"
+  },
+  {
+   "fieldname": "contribution_section",
+   "fieldtype": "Section Break",
+   "label": "Contribution",
+   "description": "How a project's value is credited across the roles that won and delivered it. A project can set its own split."
+  },
+  {
+   "fieldname": "sales_weight",
+   "fieldtype": "Percent",
+   "label": "Sales",
+   "default": "30"
+  },
+  {
+   "fieldname": "development_weight",
+   "fieldtype": "Percent",
+   "label": "Development",
+   "default": "50"
+  },
+  {
+   "fieldname": "implementation_weight",
+   "fieldtype": "Percent",
+   "label": "Implementation",
+   "default": "20"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Projects Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Projects User",
+   "read": 1
+  }
+ ]
 }

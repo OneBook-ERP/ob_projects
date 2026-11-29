@@ -5,6 +5,8 @@ from frappe.utils import cint, flt
 from ob_projects.api.access import assert_internal
 
 MANAGER_ROLES = {"System Manager", "Projects Manager"}
+# Whose contribution an hour on a task type counts toward (api/contribution.py).
+ROLES = ("Development", "Implementation", "Not counted")
 
 
 def can_manage():
@@ -53,6 +55,11 @@ def get_workspace_settings():
 		"auto_submit_timesheets": bool(settings.auto_submit_timesheets),
 		"auto_submit_time": str(settings.auto_submit_time or "12:00:00")[:5],
 		"review_task_size": settings.review_task_size,
+		"contribution_weights": {
+			"sales_weight": flt(settings.sales_weight),
+			"development_weight": flt(settings.development_weight),
+			"implementation_weight": flt(settings.implementation_weight),
+		},
 		"activity_types": frappe.get_all("Activity Type", filters={"disabled": 0}, pluck="name", order_by="name asc"),
 		"activity_type_map": [
 			{"task_type": row.task_type, "activity_type": row.activity_type} for row in settings.activity_type_map
@@ -60,8 +67,8 @@ def get_workspace_settings():
 		"task_sizes": [{**row, "in_use": size_use.get(row.name, 0)} for row in task_sizes()],
 		"modules": [{**row, "in_use": module_use.get(row.name, 0)} for row in project_modules()],
 		"task_types": [
-			{"name": row.name, "description": row.description, "in_use": type_use.get(row.name, 0)}
-			for row in frappe.get_all("Task Type", fields=["name", "description"], order_by="name asc")
+			{"name": row.name, "description": row.description, "role": row.ob_role or "Development", "in_use": type_use.get(row.name, 0)}
+			for row in frappe.get_all("Task Type", fields=["name", "description", "ob_role"], order_by="name asc")
 		],
 	}
 
@@ -209,8 +216,9 @@ def save_task_types(types):
 
 	for row in rows:
 		description = (row.get("description") or "").strip() or None
+		role = row.get("role") if row.get("role") in ROLES else "Development"
 		if row.get("name"):
-			frappe.db.set_value("Task Type", row["name"], "description", description)
+			frappe.db.set_value("Task Type", row["name"], {"description": description, "ob_role": role})
 			continue
 		label = (row.get("label") or "").strip()
 		if not label:
@@ -220,6 +228,7 @@ def save_task_types(types):
 		task_type = frappe.new_doc("Task Type")
 		task_type.set("__newname", label)
 		task_type.description = description
+		task_type.ob_role = role
 		task_type.insert(ignore_permissions=True)
 	return get_workspace_settings()
 

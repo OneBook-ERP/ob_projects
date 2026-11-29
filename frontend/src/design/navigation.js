@@ -65,6 +65,7 @@ export const SECTIONS = [
 					{ label: 'Delivery', icon: 'lucide-briefcase', route: { path: '/reports', query: { report: 'delivery' } } },
 					{ label: 'People', icon: 'lucide-users', route: { path: '/reports', query: { report: 'people' } } },
 					{ label: 'Tasks', icon: 'lucide-list-checks', route: { path: '/reports', query: { report: 'tasks' } } },
+					{ label: 'Contribution', icon: 'lucide-chart-pie', route: '/contribution' },
 				],
 			},
 		],

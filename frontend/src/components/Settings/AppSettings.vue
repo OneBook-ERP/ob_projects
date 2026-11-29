@@ -29,6 +29,7 @@
 <script setup>
 import { computed, markRaw } from 'vue'
 import { Avatar, Icon, SettingsContent, SettingsDialog, SettingsNavGroup, SettingsNavItem, SettingsPanel, SettingsSidebar } from 'frappe-ui'
+import ContributionSettings from '@/components/Settings/ContributionSettings.vue'
 import GitHubSettings from '@/components/Settings/GitHubSettings.vue'
 import MilestonesSettings from '@/components/Settings/MilestonesSettings.vue'
 import ModulesSettings from '@/components/Settings/ModulesSettings.vue'
@@ -56,6 +57,7 @@ const SECTIONS = [
 	{ key: 'modules', label: 'Modules', icon: 'lucide-layers', group: 'Workspace', component: markRaw(ModulesSettings) },
 	{ key: 'hours', label: 'Working hours', icon: 'lucide-clock', group: 'Workspace', component: markRaw(WorkingHoursSettings) },
 	{ key: 'timesheets', label: 'Timesheets', icon: 'lucide-timer', group: 'Workspace', component: markRaw(TimesheetSettings) },
+	{ key: 'contribution', label: 'Contribution', icon: 'lucide-chart-pie', group: 'Workspace', component: markRaw(ContributionSettings) },
 	// Loads its own data; only a System Manager connects outside services.
 	{ key: 'github', label: 'GitHub', icon: 'lucide-git-branch', group: 'Connections', component: markRaw(GitHubSettings), systemManager: true },
 ]

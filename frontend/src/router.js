@@ -7,6 +7,7 @@ import MyTasks from './pages/MyTasks.vue'
 import Clients from './pages/Clients.vue'
 import Modules from './pages/Modules.vue'
 import Reports from './pages/Reports.vue'
+import Contribution from './pages/Contribution.vue'
 import OwnerQueue from './pages/OwnerQueue.vue'
 import Pipeline from './pages/Pipeline.vue'
 import Projects from './pages/Projects.vue'
@@ -39,6 +40,7 @@ const internalRoutes = [
 			{ path: 'projects', name: 'Projects', component: Projects, meta: { section: 'delivery' } },
 			{ path: 'projects/:project', name: 'Project', component: ProjectBoard, meta: { section: 'delivery', navPath: '/projects' } },
 			{ path: 'reports', name: 'Reports', component: Reports, meta: { section: 'reports' } },
+			{ path: 'contribution', name: 'Contribution', component: Contribution, meta: { section: 'reports' } },
 			{ path: 'standup', name: 'Standup', component: Standup, meta: { section: 'team' } },
 			{ path: 'attendance', name: 'Attendance', component: Attendance, meta: { section: 'team' } },
 			// Never rendered: the guard below turns it into the settings dialog.

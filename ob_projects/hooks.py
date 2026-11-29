@@ -171,6 +171,7 @@ doc_events = {
 		"on_trash": "ob_projects.realtime.on_block_change",
 	},
 	"Project": {
+		"validate": "ob_projects.api.contribution.validate_project_weights",
 		"on_update": [
 			"ob_projects.realtime.on_project_change",
 			"ob_projects.task_hooks.spread_team_to_tasks",

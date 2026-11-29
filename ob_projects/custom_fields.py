@@ -1,4 +1,15 @@
+import frappe
+
+
 def get_custom_fields():
+	fields = _fields()
+	# The deal link needs Frappe CRM; a site without it simply has no Sales credit.
+	if not frappe.db.exists("DocType", "CRM Deal"):
+		fields["Project"] = [field for field in fields["Project"] if field["fieldname"] != "ob_deal"]
+	return fields
+
+
+def _fields():
 	return {
 		"Task": [
 			{
@@ -243,6 +254,52 @@ def get_custom_fields():
 				"options": "OB Project Repository",
 				"insert_after": "contract_value",
 				"description": "GitHub repositories whose commits show on this project",
+			},
+			{
+				"fieldname": "ob_contribution_section",
+				"label": "Contribution",
+				"fieldtype": "Section Break",
+				"insert_after": "ob_repositories",
+				"collapsible": 1,
+			},
+			{
+				# Sales credit goes to this deal's owner, and its implementation fee is the value shared.
+				"fieldname": "ob_deal",
+				"label": "CRM Deal",
+				"fieldtype": "Link",
+				"options": "CRM Deal",
+				"insert_after": "ob_contribution_section",
+				"ignore_user_permissions": 1,
+			},
+			{
+				"fieldname": "ob_sales_weight",
+				"label": "Sales Weight",
+				"fieldtype": "Percent",
+				"insert_after": "ob_deal",
+				"description": "Empty to use the split in Settings",
+			},
+			{
+				"fieldname": "ob_development_weight",
+				"label": "Development Weight",
+				"fieldtype": "Percent",
+				"insert_after": "ob_sales_weight",
+			},
+			{
+				"fieldname": "ob_implementation_weight",
+				"label": "Implementation Weight",
+				"fieldtype": "Percent",
+				"insert_after": "ob_development_weight",
+			},
+		],
+		"Task Type": [
+			{
+				# Whose share an hour on this kind of task earns. Untyped work counts as Development.
+				"fieldname": "ob_role",
+				"label": "Contribution Role",
+				"fieldtype": "Select",
+				"options": "Development\nImplementation\nNot counted",
+				"default": "Development",
+				"insert_after": "description",
 			},
 		],
 		"Employee": [
