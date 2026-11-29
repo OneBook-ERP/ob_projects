@@ -79,7 +79,7 @@ import { openCreateTask } from '@/composables/useCreate'
 import { useQuery } from '@/composables/useQuery'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { formatDate } from '@/design/dates'
-import { REASONS } from '@/design/reasons'
+import { CALM_REASONS, REASONS } from '@/design/reasons'
 import { statusMeta } from '@/design/status'
 import { session } from '@/stores/session'
 
@@ -111,7 +111,7 @@ const completionHint = computed(() => {
 	return `${data.completed_today} closed · ${data.completion_pct}% done`
 })
 
-const attention = computed(() => (radar.data || []).filter((task) => task.reasons[0] !== 'planned').slice(0, 6))
+const attention = computed(() => (radar.data || []).filter((task) => !CALM_REASONS.includes(task.reasons[0])).slice(0, 6))
 const trend = computed(() => summary.data?.submitted_trend || [])
 const trendTotal = computed(() => trend.value.reduce((sum, day) => sum + day.count, 0))
 </script>

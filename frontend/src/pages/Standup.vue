@@ -33,6 +33,7 @@ import Picker from '@/components/ui/Picker.vue'
 import { useQuery } from '@/composables/useQuery'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { todayISO } from '@/design/dates'
+import { CALM_REASONS } from '@/design/reasons'
 import { meta, useMeta, userOptions } from '@/stores/meta'
 import { session } from '@/stores/session'
 import { useTeams } from '@/stores/teams'
@@ -78,7 +79,7 @@ const title = computed(() => {
 const subtitle = computed(() => {
 	const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })
 	if (!board.loaded) return date
-	const stuck = tasks.value.filter((task) => task.reasons[0] !== 'planned').length
+	const stuck = tasks.value.filter((task) => !CALM_REASONS.includes(task.reasons[0])).length
 	return `${date} · ${tasks.value.length} on the radar${stuck ? ` · ${stuck} need a word` : ''}`
 })
 </script>

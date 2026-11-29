@@ -350,19 +350,33 @@ def radar_for(user, date):
 	# Slipped: worked on an earlier day, with nothing booked since.
 	slipped = {row.task for row in sittings if getdate(row.entry_date) < date} - on_the_day - later
 
+	# Never booked at all: nobody has planned it, which is when work gets forgotten.
+	# Booked only for a later day is planned, and stays off until that day.
+	unplanned = set(task_names) - {row.task for row in sittings}
+
 	rows = get_task_cards(
-		{"name": ["in", list(on_the_day | slipped) or [""]], "cycle_status": ["not in", DONE_STATUSES]},
+		[
+			["name", "in", list(on_the_day | slipped | unplanned) or [""]],
+			["cycle_status", "not in", DONE_STATUSES],
+			# As on My Tasks: a review is worked from the Review queue.
+			NOT_A_REVIEW,
+		],
 		order_by="bounce_count desc, modified asc",
 	)
 	for row in rows:
 		# Work waiting on a reviewer or the client is out of the assignee's hands:
 		# nothing booked since is expected, not a slip. My Day's carried_over agrees.
 		waiting = row.cycle_status in REVIEW_STATUSES + CLIENT_STATUSES
-		row.reasons = _radar_reasons(row, date, slipped=row.name in slipped and not waiting)
+		row.reasons = _radar_reasons(
+			row,
+			date,
+			slipped=row.name in slipped and not waiting,
+			unplanned=row.name in unplanned and not waiting,
+		)
 	return rows
 
 
-def _radar_reasons(row, date, slipped=False):
+def _radar_reasons(row, date, slipped=False, unplanned=False):
 	reasons = []
 	if row.bounce_count:
 		reasons.append("bounced")
@@ -374,6 +388,8 @@ def _radar_reasons(row, date, slipped=False):
 		reasons.append("slipped")
 	if row.cycle_status in REVIEW_STATUSES + CLIENT_STATUSES:
 		reasons.append("waiting")
+	if unplanned:
+		reasons.append("unplanned")
 	return reasons or ["planned"]
 
 

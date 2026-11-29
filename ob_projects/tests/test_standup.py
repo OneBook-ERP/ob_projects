@@ -108,3 +108,39 @@ class TestTeamStandup(IntegrationTestCase):
 
 		frappe.set_user(manager)
 		self.assertEqual([row.name for row in get_standup_radar(user=self.anna)], [card["name"]])
+
+	def test_work_nobody_has_planned_is_on_the_board_as_not_planned(self):
+		quiet = quick_add_task("Never booked", self.project, assignee=self.anna)
+		late = quick_add_task("Never booked and late", self.project, assignee=self.anna)
+		frappe.db.set_value("Task", late["name"], "exp_end_date", add_days(today(), -2))
+
+		board = self._board()
+
+		self.assertEqual(board[quiet["name"]], ["unplanned"])
+		self.assertEqual(board[late["name"]], ["overdue", "unplanned"])
+
+	def test_work_booked_for_a_later_day_is_planned_and_stays_off_until_then(self):
+		later = quick_add_task("Booked for Friday", self.project, assignee=self.anna)
+		self._book(later, self.anna, add_days(today(), 2))
+
+		self.assertNotIn(later["name"], self._board())
+
+	def test_unbooked_work_waiting_on_review_is_waiting_not_unplanned(self):
+		card = quick_add_task("Done, never booked", self.project, assignee=self.anna)
+		task = frappe.get_doc("Task", card["name"])
+		apply_transition(task, "In Progress")
+		task.reload()
+		apply_transition(task, "Submitted for Review")
+
+		self.assertEqual(self._board()[card["name"]], ["waiting"])
+
+	def test_the_board_counts_every_open_task_my_tasks_does(self):
+		from ob_projects.api.boards import DONE_STATUSES, get_resource_board
+
+		for subject in ("One", "Two", "Three"):
+			quick_add_task(subject, self.project, assignee=self.ravi)
+		self._book(quick_add_task("Today", self.project, assignee=self.ravi), self.ravi, today())
+
+		open_tasks = {card.name for card in get_resource_board(user=self.ravi) if card.cycle_status not in DONE_STATUSES}
+		self.assertTrue(open_tasks)
+		self.assertLessEqual(open_tasks, set(self._board()))

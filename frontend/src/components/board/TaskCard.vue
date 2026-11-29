@@ -25,6 +25,7 @@
 			<!-- Standup cards carry the reasons they are on the radar. -->
 			<Chip v-if="task.reasons?.includes('slipped')" tone="amber" icon="lucide-history" label="Slipped" :title="REASONS.slipped.hint" />
 			<Chip v-if="task.reasons?.[0] === 'planned'" icon="lucide-calendar-check" label="Today" :title="REASONS.planned.hint" />
+			<Chip v-if="task.reasons?.includes('unplanned')" icon="lucide-calendar-x" label="Not planned" :title="REASONS.unplanned.hint" />
 			<Tooltip v-if="task.bounce_count && !forClient" :text="bounceTooltip">
 				<Chip tone="red" icon="lucide-rotate-ccw" :label="task.bounce_count === 1 ? 'Sent back once' : `Sent back ${task.bounce_count}×`" />
 			</Tooltip>

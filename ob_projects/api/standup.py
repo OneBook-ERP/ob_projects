@@ -8,7 +8,7 @@ from ob_projects.api.boards import radar_for
 from ob_projects.api.teams import members_of
 
 # The order a standup talks about things in, most pressing first.
-REASON_ORDER = ["bounced", "needs_clarification", "overdue", "slipped", "waiting", "planned"]
+REASON_ORDER = ["bounced", "needs_clarification", "overdue", "slipped", "waiting", "unplanned", "planned"]
 
 
 @frappe.whitelist()
