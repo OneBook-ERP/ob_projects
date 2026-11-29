@@ -86,6 +86,7 @@
 						<template v-if="activeTab === 'overview'">
 							<VoiceNotes :detail="current" />
 							<OverviewFields :detail="current" />
+							<TaskCommits :detail="current" />
 						</template>
 						<ChecklistEditor v-else-if="activeTab === 'checklist'" :task-name="current.task.name" :items="current.checklist" :editable="current.can_edit" />
 						<ActivityFeed v-else-if="activeTab === 'activity'" :detail="current" />
@@ -122,6 +123,7 @@ import ChecklistEditor from './ChecklistEditor.vue'
 import ClarificationBar from './ClarificationBar.vue'
 import FilesPanel from './FilesPanel.vue'
 import OverviewFields from './OverviewFields.vue'
+import TaskCommits from './TaskCommits.vue'
 import VoiceNotes from './VoiceNotes.vue'
 import TransitionBar from './TransitionBar.vue'
 import { callForTask } from '@/api'

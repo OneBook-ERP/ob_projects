@@ -60,6 +60,7 @@ def get_project_overview(project):
 		"timing": _timing(project),
 		"people": _people(project.name),
 		"activity": _activity(project.name),
+		"code": _code(project.name),
 		"show_money": is_system_manager(),
 	}
 	if overview["show_money"]:
@@ -381,3 +382,29 @@ def _activity(project):
 	for row in rows:
 		row.actor_info = actors.get(row.actor)
 	return rows
+
+
+def _code(project):
+	"""Enough to say whether code is moving; the Code tab has the rest."""
+	from ob_projects.api.github import project_repositories
+
+	repositories = project_repositories(project)
+	if not repositories:
+		return None
+	commits = frappe.get_all(
+		"OB Git Commit",
+		filters={"repository": ["in", repositories], "committed_at": [">=", add_days(today(), -7)]},
+		pluck="name",
+	)
+	last_push = frappe.get_all(
+		"OB Git Commit",
+		filters={"repository": ["in", repositories], "pushed_at": ["is", "set"]},
+		fields=["pushed_at"],
+		order_by="pushed_at desc",
+		limit=1,
+	)
+	return {
+		"repositories": len(repositories),
+		"commits_this_week": len(commits),
+		"last_push": last_push[0].pushed_at if last_push else None,
+	}

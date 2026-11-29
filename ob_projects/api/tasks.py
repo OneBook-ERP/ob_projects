@@ -9,6 +9,7 @@ from frappe.utils.html_utils import sanitize_html
 from ob_projects.api.access import assert_can_read_task, assert_internal, is_internal, is_project_owner
 from ob_projects.api.cards import get_task_cards, users_info
 from ob_projects.api.concurrency import retry_on_conflict
+from ob_projects.api.github import task_commits
 from ob_projects.api.lifecycle import (
 	actor_role_for,
 	allowed_transitions,
@@ -266,6 +267,8 @@ def get_task_detail(task_name):
 		"cycle_log": cycle_log,
 		"comments": comments,
 		"attachments": _attachments(task.name) if internal else [],
+		# Commits that name this task in their message; code is the team's business.
+		"commits": task_commits(task.name) if internal else [],
 		"uat": _latest_uat_entry(task.name),
 		"transitions": allowed_transitions(task) if internal else [],
 		"can_edit": internal and bool(frappe.has_permission("Task", "write", task)),

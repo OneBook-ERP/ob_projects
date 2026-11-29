@@ -1,8 +1,8 @@
 <template>
 	<SettingsDialog v-model:open="settingsState.open" v-model:tab="settingsState.tab" size="5xl">
 		<SettingsSidebar>
-			<SettingsNavGroup v-for="group in GROUPS" :key="group" :label="group">
-				<SettingsNavItem v-for="section in SECTIONS.filter((item) => item.group === group)" :key="section.key" :value="section.key">
+			<SettingsNavGroup v-for="group in groups" :key="group" :label="group">
+				<SettingsNavItem v-for="section in sections.filter((item) => item.group === group)" :key="section.key" :value="section.key">
 					<template #prefix>
 						<Avatar v-if="section.key === 'profile'" :image="session.user_image || undefined" :label="session.full_name" size="xs" />
 						<Icon v-else :icon="section.icon" class="size-4 shrink-0 text-ink-gray-6" />
@@ -13,10 +13,10 @@
 		</SettingsSidebar>
 
 		<SettingsContent>
-			<SettingsPanel v-for="section in SECTIONS" :key="section.key" :value="section.key">
+			<SettingsPanel v-for="section in sections" :key="section.key" :value="section.key">
 				<!-- Each section draws its own heading and padding, so the panel only scrolls it. -->
 				<div class="min-h-0 flex-1 overflow-y-auto">
-					<component :is="section.component" v-if="section.group === 'You'" />
+					<component :is="section.component" v-if="section.group !== 'Workspace'" />
 					<AsyncState v-else :status="workspace.status" :error="workspace.error" @retry="workspace.reload">
 						<component :is="section.component" :settings="workspace.data" @saved="onSaved" />
 					</AsyncState>
@@ -29,6 +29,7 @@
 <script setup>
 import { computed, markRaw } from 'vue'
 import { Avatar, Icon, SettingsContent, SettingsDialog, SettingsNavGroup, SettingsNavItem, SettingsPanel, SettingsSidebar } from 'frappe-ui'
+import GitHubSettings from '@/components/Settings/GitHubSettings.vue'
 import MilestonesSettings from '@/components/Settings/MilestonesSettings.vue'
 import ModulesSettings from '@/components/Settings/ModulesSettings.vue'
 import NotificationSettings from '@/components/Settings/NotificationSettings.vue'
@@ -44,7 +45,7 @@ import { settingsState } from '@/composables/useSettings'
 import { reloadMeta } from '@/stores/meta'
 import { session } from '@/stores/session'
 
-const GROUPS = ['You', 'Workspace']
+const GROUPS = ['You', 'Workspace', 'Connections']
 const SECTIONS = [
 	{ key: 'profile', label: 'Profile', group: 'You', component: markRaw(ProfileSettings) },
 	{ key: 'notifications', label: 'Notifications', icon: 'lucide-bell', group: 'You', component: markRaw(NotificationSettings) },
@@ -55,7 +56,11 @@ const SECTIONS = [
 	{ key: 'modules', label: 'Modules', icon: 'lucide-layers', group: 'Workspace', component: markRaw(ModulesSettings) },
 	{ key: 'hours', label: 'Working hours', icon: 'lucide-clock', group: 'Workspace', component: markRaw(WorkingHoursSettings) },
 	{ key: 'timesheets', label: 'Timesheets', icon: 'lucide-timer', group: 'Workspace', component: markRaw(TimesheetSettings) },
+	// Loads its own data; only a System Manager connects outside services.
+	{ key: 'github', label: 'GitHub', icon: 'lucide-git-branch', group: 'Connections', component: markRaw(GitHubSettings), systemManager: true },
 ]
+const sections = computed(() => SECTIONS.filter((section) => !section.systemManager || session.is_system_manager))
+const groups = computed(() => GROUPS.filter((group) => sections.value.some((section) => section.group === group)))
 
 const isWorkspaceTab = computed(() => SECTIONS.find((section) => section.key === settingsState.tab)?.group === 'Workspace')
 

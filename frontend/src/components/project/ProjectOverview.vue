@@ -94,6 +94,17 @@
 						</ul>
 					</section>
 
+					<section v-if="data.code" class="flex items-center gap-3 rounded-6 border border-outline-gray-2 p-4" aria-label="Code">
+						<Icon icon="lucide-git-branch" class="size-5 shrink-0 text-ink-gray-5" />
+						<div class="min-w-0 flex-1">
+							<p class="text-sm text-ink-gray-9">
+								{{ data.code.commits_this_week }} {{ data.code.commits_this_week === 1 ? 'commit' : 'commits' }} in the last 7 days
+							</p>
+							<p class="text-xs text-ink-gray-5">Last push {{ data.code.last_push ? timeAgo(data.code.last_push) : 'not received yet' }}</p>
+						</div>
+						<router-link :to="{ query: { tab: 'code' } }" class="shrink-0 text-sm text-ink-gray-7 hover:text-ink-gray-9 hover:underline">Code</router-link>
+					</section>
+
 					<section v-if="data.show_money && data.money" class="rounded-6 border border-outline-gray-2 p-4" aria-labelledby="money">
 						<h3 id="money" class="mb-3 text-base-semibold text-ink-gray-8">Money</h3>
 						<dl class="grid grid-cols-2 gap-3">
@@ -116,6 +127,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { Icon } from 'frappe-ui'
 import ProjectBlockers from '@/components/project/ProjectBlockers.vue'
 import WeeklyHours from '@/components/project/WeeklyHours.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'

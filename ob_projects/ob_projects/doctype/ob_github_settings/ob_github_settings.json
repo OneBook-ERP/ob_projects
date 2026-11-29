@@ -1,0 +1,24 @@
+{
+ "name": "OB GitHub Settings",
+ "module": "OB Projects",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "fields": [
+  {"fieldname": "organization", "fieldtype": "Data", "label": "Organization", "read_only": 1},
+  {"fieldname": "app_id", "fieldtype": "Data", "label": "App ID", "read_only": 1},
+  {"fieldname": "app_slug", "fieldtype": "Data", "label": "App Slug", "read_only": 1},
+  {"fieldname": "app_url", "fieldtype": "Data", "label": "App URL", "read_only": 1},
+  {"fieldname": "client_id", "fieldtype": "Data", "label": "Client ID", "read_only": 1},
+  {"fieldname": "client_secret", "fieldtype": "Password", "label": "Client Secret", "read_only": 1},
+  {"fieldname": "webhook_secret", "fieldtype": "Password", "label": "Webhook Secret", "read_only": 1},
+  {"fieldname": "private_key", "fieldtype": "Password", "label": "Private Key", "read_only": 1},
+  {"fieldname": "installation_id", "fieldtype": "Data", "label": "Installation ID", "read_only": 1},
+  {"fieldname": "connected_by", "fieldtype": "Link", "label": "Connected By", "options": "User", "read_only": 1, "ignore_user_permissions": 1},
+  {"fieldname": "connected_on", "fieldtype": "Datetime", "label": "Connected On", "read_only": 1},
+  {"fieldname": "last_delivery_on", "fieldtype": "Datetime", "label": "Last Webhook Received", "read_only": 1}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1}
+ ]
+}

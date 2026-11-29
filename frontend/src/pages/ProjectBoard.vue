@@ -24,6 +24,7 @@
 		<ProjectOverview v-if="tab === 'overview'" :project="projectName" :tasks="tasks" />
 		<ProjectDocs v-else-if="tab === 'docs'" :project="projectName" />
 		<ProjectKnowledge v-else-if="tab === 'knowledge'" :project="projectName" />
+		<ProjectCode v-else-if="tab === 'code'" :project="projectName" />
 		<AsyncState v-else :status="board.status" :error="board.error" :empty="!tasks.length" @retry="board.reload">
 			<template #loading>
 				<SkeletonBoard />
@@ -59,6 +60,7 @@ import BoardControls from '@/components/board/BoardControls.vue'
 import FilterBar from '@/components/board/FilterBar.vue'
 import KanbanBoard from '@/components/board/KanbanBoard.vue'
 import TaskListView from '@/components/board/TaskListView.vue'
+import ProjectCode from '@/components/project/ProjectCode.vue'
 import ProjectDocs from '@/components/project/ProjectDocs.vue'
 import ProjectKnowledge from '@/components/project/ProjectKnowledge.vue'
 import ProjectOverview from '@/components/project/ProjectOverview.vue'
@@ -83,6 +85,7 @@ const TABS = [
 	{ label: 'Board', value: 'board' },
 	{ label: 'Docs', value: 'docs' },
 	{ label: 'Knowledge', value: 'knowledge' },
+	{ label: 'Code', value: 'code' },
 ]
 
 const route = useRoute()

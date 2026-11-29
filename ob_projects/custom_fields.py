@@ -236,6 +236,23 @@ def get_custom_fields():
 				"insert_after": "agreed_hours",
 				"description": "What the client agreed to pay for the whole project",
 			},
+			{
+				"fieldname": "ob_repositories",
+				"label": "Repositories",
+				"fieldtype": "Table",
+				"options": "OB Project Repository",
+				"insert_after": "contract_value",
+				"description": "GitHub repositories whose commits show on this project",
+			},
+		],
+		"Employee": [
+			{
+				# Matches commits to people; their commit email is tried when this is empty.
+				"fieldname": "github_username",
+				"label": "GitHub Username",
+				"fieldtype": "Data",
+				"insert_after": "user_id",
+			},
 		],
 		"Customer": [
 			{
