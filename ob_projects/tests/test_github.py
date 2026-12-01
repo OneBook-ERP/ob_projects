@@ -136,7 +136,9 @@ class TestGitHub(IntegrationTestCase):
 		manifest = json.loads(started["manifest"])
 		state = started["action"].split("state=")[1]
 		self.assertTrue(started["action"].startswith("https://github.com/organizations/OneBook-ERP/settings/apps/new"))
-		self.assertEqual(manifest["default_events"], ["push"])
+		# Pushes, and what moves a task's issue along: its state, its pull request, its release.
+		self.assertEqual(manifest["default_events"], ["push", "issues", "issue_comment", "pull_request", "release"])
+		self.assertEqual(manifest["default_permissions"]["issues"], "write")
 		self.assertTrue(manifest["hook_attributes"]["url"].endswith("/api/method/ob_projects.api.github.webhook"))
 
 		conversion = MagicMock(ok=True)

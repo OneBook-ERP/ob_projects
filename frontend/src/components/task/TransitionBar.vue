@@ -56,6 +56,9 @@ import { callForTask } from '@/api'
 import { emitChange } from '@/realtime'
 import { timeAgo } from '@/design/dates'
 import { track } from '@/utils/analytics'
+import { startWork } from '@/utils/startWork'
+
+const STARTABLE = ['Created', 'Assigned']
 
 const props = defineProps({ detail: { type: Object, required: true } })
 
@@ -99,6 +102,11 @@ async function run(action, reason = null, shots = []) {
 	}
 	busy.value = action.to_status
 	try {
+		if (action.to_status === 'In Progress' && STARTABLE.includes(task.value.cycle_status)) {
+			const status = await startWork(task.value.name)
+			track('task_transitioned', { from_status: task.value.cycle_status, to_status: status, via: 'button' })
+			return
+		}
 		const status = await callForTask(task.value.name, 'ob_projects.api.lifecycle.transition_task', {
 			task_name: task.value.name,
 			to_status: action.to_status,

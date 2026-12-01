@@ -35,6 +35,9 @@ TREND_WEEKS = 12
 COMMIT_LIMIT = 300
 TASK_ID = re.compile(r"\bTASK-\d{4}-\d{3,6}\b", re.IGNORECASE)
 APP_PATH = "/ob-projects"
+# Read the code, open and close issues for tasks, see pull requests and releases.
+PERMISSIONS = {"contents": "read", "metadata": "read", "issues": "write", "pull_requests": "read"}
+EVENTS = ["push", "issues", "issue_comment", "pull_request", "release"]
 
 
 # ---------------------------------------------------------------- connecting
@@ -55,7 +58,28 @@ def get_github_status():
 		"connected_on": settings.connected_on,
 		"last_delivery_on": settings.last_delivery_on,
 		"webhook_url": _webhook_url(),
+		"missing_permissions": _missing_permissions(settings),
+		"permissions_url": settings.app_slug
+		and f"{GITHUB}/organizations/{settings.organization}/settings/apps/{settings.app_slug}/permissions",
+		"wanted_permissions": PERMISSIONS,
+		"wanted_events": EVENTS,
 	}
+
+
+def _missing_permissions(settings):
+	"""What an app made before a feature came in still lacks, as GitHub sees it now:
+	permission names, then `event:<name>` for events it is not subscribed to."""
+	if not settings.installation_id:
+		return []
+	try:
+		installation = _app_get(f"/app/installations/{settings.installation_id}")
+	except Exception:
+		return []
+	granted = installation.get("permissions") or {}
+	rank = {"read": 1, "write": 2}
+	missing = sorted(name for name, level in PERMISSIONS.items() if rank.get(granted.get(name), 0) < rank[level])
+	subscribed = set(installation.get("events") or [])
+	return missing + [f"event:{name}" for name in EVENTS if name not in subscribed]
 
 
 @frappe.whitelist()
@@ -79,8 +103,8 @@ def start_connection(organization):
 		"setup_url": get_url("/api/method/ob_projects.api.github.installation_callback"),
 		"setup_on_update": True,
 		"public": False,
-		"default_permissions": {"contents": "read", "metadata": "read"},
-		"default_events": ["push"],
+		"default_permissions": PERMISSIONS,
+		"default_events": EVENTS,
 	}
 	return {
 		"action": f"{GITHUB}/organizations/{organization}/settings/apps/new?state={state}",
@@ -165,6 +189,15 @@ def webhook():
 	payload = json.loads(body or b"{}")
 	if event == "push":
 		record_push(payload)
+	elif event in ("issues", "issue_comment", "pull_request", "release"):
+		from ob_projects.api import github_issues
+
+		{
+			"issues": github_issues.record_issue_event,
+			"issue_comment": github_issues.record_issue_comment,
+			"pull_request": github_issues.record_pull_request,
+			"release": github_issues.record_release,
+		}[event](payload)
 	elif event == "installation":
 		action = payload.get("action")
 		if action == "created":
@@ -214,7 +247,9 @@ def _save_commit(**commit):
 		return
 	commit["committed_at"] = _naive(commit.get("committed_at"))
 	commit["user"] = _person(commit.get("github_login"), commit.get("author_email"))
-	commit["task"] = _task_in(commit.get("message"))
+	commit["task"] = _task_in(commit.get("message"), commit["repository"]) or _task_on_branch(
+		commit.get("branch"), commit["repository"]
+	)
 	frappe.get_doc({"doctype": "OB Git Commit", **commit}).insert(ignore_permissions=True)
 
 
@@ -230,12 +265,29 @@ def _person(login, email):
 	return None
 
 
-def _task_in(message):
+def _task_in(message, repository=None):
+	"""The task ID in the message, or else the task whose issue it names (`#12`)."""
+	from ob_projects.api.github_issues import task_for_issue_ref
+
 	for found in TASK_ID.findall(message or ""):
 		name = frappe.db.get_value("Task", {"name": found.upper()}, "name")
 		if name:
 			return name
-	return None
+	return task_for_issue_ref(repository, message) if repository else None
+
+
+def _task_on_branch(branch, repository):
+	"""A branch named for the work: `TASK-2026-00123-totals`, or GitHub's own
+	`42-round-totals` / `issue-42` for the task's issue."""
+	from ob_projects.api.github_issues import task_for_issue_ref
+
+	if not branch:
+		return None
+	found = _task_in(branch)
+	if found:
+		return found
+	number = re.match(r"(?:issue[-_/]?)?(\d+)(?:[-_/]|$)", branch, re.IGNORECASE)
+	return task_for_issue_ref(repository, f"#{number.group(1)}") if number else None
 
 
 # ---------------------------------------------------------------- history
@@ -397,7 +449,7 @@ def task_commits(task):
 	return frappe.get_all(
 		"OB Git Commit",
 		filters={"task": task},
-		fields=["sha", "repository", "branch", "message", "url", "committed_at", "author_name", "user"],
+		fields=["sha", "repository", "branch", "message", "url", "committed_at", "author_name", "user", "released_in"],
 		order_by="committed_at desc",
 		limit=50,
 	)
@@ -435,30 +487,155 @@ def _linked_repositories():
 	)
 
 
+# ---------------------------------------------------------------- people
+
+
+@frappe.whitelist()
+def get_github_people():
+	"""Who is who on GitHub: each active employee's username, and the logins seen
+	in commits that match nobody, with how much each has committed."""
+	_assert_system_manager()
+	since = add_days(today(), -HISTORY_DAYS)
+	counts = {
+		login: (commits, last)
+		for login, commits, last in frappe.db.sql(
+			"""select github_login, count(*), max(committed_at) from `tabOB Git Commit`
+			where ifnull(github_login, '') != '' and committed_at >= %s group by github_login""",
+			since,
+		)
+	}
+	employees = frappe.get_all(
+		"Employee",
+		filters={"status": "Active", "user_id": ["is", "set"]},
+		fields=["name", "employee_name", "user_id", "github_username", "designation"],
+		order_by="employee_name asc",
+	)
+	matched = set()
+	people = []
+	info = users_info([row.user_id for row in employees])
+	for row in employees:
+		login = (row.github_username or "").strip()
+		key = next((name for name in counts if name.lower() == login.lower()), None) if login else None
+		if key:
+			matched.add(key)
+		people.append(
+			{
+				"employee": row.name,
+				"user": row.user_id,
+				"person": info.get(row.user_id),
+				"full_name": row.employee_name,
+				"designation": row.designation,
+				"github_username": login or None,
+				"commits": counts[key][0] if key else 0,
+				"last_commit": counts[key][1] if key else None,
+			}
+		)
+	# Committers matched by email instead of username are known too.
+	by_email = set(
+		frappe.get_all(
+			"OB Git Commit", filters={"user": ["is", "set"], "committed_at": [">=", since]}, pluck="github_login", distinct=True
+		)
+	)
+	unmatched = [
+		{"login": login, "commits": commits, "last_commit": last}
+		for login, (commits, last) in counts.items()
+		if login not in matched and login not in by_email
+	]
+	return {
+		"people": people,
+		"unmatched": sorted(unmatched, key=lambda row: -row["commits"]),
+		"days": HISTORY_DAYS,
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_github_username(employee, github_username=None):
+	"""Set someone's GitHub username, and claim the commits it already made."""
+	_assert_system_manager()
+	login = (github_username or "").strip().removeprefix("@").removeprefix(f"{GITHUB}/").strip("/") or None
+	if login and not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", login):
+		frappe.throw(_("{0} is not a GitHub username.").format(login))
+	if login:
+		taken = frappe.db.get_value(
+			"Employee", {"github_username": login, "name": ["!=", employee]}, "employee_name"
+		)
+		if taken:
+			frappe.throw(_("{0} is already {1}'s GitHub username.").format(login, taken))
+	frappe.db.set_value("Employee", employee, "github_username", login)
+	user = frappe.db.get_value("Employee", employee, "user_id")
+	if login and user:
+		frappe.db.sql(
+			"update `tabOB Git Commit` set user = %s where github_login = %s and ifnull(user, '') = ''",
+			(user, login),
+		)
+	return get_github_people()
+
+
 # ---------------------------------------------------------------- talking to GitHub
 
 
+def is_connected():
+	return bool(frappe.db.get_single_value("OB GitHub Settings", "installation_id"))
+
+
+def api(method, path, payload=None):
+	"""One call as the installed app. GET takes `payload` as its query string."""
+	response = requests.request(
+		method,
+		f"{API}{path}",
+		params=payload if method == "GET" else None,
+		json=payload if method != "GET" else None,
+		headers={**_headers(), "Authorization": f"Bearer {_token()}"},
+		timeout=30,
+	)
+	if not response.ok:
+		frappe.throw(_("GitHub refused {0} {1}: {2}").format(method, path, response.text[:300]))
+	return response.json() if response.content else {}
+
+
+@frappe.whitelist()
+def project_repository_options(project):
+	"""The repositories a task on this project can be for."""
+	assert_internal()
+	if not project or not frappe.has_permission("Project", "read", project):
+		return []
+	return project_repositories(project)
+
+
+def _app_get(path):
+	"""A call as the app itself rather than its installation."""
+	response = requests.get(f"{API}{path}", headers={**_headers(), "Authorization": f"Bearer {_app_jwt()}"}, timeout=20)
+	response.raise_for_status()
+	return response.json()
+
+
 def _token():
-	"""An installation token, good for an hour; kept for fifty minutes."""
-	cached = frappe.cache.get_value("ob_github_token")
+	"""An installation token, good for an hour; kept for fifty minutes.
+
+	Kept per installation: after a reconnect, the old app's token would still be
+	served for the rest of its fifty minutes, without the new app's permissions."""
+	settings = frappe.get_single("OB GitHub Settings")
+	key = f"ob_github_token:{settings.installation_id}"
+	cached = frappe.cache.get_value(key)
 	if cached:
 		return cached
-	import jwt
-
-	settings = frappe.get_single("OB GitHub Settings")
-	now = int(time.time())
-	app_jwt = jwt.encode(
-		{"iat": now - 60, "exp": now + 540, "iss": settings.app_id}, _secret("private_key"), algorithm="RS256"
-	)
 	response = requests.post(
 		f"{API}/app/installations/{settings.installation_id}/access_tokens",
-		headers={**_headers(), "Authorization": f"Bearer {app_jwt}"},
+		headers={**_headers(), "Authorization": f"Bearer {_app_jwt()}"},
 		timeout=20,
 	)
 	response.raise_for_status()
 	token = response.json()["token"]
-	frappe.cache.set_value("ob_github_token", token, expires_in_sec=50 * 60)
+	frappe.cache.set_value(key, token, expires_in_sec=50 * 60)
 	return token
+
+
+def _app_jwt():
+	import jwt
+
+	now = int(time.time())
+	app_id = frappe.db.get_single_value("OB GitHub Settings", "app_id")
+	return jwt.encode({"iat": now - 60, "exp": now + 540, "iss": app_id}, _secret("private_key"), algorithm="RS256")
 
 
 def _get(path, params=None):

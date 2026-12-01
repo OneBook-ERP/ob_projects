@@ -13,3 +13,4 @@ ob_projects.patches.v0_0.undate_review_tasks
 ob_projects.patches.v0_0.rerate_costs_on_gross_pay
 ob_projects.patches.v0_0.link_known_repositories
 ob_projects.patches.v0_0.set_up_contribution
+ob_projects.patches.v0_0.drop_github_issue_flag

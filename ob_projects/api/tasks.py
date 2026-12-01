@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 
 import frappe
@@ -9,7 +10,8 @@ from frappe.utils.html_utils import sanitize_html
 from ob_projects.api.access import assert_can_read_task, assert_internal, is_internal, is_project_owner
 from ob_projects.api.cards import get_task_cards, users_info
 from ob_projects.api.concurrency import retry_on_conflict
-from ob_projects.api.github import task_commits
+from ob_projects.api.github import project_repositories, task_commits
+from ob_projects.api.github_issues import can_open_issue, issue_for_task, share_comment
 from ob_projects.api.lifecycle import (
 	actor_role_for,
 	allowed_transitions,
@@ -28,6 +30,7 @@ EDITABLE_TASK_FIELDS = (
 	"task_type",
 	"task_size",
 	"ob_module",
+	"ob_repository",
 	"ob_team",
 	"ob_activity_type",
 	"priority",
@@ -49,6 +52,7 @@ def quick_add_task(
 	task_type=None,
 	task_size=None,
 	ob_module=None,
+	ob_repository=None,
 	ob_team=None,
 	priority=None,
 	description=None,
@@ -76,6 +80,7 @@ def quick_add_task(
 		task_type=task_type or None,
 		task_size=task_size or None,
 		ob_module=ob_module or None,
+		ob_repository=ob_repository or None,
 		ob_team=ob_team or None,
 		description=description or None,
 	)
@@ -86,6 +91,7 @@ def quick_add_task(
 		if label:
 			task.append("checklist_items", {"label": label})
 	task.insert()
+	_adopt_description_images(task)
 
 	if people:
 		_set_assignees(task, people)
@@ -262,13 +268,16 @@ def get_task_detail(task_name):
 		card["clarification_requested_by_info"] = people.get(task.clarification_requested_by)
 
 	return {
-		"task": {**card, "description": task.description},
+		"task": {**card, "description": task.description, "ob_repository": task.get("ob_repository")},
+		"repositories": project_repositories(task.project) if internal and task.project else [],
 		"checklist": _checklist(task),
 		"cycle_log": cycle_log,
 		"comments": comments,
 		"attachments": _attachments(task.name) if internal else [],
 		# Commits that name this task in their message; code is the team's business.
 		"commits": task_commits(task.name) if internal else [],
+		"github": issue_for_task(task.name) if internal else None,
+		"can_open_issue": internal and can_open_issue(task),
 		"uat": _latest_uat_entry(task.name),
 		"transitions": allowed_transitions(task) if internal else [],
 		"can_edit": internal and bool(frappe.has_permission("Task", "write", task)),
@@ -290,7 +299,25 @@ def add_comment(task_name, content):
 		frappe.throw(_("Write something before posting."))
 	notify_comment(task, content)
 	comment = task.add_comment("Comment", content, comment_email=frappe.session.user)
+	share_comment(task.name, content)
 	return {"name": comment.name}
+
+
+def _adopt_description_images(task):
+	"""Images pasted into a new task's description were uploaded before the task
+	existed, so they arrive unattached and are attached to it here. Only the
+	creator's own loose files are taken, as with a send-back's screenshots."""
+	urls = set(re.findall(r'src="(/(?:private/)?files/[^"]+)"', task.description or ""))
+	if not urls:
+		return
+	for name in frappe.get_all(
+		"File",
+		filters={"file_url": ["in", list(urls)], "owner": frappe.session.user, "attached_to_name": ["is", "not set"]},
+		pluck="name",
+	):
+		frappe.db.set_value(
+			"File", name, {"attached_to_doctype": "Task", "attached_to_name": task.name}, update_modified=False
+		)
 
 
 def _people(assignee, assignees):

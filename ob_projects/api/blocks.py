@@ -9,9 +9,11 @@ A task's own `planned_date` is kept in step with its blocks so the boards can
 still filter by the day work is planned for.
 """
 
+from datetime import datetime, time, timedelta
+
 import frappe
 from frappe import _
-from frappe.utils import get_datetime, getdate
+from frappe.utils import add_days, cint, get_datetime, getdate, now_datetime
 
 from ob_projects.api.access import assert_internal, is_system_manager
 from ob_projects.api.cards import users_info
@@ -34,6 +36,11 @@ BLOCK_FIELDS = [
 	"meet_link",
 ]
 
+# Start work books this long when a task has no size, and never more than a day.
+DEFAULT_PLACED_MINUTES = 60
+MAX_PLACED_MINUTES = 8 * 60
+PLACE_WITHIN_DAYS = 14
+
 
 @frappe.whitelist(methods=["POST"])
 @retry_on_conflict
@@ -54,6 +61,33 @@ def create_block(
 	A block can instead be booked against another app's record (`reference_*`),
 	for work that app lists on My Day through `ob_projects_day_sources`.
 	"""
+	return add_block(
+		from_time,
+		to_time,
+		task=task,
+		title=title,
+		user=user,
+		project=project,
+		activity_type=activity_type,
+		reference_doctype=reference_doctype,
+		reference_name=reference_name,
+		reference_url=reference_url,
+	)
+
+
+def add_block(
+	from_time,
+	to_time,
+	task=None,
+	title=None,
+	user=None,
+	project=None,
+	activity_type=None,
+	reference_doctype=None,
+	reference_name=None,
+	reference_url=None,
+):
+	"""create_block without the retry, for callers that already wear one."""
 	assert_internal()
 	user = _writable_user(user)
 	assert_day_open(user, getdate(from_time))
@@ -84,6 +118,53 @@ def create_block(
 	block.insert()
 	_sync_task_plan(block.task)
 	return _block(block.name)
+
+
+def place_in_day(task_name, user):
+	"""Book a task into the person's next free stretch long enough for its size.
+
+	From now if today still has room inside working hours, otherwise from the
+	start of the next working day whose timesheet is still open. Nothing is
+	booked when the person already has time ahead on this task, or when two
+	weeks hold no gap that long. Returns the block, or None.
+	"""
+	now = now_datetime()
+	if frappe.db.exists("OB Time Entry", {"task": task_name, "user": user, "to_time": [">", now]}):
+		return None
+	size = frappe.db.get_value("Task", task_name, "task_size")
+	minutes = cint(frappe.db.get_value("Task Size", size, "minutes")) if size else 0
+	length = timedelta(minutes=min(MAX_PLACED_MINUTES, max(15, minutes or DEFAULT_PLACED_MINUTES)))
+
+	settings = frappe.get_cached_doc("OB Projects Settings")
+	start_hour, end_hour = cint(settings.workday_start_hour), cint(settings.workday_end_hour) or 18
+	per_week = cint(settings.working_days_per_week) or 6
+	for offset in range(PLACE_WITHIN_DAYS):
+		day = getdate(add_days(now, offset))
+		if day.weekday() >= per_week or frappe.db.exists(
+			"Timesheet", {"user": user, "start_date": day, "docstatus": 1}
+		):
+			continue
+		cursor = datetime.combine(day, time(start_hour))
+		if offset == 0:
+			cursor = max(cursor, _next_quarter(now))
+		day_end = datetime.combine(day, time(min(end_hour, 23)))
+		for busy in frappe.get_all(
+			"OB Time Entry",
+			filters={"user": user, "entry_date": day},
+			fields=["from_time", "to_time"],
+			order_by="from_time asc",
+		):
+			if get_datetime(busy.from_time) >= cursor + length:
+				break
+			cursor = max(cursor, get_datetime(busy.to_time))
+		if cursor + length <= day_end:
+			return add_block(cursor, cursor + length, task=task_name, user=user)
+	return None
+
+
+def _next_quarter(moment):
+	moment = moment.replace(second=0, microsecond=0)
+	return moment + timedelta(minutes=-moment.minute % 15)
 
 
 @frappe.whitelist(methods=["POST"])

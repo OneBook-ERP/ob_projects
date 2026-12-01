@@ -105,7 +105,10 @@
 					</li>
 					<li v-if="!editing.repositories.length" class="px-3 py-2 text-sm text-ink-gray-5">None.</li>
 				</ul>
-				<p class="text-sm text-ink-gray-5">A repository can belong to more than one project. Newly added ones fetch their last 30 days.</p>
+				<p class="text-sm text-ink-gray-5">
+					A repository can belong to more than one project. Newly added ones fetch their last 30 days. With one repository, development tasks
+					open their GitHub issues there; with several, each task picks its own.
+				</p>
 			</div>
 			<template #actions>
 				<div class="flex justify-end gap-2">

@@ -20,8 +20,9 @@
 
 <script setup>
 // The editor turns typed Markdown shortcuts into formatting and converts pasted
-// Markdown on paste. Images are off unless `uploadTo` names the document that
-// keeps them: an image pasted with nowhere to live would be lost.
+// Markdown on paste. Images are off unless `uploadTo` is given: an image pasted
+// with nowhere to live would be lost. `{}` uploads it unattached, for a form
+// whose document does not exist yet; the server attaches it once it does.
 import {
 	Blockquote,
 	Bold,
@@ -51,7 +52,7 @@ const props = defineProps({
 	compact: { type: Boolean, default: false },
 	tall: { type: Boolean, default: false },
 	hint: { type: Boolean, default: true },
-	// { doctype, docname }: where pasted and inserted images are attached.
+	// { doctype, docname }: where pasted and inserted images are attached; {} for not yet.
 	uploadTo: { type: Object, default: null },
 })
 defineEmits(['update:modelValue'])
@@ -74,6 +75,7 @@ const EXTENSIONS = [
 const TOOLBAR = [Paragraph, H2, H3, Separator, Bold, Italic, Strike, InsertLink, Separator, BulletList, OrderedList, Separator, Blockquote, InlineCode]
 
 function uploadImage(file) {
-	return upload(file, { private: true, doctype: props.uploadTo.doctype, docname: props.uploadTo.docname })
+	const { doctype, docname } = props.uploadTo
+	return upload(file, { private: true, ...(doctype && docname ? { doctype, docname } : {}) })
 }
 </script>

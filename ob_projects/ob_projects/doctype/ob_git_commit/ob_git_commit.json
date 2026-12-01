@@ -89,6 +89,18 @@
    "fieldname": "pushed_by",
    "fieldtype": "Data",
    "label": "Pushed By"
+  },
+  {
+   "fieldname": "released_in",
+   "fieldtype": "Data",
+   "label": "Released In",
+   "description": "The first GitHub release whose tag includes this commit",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "released_on",
+   "fieldtype": "Datetime",
+   "label": "Released On"
   }
  ],
  "permissions": [

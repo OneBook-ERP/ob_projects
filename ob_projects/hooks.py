@@ -157,12 +157,12 @@ after_migrate = "ob_projects.install.after_install"
 
 doc_events = {
 	"Task": {
-		"validate": "ob_projects.task_hooks.sync_expected_time",
-		"on_update": "ob_projects.realtime.on_task_change",
+		"validate": ["ob_projects.task_hooks.sync_expected_time", "ob_projects.api.github_issues.validate_task"],
+		"on_update": ["ob_projects.realtime.on_task_change", "ob_projects.api.github_issues.on_task_change"],
 		"after_insert": "ob_projects.realtime.on_task_change",
-		"on_trash": "ob_projects.realtime.on_task_change",
+		"on_trash": ["ob_projects.realtime.on_task_change", "ob_projects.api.github_issues.on_task_trash"],
 	},
-	"ToDo": {"on_update": "ob_projects.realtime.on_todo_change"},
+	"ToDo": {"on_update": ["ob_projects.realtime.on_todo_change", "ob_projects.api.github_issues.on_assignment_change"]},
 	"Comment": {"after_insert": "ob_projects.realtime.on_comment_change"},
 	"File": {"after_insert": "ob_projects.realtime.on_file_change"},
 	"OB Time Entry": {

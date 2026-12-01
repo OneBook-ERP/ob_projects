@@ -35,6 +35,7 @@ import { blockedDragHint, legalDropColumns, resolveDragMove } from '@/utils/kanb
 import { useMediaQuery } from '@/composables/useMediaQuery'
 import { isProjectOwner } from '@/stores/session'
 import { track } from '@/utils/analytics'
+import { startWork } from '@/utils/startWork'
 
 const props = defineProps({
 	tasks: { type: Array, required: true },
@@ -106,7 +107,8 @@ async function onDragEnd({ task, from, to }) {
 
 	emit('patch', task.name, { cycle_status: toStatus })
 	try {
-		await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus })
+		if (toStatus === 'In Progress' && ['Created', 'Assigned'].includes(task.cycle_status)) await startWork(task.name)
+		else await callForTask(task.name, 'ob_projects.api.lifecycle.transition_task', { task_name: task.name, to_status: toStatus })
 		track('task_transitioned', { from_status: task.cycle_status, to_status: toStatus, via: 'drag' })
 		emitChange('task', task.name)
 	} catch (error) {

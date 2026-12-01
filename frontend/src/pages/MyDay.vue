@@ -193,7 +193,7 @@
 							<button
 								v-else-if="!locked"
 								type="button"
-								:class="['absolute top-1 rounded-4 bg-surface-base/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100', block.record.task && block.minutes > 30 ? 'right-8' : 'right-1']"
+								:class="['absolute top-1 rounded-4 bg-surface-base/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100', canSplit(block) ? 'right-8' : 'right-1']"
 								title="Make it a Google Meet call"
 								aria-label="Make it a Google Meet call"
 								@click.stop="openMeet(block.record)"
@@ -201,7 +201,7 @@
 								<Icon icon="lucide-video" class="size-3.5" />
 							</button>
 							<button
-								v-if="!locked && block.record.task && block.minutes > 30"
+								v-if="!locked && canSplit(block)"
 								type="button"
 								class="absolute right-1 top-1 rounded-4 bg-surface-base/80 p-1 text-ink-gray-6 opacity-0 transition-opacity hover:text-ink-gray-9 focus-visible:opacity-100 group-hover:opacity-100"
 								title="Stopped part way — split this sitting"
@@ -571,6 +571,9 @@ async function removeBlock(record) {
 	}
 }
 
+// Any sitting long enough to leave a quarter hour either side, with a task or not.
+const canSplit = (block) => block.minutes >= 30
+
 async function splitAt(block) {
 	// Split in the middle, to the nearest quarter hour: drag the second sitting
 	// to when the work actually picked up again.
@@ -578,7 +581,7 @@ async function splitAt(block) {
 	const at = new Date(block.start.getTime() + half * 60000)
 	try {
 		await call('ob_projects.api.blocks.split_block', { name: block.record.name, at_time: toISODateTime(at) })
-		emitChange('task', block.record.task)
+		if (block.record.task) emitChange('task', block.record.task)
 		showToast({ title: `Split at ${formatTime(at)}`, text: 'Drag the second sitting to when you picked it up again.', icon: 'lucide-scissors' })
 		reload()
 	} catch (error) {

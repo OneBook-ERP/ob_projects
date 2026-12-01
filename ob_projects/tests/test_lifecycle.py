@@ -215,5 +215,7 @@ class TestTransitionTask(IntegrationTestCase):
 			frappe.set_user(original_user)
 
 	def test_uat_queued_without_client_project_raises(self):
-		task = frappe.get_doc(doctype="Task", subject="No project", cycle_status="Owner Review").insert()
+		# Every task has a project now; this one has no client to send it to.
+		project = frappe.get_doc(doctype="Project", project_name=f"No Client {frappe.generate_hash(length=6)}").insert().name
+		task = frappe.get_doc(doctype="Task", subject="No client", project=project, cycle_status="Owner Review").insert()
 		self.assertRaises(frappe.ValidationError, transition_task, task.name, "UAT Queued")

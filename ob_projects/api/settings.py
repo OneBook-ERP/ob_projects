@@ -67,7 +67,12 @@ def get_workspace_settings():
 		"task_sizes": [{**row, "in_use": size_use.get(row.name, 0)} for row in task_sizes()],
 		"modules": [{**row, "in_use": module_use.get(row.name, 0)} for row in project_modules()],
 		"task_types": [
-			{"name": row.name, "description": row.description, "role": row.ob_role or "Development", "in_use": type_use.get(row.name, 0)}
+			{
+				"name": row.name,
+				"description": row.description,
+				"role": row.ob_role or "Development",
+				"in_use": type_use.get(row.name, 0),
+			}
 			for row in frappe.get_all("Task Type", fields=["name", "description", "ob_role"], order_by="name asc")
 		],
 	}
@@ -218,7 +223,9 @@ def save_task_types(types):
 		description = (row.get("description") or "").strip() or None
 		role = row.get("role") if row.get("role") in ROLES else "Development"
 		if row.get("name"):
-			frappe.db.set_value("Task Type", row["name"], {"description": description, "ob_role": role})
+			frappe.db.set_value(
+				"Task Type", row["name"], {"description": description, "ob_role": role}
+			)
 			continue
 		label = (row.get("label") or "").strip()
 		if not label:

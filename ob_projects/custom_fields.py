@@ -159,6 +159,14 @@ def _fields():
 				"in_standard_filter": 1,
 			},
 			{
+				# Where its code goes, and so where its GitHub issue opens: one of the project's repositories.
+				"fieldname": "ob_repository",
+				"label": "Repository",
+				"fieldtype": "Data",
+				"insert_after": "ob_module",
+				"description": "owner/name — one of the project's repositories",
+			},
+			{
 				"fieldname": "ob_activity_type",
 				"label": "Activity Type",
 				"fieldtype": "Link",

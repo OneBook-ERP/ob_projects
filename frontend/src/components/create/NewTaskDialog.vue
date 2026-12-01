@@ -10,10 +10,17 @@
 					<Picker v-model="form.task_size" label="Size" :options="sizeOptions()" placeholder="Not sized" />
 					<Picker v-model="form.task_type" label="Type" :options="meta.task_types" placeholder="Any type" />
 					<Picker v-model="form.ob_module" label="Module" :options="moduleOptions()" placeholder="No module" />
+					<Picker
+						v-if="repositories.length > 1"
+						v-model="form.ob_repository"
+						label="Repository"
+						:options="repositories.map((name) => ({ label: name, value: name }))"
+						placeholder="Where the code goes"
+					/>
 					<Picker v-model="form.ob_team" label="Team" :options="teamOptions()" placeholder="From the project" />
 					<DatePicker v-model="form.exp_end_date" label="Due date" placeholder="No due date" />
 				</div>
-				<RichTextEditor v-model="form.description" label="Description" placeholder="Context, acceptance criteria, links" />
+				<RichTextEditor v-model="form.description" :upload-to="{}" label="Description" placeholder="Context, acceptance criteria, links" />
 				<div>
 					<p class="mb-1.5 text-xs text-ink-gray-5">Voice note (optional) — say it instead of typing it</p>
 					<VoiceRecorder v-if="state.open" v-model="voiceNote" />
@@ -74,6 +81,7 @@ function blankForm(defaults = {}) {
 		task_size: defaults.task_size || null,
 		task_type: defaults.task_type || null,
 		ob_module: defaults.ob_module || null,
+		ob_repository: null,
 		ob_team: defaults.ob_team || teams.current || null,
 		exp_end_date: defaults.exp_end_date || '',
 		description: '',
@@ -88,6 +96,20 @@ watch(
 		Object.assign(form, blankForm(state.defaults))
 		nextItem.value = ''
 		voiceNote.value = null
+	},
+)
+
+// The project's repositories: with more than one, development work says which it is
+// for (that is where its GitHub issue opens); with one, the server fills it in.
+const repositories = ref([])
+watch(
+	() => form.project,
+	async (project) => {
+		repositories.value = []
+		form.ob_repository = null
+		if (!project) return
+		const names = await call('ob_projects.api.github.project_repository_options', { project }).catch(() => [])
+		if (form.project === project) repositories.value = names
 	},
 )
 
@@ -122,6 +144,7 @@ async function submit() {
 			task_size: form.task_size,
 			task_type: form.task_type,
 			ob_module: form.ob_module,
+			ob_repository: form.ob_repository,
 			ob_team: form.ob_team,
 			exp_end_date: form.exp_end_date || null,
 			description: form.description.replace(/<p><\/p>/g, '').trim() || null,

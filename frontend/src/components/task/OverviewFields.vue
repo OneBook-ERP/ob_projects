@@ -63,6 +63,20 @@
 				<span v-else class="text-ink-gray-8">{{ task.ob_module || '—' }}</span>
 			</dd>
 
+			<template v-if="detail.repositories?.length">
+				<dt class="text-ink-gray-5">Repository</dt>
+				<dd>
+					<Picker
+						v-if="editable && !detail.github?.issue && detail.repositories.length > 1"
+						:model-value="task.ob_repository"
+						:options="detail.repositories.map((name) => ({ label: name, value: name }))"
+						placeholder="Where the code goes"
+						@update:model-value="(value) => save({ ob_repository: value })"
+					/>
+					<span v-else class="text-ink-gray-8">{{ task.ob_repository || '—' }}</span>
+				</dd>
+			</template>
+
 			<dt class="text-ink-gray-5">Due date</dt>
 			<dd>
 				<DatePicker v-if="editable" :model-value="dateOnly(task.exp_end_date)" placeholder="No due date" clearable @change="(value) => save({ exp_end_date: value || null })" />
@@ -114,7 +128,7 @@
 				<Button v-if="editable && !editingDescription" variant="ghost" :label="task.description ? 'Edit' : 'Add'" @click="startEditingDescription" />
 			</div>
 			<template v-if="editingDescription">
-				<RichTextEditor v-model="draftDescription" placeholder="Context, acceptance criteria, links" autofocus />
+				<RichTextEditor v-model="draftDescription" :upload-to="{ doctype: 'Task', docname: task.name }" placeholder="Context, acceptance criteria, links" autofocus />
 				<div class="flex justify-end gap-2">
 					<Button label="Cancel" @click="editingDescription = false" />
 					<Button variant="solid" label="Save" :loading="saving" @click="saveDescription" />

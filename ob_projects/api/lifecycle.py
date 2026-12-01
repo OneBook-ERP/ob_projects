@@ -58,6 +58,30 @@ INTERNAL_ACTIONS = {
 @frappe.whitelist(methods=["POST"])
 @retry_on_conflict
 def transition_task(task_name, to_status, reason=None, attachments=None):
+	return _transition(task_name, to_status, reason, attachments)
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_on_conflict
+def start_work(task_name):
+	"""Start work, and the work is put where it will happen: the person starting
+	it is put on the task, and it goes into their day for as long as its size
+	says, at the next free stretch."""
+	from ob_projects.api.blocks import _ensure_assigned, place_in_day
+
+	if not frappe.has_permission("Task", "write", task_name):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	_ensure_assigned(task_name, frappe.session.user)
+	task = frappe.get_doc("Task", task_name)
+	if task.cycle_status == "Created" and not _is_short(task):
+		# Being put on it is what makes client work startable.
+		apply_transition(task, "Assigned", actor_role=_actor_role(task))
+	status = _transition(task_name, "In Progress")
+	block = place_in_day(task_name, frappe.session.user)
+	return {"status": status, "block": block}
+
+
+def _transition(task_name, to_status, reason=None, attachments=None):
 	if not frappe.has_permission("Task", "write", task_name):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	if to_status in CLIENT_ONLY_STATUSES:

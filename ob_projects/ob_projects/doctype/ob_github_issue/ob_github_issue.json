@@ -1,0 +1,32 @@
+{
+ "name": "OB GitHub Issue",
+ "module": "OB Projects",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "title_field": "title",
+ "sort_field": "opened_on",
+ "sort_order": "DESC",
+ "fields": [
+  {"fieldname": "task", "fieldtype": "Link", "label": "Task", "options": "Task", "reqd": 1, "unique": 1, "in_list_view": 1, "ignore_user_permissions": 1},
+  {"fieldname": "repository", "fieldtype": "Data", "label": "Repository", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "number", "fieldtype": "Int", "label": "Number", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "url", "fieldtype": "Data", "label": "URL"},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title"},
+  {"fieldname": "state", "fieldtype": "Select", "label": "State", "options": "Open\nClosed", "default": "Open", "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "state_reason", "fieldtype": "Data", "label": "State Reason", "description": "completed, not_planned or reopened, as GitHub says"},
+  {"fieldname": "column_break_times", "fieldtype": "Column Break"},
+  {"fieldname": "opened_on", "fieldtype": "Datetime", "label": "Opened On"},
+  {"fieldname": "closed_on", "fieldtype": "Datetime", "label": "Closed On"},
+  {"fieldname": "closed_by", "fieldtype": "Data", "label": "Closed By", "description": "GitHub login"},
+  {"fieldname": "pull_request_url", "fieldtype": "Data", "label": "Pull Request"},
+  {"fieldname": "pull_request_opened_on", "fieldtype": "Datetime", "label": "Pull Request Opened On"},
+  {"fieldname": "merged_on", "fieldtype": "Datetime", "label": "Merged On"}
+ ],
+ "indexes": [],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "delete": 1},
+  {"role": "Projects Manager", "read": 1},
+  {"role": "Projects User", "read": 1}
+ ]
+}
