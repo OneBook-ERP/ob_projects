@@ -92,7 +92,9 @@ class TestCosting(IntegrationTestCase):
 			salary_structure=structure,
 			company=self.company,
 			currency="INR",
-			from_date=from_date or get_first_day(today()),
+			# From the start of yesterday's month: the hours booked are yesterday's, which on
+			# the 1st fall in the month before.
+			from_date=from_date or get_first_day(add_days(today(), -1)),
 			base=base,
 		).insert(ignore_permissions=True)
 		assignment.submit()
@@ -143,7 +145,8 @@ class TestCosting(IntegrationTestCase):
 			filters={"task": card["name"]},
 			fields=["costing_rate", "billing_rate", "costing_amount", "billing_amount", "hours"],
 		)
-		self.assertEqual(row.costing_rate, cost_rate(self.user, today()))
+		# The rate of the day worked, which on the 1st is last month's.
+		self.assertEqual(row.costing_rate, cost_rate(self.user, add_days(today(), -1)))
 		self.assertEqual(row.billing_rate, 5000)
 		self.assertEqual(row.costing_amount, round(row.costing_rate * 4, 2))
 		self.assertEqual(row.billing_amount, 20000)
@@ -207,7 +210,8 @@ class TestCosting(IntegrationTestCase):
 		)
 		self.assertGreater(person["cost_amount"], 0)
 		self.assertEqual(person["value_amount"], 20000)
-		self.assertEqual(person["cost_rate"], cost_rate(self.user, today()))
+		# Cost over hours: the rate of the day worked, not today's.
+		self.assertEqual(person["cost_rate"], cost_rate(self.user, add_days(today(), -1)))
 
 		task = next(
 			row for row in get_task_report(start=add_days(today(), -3), end=today(), project=self.project)
