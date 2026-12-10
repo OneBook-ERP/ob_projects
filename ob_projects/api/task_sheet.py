@@ -130,15 +130,16 @@ def _read(project, file_url):
 		frappe.throw(_("A sheet can hold at most {0} tasks.").format(MAX_ROWS))
 
 	lists = _lists(project)
-	seen = {subject.lower() for subject in frappe.get_all("Task", filters={"project": project}, pluck="subject") if subject}
+	on_project = {subject.lower() for subject in frappe.get_all("Task", filters={"project": project}, pluck="subject") if subject}
+	in_sheet = set()
 	rows = []
 	for number, cells in enumerate(sheet[1:], start=2):
 		raw = {field: _cell(cells, header.get(label.lower())) for label, field in COLUMNS}
-		rows.append(_check(number, raw, lists, seen))
+		rows.append(_check(number, raw, lists, on_project, in_sheet))
 	return rows
 
 
-def _check(number, raw, lists, seen):
+def _check(number, raw, lists, on_project, in_sheet):
 	values, errors = {}, []
 	subject = _text(raw["subject"])
 	if not subject:
@@ -192,10 +193,12 @@ def _check(number, raw, lists, seen):
 	state, note = "ready", None
 	if errors:
 		state = "invalid"
-	elif subject.lower() in seen:
+	elif subject.lower() in on_project:
 		state, note = "skipped", _("Already on this project")
+	elif subject.lower() in in_sheet:
+		state, note = "skipped", _("Repeats an earlier row")
 	if subject:
-		seen.add(subject.lower())
+		in_sheet.add(subject.lower())
 		values["subject"] = subject
 	return {"row": number, "subject": subject, "state": state, "errors": errors, "note": note, "values": values}
 

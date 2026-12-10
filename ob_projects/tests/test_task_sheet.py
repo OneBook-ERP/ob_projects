@@ -58,6 +58,7 @@ class TestTaskSheet(IntegrationTestCase):
 		preview = task_sheet.preview_import(self.project, self._upload(rows))["rows"]
 		self.assertEqual([row["state"] for row in preview], ["ready", "ready", "skipped", "invalid", "invalid"])
 		self.assertEqual(len(preview[4]["errors"]), 3)
+		self.assertEqual(preview[2]["note"], "Repeats an earlier row")
 
 		result = task_sheet.import_tasks(self.project, self._upload(rows))
 		self.assertEqual((len(result["created"]), result["skipped"], result["invalid"]), (2, 1, 2))

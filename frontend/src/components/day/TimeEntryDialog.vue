@@ -43,7 +43,7 @@
 				</div>
 				<p class="text-sm text-ink-gray-5">
 					{{ clockLabel(startMin) }}–{{ clockLabel(startMin + durationMin) }} on {{ formatDate(date) }}. This goes on
-					your timesheet, against the project if you pick one.
+					your timesheet, {{ chosenTask ? 'against the task' : 'against the project if you pick one' }}.
 				</p>
 			</form>
 		</template>
