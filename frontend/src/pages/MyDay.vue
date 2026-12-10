@@ -230,6 +230,7 @@
 			:date="date"
 			:activity-types="day.data?.activity_types || []"
 			:default-activity-type="day.data?.default_activity_type"
+			:suggested-start="nextFreeStart"
 			@saved="reload"
 		/>
 		<SubmitDayDialog v-model:open="submitOpen" :date="date" :rows="timesheetRows" :total-hours="totalHours" @submitted="onSubmitted" />
@@ -324,6 +325,11 @@ const subtitle = computed(() => {
 	if (!schedule.loaded) return label
 	const logged = totalHours.value ? ` · ${formatDuration(totalHours.value * 60)} logged` : ''
 	return `${label} · ${dayBlocks.value.length} ${dayBlocks.value.length === 1 ? 'block' : 'blocks'}${logged}`
+})
+
+const nextFreeStart = computed(() => {
+	const ends = dayBlocks.value.map((record) => minutesOfDay(parseDate(record.to_time)))
+	return ends.length ? Math.min(Math.max(...ends), 21 * 60 + 45) : 9 * 60
 })
 
 const blocks = computed(() => {
@@ -471,7 +477,9 @@ function onDrop(event, hour) {
 	dragging.value = null
 	if (locked.value || !payload) return
 	const rect = event.currentTarget.getBoundingClientRect()
-	const startMin = hour * 60 + (event.clientY - rect.top >= HOUR_PX / 2 ? 30 : 0)
+	// Quarter hours, as the Log time dialog offers: blocks can follow each other in 15-minute steps.
+	const quarter = Math.min(3, Math.max(0, Math.floor(((event.clientY - rect.top) / HOUR_PX) * 4)))
+	const startMin = hour * 60 + quarter * 15
 	if (payload.block) return moveBlock(payload.block, startMin, startMin + blockDuration(payload.block))
 	if (payload.card) return scheduleCard(payload.card, startMin)
 	scheduleTask(payload.task, startMin)

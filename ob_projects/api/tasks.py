@@ -28,6 +28,7 @@ EDITABLE_TASK_FIELDS = (
 	"description",
 	"project",
 	"task_type",
+	"ob_work_nature",
 	"task_size",
 	"ob_module",
 	"ob_repository",
@@ -55,11 +56,51 @@ def quick_add_task(
 	ob_repository=None,
 	ob_team=None,
 	priority=None,
+	ob_work_nature=None,
 	description=None,
 	checklist=None,
 	planned_start=None,
 	planned_end=None,
 ):
+	return add_task(
+		subject,
+		project,
+		assignee=assignee,
+		assignees=assignees,
+		exp_end_date=exp_end_date,
+		task_type=task_type,
+		task_size=task_size,
+		ob_module=ob_module,
+		ob_repository=ob_repository,
+		ob_team=ob_team,
+		priority=priority,
+		ob_work_nature=ob_work_nature,
+		description=description,
+		checklist=checklist,
+		planned_start=planned_start,
+		planned_end=planned_end,
+	)
+
+
+def add_task(
+	subject,
+	project,
+	assignee=None,
+	assignees=None,
+	exp_end_date=None,
+	task_type=None,
+	task_size=None,
+	ob_module=None,
+	ob_repository=None,
+	ob_team=None,
+	priority=None,
+	ob_work_nature=None,
+	description=None,
+	checklist=None,
+	planned_start=None,
+	planned_end=None,
+):
+	"""quick_add_task without the retry, for callers that already wear one."""
 	assert_internal()
 	subject = (subject or "").strip()
 	if not subject:
@@ -78,6 +119,7 @@ def quick_add_task(
 		project=project,
 		exp_end_date=exp_end_date or None,
 		task_type=task_type or None,
+		ob_work_nature=ob_work_nature or None,
 		task_size=task_size or None,
 		ob_module=ob_module or None,
 		ob_repository=ob_repository or None,
@@ -182,12 +224,16 @@ def toggle_checklist_item(task_name, row_name, is_complete):
 @retry_on_conflict
 def delete_task(task_name):
 	task = _writable_task(task_name)
-	if not _can_delete(task):
+	if not _may_delete(task):
 		frappe.throw(
 			_("Only the project owner or the person who created this task can delete it."), frappe.PermissionError
 		)
-	# Review history and UAT entries link to the task and would block the delete.
-	# Frappe removes the task's assignments, comments and notifications itself.
+	if _is_started(task):
+		frappe.throw(_("Work on this task has started, so it can no longer be deleted."))
+	# Review history, UAT entries and planned blocks link to the task and would
+	# block the delete. Frappe removes the task's assignments, comments and
+	# notifications itself.
+	frappe.db.delete("OB Time Entry", {"task": task.name})
 	frappe.db.delete("Task Cycle Log", {"task": task.name})
 	frappe.db.delete("Client UAT Queue", {"task": task.name})
 	frappe.delete_doc("Task", task.name, ignore_permissions=True)
@@ -355,8 +401,23 @@ def _set_assignees(task, people):
 
 
 def _can_delete(task):
+	return _may_delete(task) and not _is_started(task)
+
+
+def _may_delete(task):
 	return bool(frappe.has_permission("Task", "delete", task)) and (
 		is_project_owner(task) or task.owner == frappe.session.user
+	)
+
+
+# Once work has begun the task carries its history: time on timesheets, review
+# rounds, an issue on GitHub. Deleting it would take that history with it.
+NOT_STARTED = {"Created", "Assigned"}
+
+
+def _is_started(task):
+	return task.get("cycle_status") not in NOT_STARTED or bool(
+		frappe.db.exists("Timesheet Detail", {"task": task.name, "docstatus": ["<", 2]})
 	)
 
 

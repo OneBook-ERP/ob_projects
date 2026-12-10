@@ -82,6 +82,25 @@ def ensure_modules():
 		).insert(ignore_permissions=True)
 
 
+DEFAULT_WORK_NATURES = [
+	("Configuration", "Set up through the product's own settings"),
+	("Extension", "Built on the product with its extension points"),
+	("Customization", "Changes to standard forms, reports and flows"),
+	("Custom Development", "New code written for this client"),
+	("Integration", "Connecting to another system"),
+]
+
+
+def ensure_work_natures():
+	"""What kind of work a task is. Configurable in Settings; a site with none gets the usual five."""
+	if frappe.db.count("OB Work Nature"):
+		return
+	for order, (name, description) in enumerate(DEFAULT_WORK_NATURES):
+		frappe.get_doc(doctype="OB Work Nature", nature=name, description=description, sort_order=order).insert(
+			ignore_permissions=True
+		)
+
+
 def ensure_settings():
 	if frappe.db.exists("Singles", {"doctype": "OB Projects Settings"}):
 		return

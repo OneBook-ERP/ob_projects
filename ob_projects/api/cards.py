@@ -21,6 +21,7 @@ TASK_CARD_FIELDS = [
 	"planned_start",
 	"planned_end",
 	"task_type",
+	"ob_work_nature",
 	"parent_task",
 	"is_group",
 	"ob_module",

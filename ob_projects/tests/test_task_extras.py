@@ -5,7 +5,9 @@ from frappe.utils import add_days, today
 from ob_projects.api.concurrency import retry_on_conflict
 from ob_projects.api.lifecycle import transition_task
 from ob_projects.api.meta import get_board_meta
-from ob_projects.api.settings import get_workspace_settings, save_task_sizes, save_task_types, save_working_hours
+from ob_projects.api.boards import get_project_board
+from ob_projects.api.github_issues import task_labels
+from ob_projects.api.settings import get_workspace_settings, save_task_sizes, save_task_types, save_work_natures, save_working_hours
 from ob_projects.api.tasks import (
 	assign_task,
 	delete_task,
@@ -16,7 +18,7 @@ from ob_projects.api.tasks import (
 	update_task,
 )
 from ob_projects.notifications import NOTIFICATION_TYPE, ensure_notification_type
-from ob_projects.setup_defaults import ensure_settings, ensure_task_sizes, ensure_task_types
+from ob_projects.setup_defaults import ensure_settings, ensure_task_sizes, ensure_task_types, ensure_work_natures
 
 
 def _member(prefix, roles=("Projects User",)):
@@ -39,6 +41,7 @@ class TestTaskExtras(IntegrationTestCase):
 		super().setUpClass()
 		ensure_task_types()
 		ensure_task_sizes()
+		ensure_work_natures()
 		ensure_settings()
 		ensure_notification_type()
 
@@ -81,7 +84,6 @@ class TestTaskExtras(IntegrationTestCase):
 	def test_delete_removes_history_and_is_limited_to_owner_or_creator(self):
 		builder = _member("builder")
 		card = quick_add_task("Delete me", self.project, assignees=[builder])
-		transition_task(card["name"], "In Progress")
 
 		frappe.set_user(builder)
 		self.assertFalse(get_task_detail(card["name"])["can_delete"])
@@ -93,6 +95,40 @@ class TestTaskExtras(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Task", card["name"]))
 		self.assertEqual(frappe.db.count("Task Cycle Log", {"task": card["name"]}), 0)
 		self.assertEqual(frappe.db.count("ToDo", {"reference_type": "Task", "reference_name": card["name"]}), 0)
+
+	def test_a_started_task_can_no_longer_be_deleted(self):
+		builder = _member("builder")
+		card = quick_add_task("Under way", self.project, assignees=[builder])
+		transition_task(card["name"], "In Progress")
+
+		frappe.set_user(self.owner)
+		self.assertFalse(get_task_detail(card["name"])["can_delete"])
+		self.assertRaises(frappe.ValidationError, delete_task, card["name"])
+		self.assertTrue(frappe.db.exists("Task", card["name"]))
+
+	def test_a_planned_task_is_deleted_with_its_blocks(self):
+		builder = _member("builder")
+		card = quick_add_task("Planned only", self.project, assignees=[builder])
+		frappe.get_doc(
+			doctype="OB Time Entry", user=builder, task=card["name"], project=self.project,
+			from_time=f"{add_days(today(), 1)} 10:00:00", to_time=f"{add_days(today(), 1)} 11:00:00",
+		).insert(ignore_permissions=True)
+
+		frappe.set_user(self.owner)
+		delete_task(card["name"])
+		self.assertFalse(frappe.db.exists("OB Time Entry", {"task": card["name"]}))
+
+	def test_the_nature_of_work_is_kept_filtered_on_and_labelled(self):
+		card = quick_add_task("Hook up the bank feed", self.project, ob_work_nature="Integration", task_type=None)
+		quick_add_task("Rename a field", self.project, ob_work_nature="Configuration")
+
+		board = get_project_board(self.project, filters={"ob_work_nature": "Integration"})
+		self.assertEqual([row["name"] for row in board], [card["name"]])
+		self.assertEqual(board[0]["ob_work_nature"], "Integration")
+
+		update_task(card["name"], {"ob_work_nature": "Custom Development"})
+		task = frappe.get_doc("Task", card["name"])
+		self.assertIn("nature: Custom Development", task_labels(task))
 
 	def test_clarification_request_and_answer_notify_the_right_people(self):
 		builder = _member("builder")
@@ -184,6 +220,19 @@ class TestWorkspaceSettings(IntegrationTestCase):
 
 		restored = [{**row, "size": "M"} if row["name"] == "Medium" else row for row in get_workspace_settings()["task_sizes"]]
 		save_task_sizes(restored)
+
+	def test_natures_of_work_are_renamed_with_their_tasks_and_kept_while_used(self):
+		ensure_work_natures()
+		project = frappe.get_doc(doctype="Project", project_name=f"Natures {frappe.generate_hash(length=6)}").insert().name
+		card = quick_add_task("Customise the invoice", project, ob_work_nature="Customization")
+		rows = [{"name": row["name"], "nature": row["nature"]} for row in get_workspace_settings()["work_natures"]]
+
+		renamed = [{**row, "nature": "Customisation"} if row["name"] == "Customization" else row for row in rows]
+		save_work_natures(frappe.as_json(renamed))
+		self.assertEqual(frappe.db.get_value("Task", card["name"], "ob_work_nature"), "Customisation")
+
+		without = [row for row in renamed if row["name"] != "Customization"]
+		self.assertRaises(frappe.ValidationError, save_work_natures, frappe.as_json(without))
 
 	def test_task_types_add_and_remove_unused(self):
 		types = get_workspace_settings()["task_types"]

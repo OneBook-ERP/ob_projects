@@ -16,7 +16,7 @@ from ob_projects.api.cards import users_info
 from ob_projects.api.concurrency import retry_on_conflict
 
 # What a part inherits from the task it came from.
-INHERITED_FIELDS = ("project", "task_type", "ob_module", "task_size", "priority", "exp_end_date")
+INHERITED_FIELDS = ("project", "task_type", "ob_work_nature", "ob_module", "task_size", "priority", "exp_end_date")
 OPEN_PART_STATUSES = ("Created", "Assigned", "In Progress")
 
 

@@ -57,6 +57,12 @@
 				<span v-else class="text-ink-gray-8">{{ task.task_type || '—' }}</span>
 			</dd>
 
+			<dt class="text-ink-gray-5">Nature</dt>
+			<dd>
+				<Picker v-if="editable" :model-value="task.ob_work_nature" :options="natureOptions()" placeholder="Not set" @update:model-value="(value) => save({ ob_work_nature: value })" />
+				<span v-else class="text-ink-gray-8">{{ task.ob_work_nature || '—' }}</span>
+			</dd>
+
 			<dt class="text-ink-gray-5">Module</dt>
 			<dd>
 				<Picker v-if="editable" :model-value="task.ob_module" :options="moduleOptions()" placeholder="No module" @update:model-value="(value) => save({ ob_module: value })" />
@@ -166,7 +172,7 @@ import { useTaskDrawer } from '@/composables/useTaskDrawer'
 import { emitChange } from '@/realtime'
 import { formatDate, formatTime } from '@/design/dates'
 import { priorityMeta } from '@/design/priority'
-import { moduleOptions, projectOptions, sizeLabel, sizeOptions, useMeta } from '@/stores/meta'
+import { moduleOptions, natureOptions, projectOptions, sizeLabel, sizeOptions, useMeta } from '@/stores/meta'
 
 const props = defineProps({ detail: { type: Object, required: true } })
 

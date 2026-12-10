@@ -2,7 +2,7 @@ import frappe
 
 from ob_projects.api.access import assert_internal
 from ob_projects.api.cards import users_info
-from ob_projects.api.settings import task_sizes
+from ob_projects.api.settings import task_sizes, work_natures
 from ob_projects.api.teams import my_teams
 
 
@@ -27,6 +27,7 @@ def get_board_meta():
 		),
 		"task_types": frappe.get_all("Task Type", pluck="name", order_by="name asc"),
 		"task_sizes": task_sizes(),
+		"work_natures": work_natures(),
 		"teams": frappe.get_all("OB Team", fields=["name", "team_name"], order_by="sort_order asc, team_name asc"),
 		"my_teams": my_teams(),
 		"modules": frappe.get_all(

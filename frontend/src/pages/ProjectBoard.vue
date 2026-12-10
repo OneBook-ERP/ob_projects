@@ -10,6 +10,9 @@
 				<Dropdown v-if="session.is_system_manager" :options="deskOptions">
 					<Button icon-left="lucide-external-link" label="Desk" />
 				</Dropdown>
+				<Dropdown :options="sheetOptions">
+					<Button icon-left="lucide-sheet" label="Excel" />
+				</Dropdown>
 				<Button v-if="project?.customer" icon-left="lucide-building-2" label="Client" :route="{ path: '/clients', query: { customer: project.customer } }" />
 				<Button variant="solid" icon-left="lucide-plus" label="New task" @click="openCreateTask({ project: projectName })" />
 			</template>
@@ -49,17 +52,19 @@
 				<TaskListView :tasks="tasks" />
 			</div>
 		</AsyncState>
+		<ImportTasksDialog v-model:open="importOpen" :project="projectName" @imported="board.reload" />
 	</div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Dropdown, TabButtons } from 'frappe-ui'
 import BoardControls from '@/components/board/BoardControls.vue'
 import FilterBar from '@/components/board/FilterBar.vue'
 import KanbanBoard from '@/components/board/KanbanBoard.vue'
 import TaskListView from '@/components/board/TaskListView.vue'
+import ImportTasksDialog from '@/components/project/ImportTasksDialog.vue'
 import ProjectCode from '@/components/project/ProjectCode.vue'
 import ProjectDocs from '@/components/project/ProjectDocs.vue'
 import ProjectKnowledge from '@/components/project/ProjectKnowledge.vue'
@@ -76,6 +81,7 @@ import { useTaskBoard } from '@/composables/useTaskBoard'
 import { useViewPrefs } from '@/composables/useViewPrefs'
 import { openInDesk } from '@/design/desk'
 import { STAGE_TONES } from '@/design/projectStatus'
+import { downloadTemplate, exportTasks } from '@/design/taskSheet'
 import { isDone } from '@/design/status'
 import { useMeta } from '@/stores/meta'
 import { session } from '@/stores/session'
@@ -116,6 +122,13 @@ const skipGroups = computed(() => (project.value?.engagement === 'Internal' ? ['
 const board = useTaskBoard('ob_projects.api.boards.get_project_board', () => ({ project: projectName.value, filters: prefs.filters }))
 
 const tasks = computed(() => board.data || [])
+
+const importOpen = ref(false)
+const sheetOptions = computed(() => [
+	{ label: 'Export these tasks', icon: 'lucide-file-down', onClick: () => exportTasks(projectName.value, prefs.filters) },
+	{ label: 'Download a template', icon: 'lucide-file-spreadsheet', onClick: () => downloadTemplate(projectName.value) },
+	{ label: 'Import from Excel', icon: 'lucide-file-up', onClick: () => (importOpen.value = true) },
+])
 const hasFilters = computed(() => Object.values(prefs.filters).some(Boolean))
 const subtitle = computed(() => {
 	if (!board.loaded) return ''

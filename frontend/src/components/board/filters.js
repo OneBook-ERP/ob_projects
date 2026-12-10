@@ -3,6 +3,7 @@ export const EMPTY_FILTERS = {
 	project: null,
 	assignee: null,
 	task_type: null,
+	ob_work_nature: null,
 	task_size: null,
 	ob_module: null,
 	priority: null,

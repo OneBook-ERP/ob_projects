@@ -13,6 +13,9 @@
 			<Picker v-model="filters.task_type" :options="meta.task_types" placeholder="Any type" />
 		</div>
 		<div class="w-40 2xl:w-48">
+			<Picker v-model="filters.ob_work_nature" :options="natureOptions()" placeholder="Any nature" />
+		</div>
+		<div class="w-40 2xl:w-48">
 			<Picker v-model="filters.ob_module" :options="moduleOptions()" placeholder="Any module" />
 		</div>
 		<div class="w-32 2xl:w-48">
@@ -39,7 +42,7 @@ import { Button, TextInput } from 'frappe-ui'
 import SavedViewDialog from '@/components/shell/SavedViewDialog.vue'
 import Picker from '@/components/ui/Picker.vue'
 import ToggleChip from '@/components/ui/ToggleChip.vue'
-import { moduleOptions, projectOptions, sizeOptions, useMeta, userOptions } from '@/stores/meta'
+import { moduleOptions, natureOptions, projectOptions, sizeOptions, useMeta, userOptions } from '@/stores/meta'
 import { EMPTY_FILTERS } from './filters'
 
 const DUE_OPTIONS = [

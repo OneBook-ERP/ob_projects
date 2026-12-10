@@ -12,6 +12,7 @@ from ob_projects.setup_defaults import (
 	ensure_timesheet_defaults,
 	ensure_task_types,
 	ensure_streak_milestones,
+	ensure_work_natures,
 	ensure_workspace,
 )
 
@@ -23,6 +24,7 @@ def after_install():
 	create_custom_fields(get_custom_fields(), update=True)
 	ensure_task_sizes()
 	ensure_modules()
+	ensure_work_natures()
 	ensure_settings()
 	ensure_timesheet_defaults()
 	ensure_notification_type()

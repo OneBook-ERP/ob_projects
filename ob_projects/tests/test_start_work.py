@@ -110,3 +110,23 @@ class TestStartWork(IntegrationTestCase):
 		self.assertEqual(
 			frappe.db.get_value("File", image.name, ["attached_to_doctype", "attached_to_name"]), ("Task", task)
 		)
+
+
+class TestLoggingTimeOnTasks(IntegrationTestCase):
+	"""Log time lists every open task you are on, planned or not."""
+
+	setUpClass = TestStartWork.setUpClass
+	setUp = TestStartWork.setUp
+	tearDown = TestStartWork.tearDown
+	_start = TestStartWork._start
+
+	def test_a_task_already_in_your_day_can_still_be_logged_in_quarter_hours(self):
+		task, _result = self._start(at(0, 10))
+		done = quick_add_task("Finished already", self.project, assignees=[self.me])["name"]
+		frappe.db.set_value("Task", done, "cycle_status", "Closed")
+
+		frappe.set_user(self.me)
+		self.assertEqual([row.name for row in blocks.loggable_tasks()], [task])
+		add_block(at(0, 14), at(0, 14, 15), task=task)
+		add_block(at(0, 14, 15), at(0, 14, 30), task=task)
+		self.assertEqual(frappe.db.count("OB Time Entry", {"task": task, "user": self.me}), 3)

@@ -30,6 +30,12 @@ def project_modules():
 	)
 
 
+def work_natures():
+	return frappe.get_all(
+		"OB Work Nature", fields=["name", "nature", "description", "sort_order"], order_by="sort_order asc, nature asc"
+	)
+
+
 def task_sizes():
 	return frappe.get_all("Task Size", fields=["name", "size", "estimate", "minutes"], order_by="minutes asc, size asc")
 
@@ -40,6 +46,9 @@ def get_workspace_settings():
 	settings = frappe.get_cached_doc("OB Projects Settings")
 	size_use = dict(frappe.db.sql("select task_size, count(*) from `tabTask` where ifnull(task_size, '') != '' group by task_size"))
 	module_use = dict(frappe.db.sql("select ob_module, count(*) from `tabTask` where ifnull(ob_module, '') != '' group by ob_module"))
+	nature_use = dict(
+		frappe.db.sql("select ob_work_nature, count(*) from `tabTask` where ifnull(ob_work_nature, '') != '' group by ob_work_nature")
+	)
 	type_use = dict(frappe.db.sql("select task_type, count(*) from `tabTask` where ifnull(task_type, '') != '' group by task_type"))
 	return {
 		"can_manage": can_manage(),
@@ -66,6 +75,7 @@ def get_workspace_settings():
 		],
 		"task_sizes": [{**row, "in_use": size_use.get(row.name, 0)} for row in task_sizes()],
 		"modules": [{**row, "in_use": module_use.get(row.name, 0)} for row in project_modules()],
+		"work_natures": [{**row, "in_use": nature_use.get(row.name, 0)} for row in work_natures()],
 		"task_types": [
 			{
 				"name": row.name,
@@ -176,33 +186,43 @@ def save_task_sizes(sizes):
 def save_modules(modules):
 	"""Replace the module list, in the order given. Renaming a module carries its tasks with it."""
 	_assert_can_manage()
-	rows = frappe.parse_json(modules) or []
-	labels = [(row.get("module_name") or "").strip() for row in rows]
+	_replace_ordered_list("OB Project Module", "module_name", "ob_module", "module", modules)
+	return get_workspace_settings()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_work_natures(natures):
+	"""Replace the natures of work, in the order given. Renaming one carries its tasks with it."""
+	_assert_can_manage()
+	_replace_ordered_list("OB Work Nature", "nature", "ob_work_nature", "nature of work", natures)
+	return get_workspace_settings()
+
+
+def _replace_ordered_list(doctype, label_field, task_field, noun, rows):
+	rows = frappe.parse_json(rows) or []
+	labels = [(row.get(label_field) or "").strip() for row in rows]
 	if not all(labels):
-		frappe.throw(_("Every module needs a name."))
+		frappe.throw(_("Every {0} needs a name.").format(noun))
 	if len({label.lower() for label in labels}) != len(labels):
-		frappe.throw(_("Each module needs a different name."))
+		frappe.throw(_("Each {0} needs a different name.").format(noun))
 
 	keep = {row.get("name") for row in rows if row.get("name")}
-	for name in frappe.get_all("OB Project Module", pluck="name"):
+	for name in frappe.get_all(doctype, pluck="name"):
 		if name in keep:
 			continue
-		used = frappe.db.count("Task", {"ob_module": name})
+		used = frappe.db.count("Task", {task_field: name})
 		if used:
-			frappe.throw(_("{0} is used by {1} tasks. Move them to another module first.").format(name, used))
-		frappe.delete_doc("OB Project Module", name, ignore_permissions=True)
+			frappe.throw(_("{0} is used by {1} tasks. Move them elsewhere first.").format(name, used))
+		frappe.delete_doc(doctype, name, ignore_permissions=True)
 
 	for order, (row, label) in enumerate(zip(rows, labels)):
 		name = row.get("name")
 		if name and name != label:
-			frappe.rename_doc("OB Project Module", name, label, force=True)
+			frappe.rename_doc(doctype, name, label, force=True)
 			name = label
-		module = frappe.get_doc("OB Project Module", name) if name else frappe.new_doc("OB Project Module")
-		module.update(
-			{"module_name": label, "description": (row.get("description") or "").strip() or None, "sort_order": order}
-		)
-		module.save(ignore_permissions=True)
-	return get_workspace_settings()
+		doc = frappe.get_doc(doctype, name) if name else frappe.new_doc(doctype)
+		doc.update({label_field: label, "description": (row.get("description") or "").strip() or None, "sort_order": order})
+		doc.save(ignore_permissions=True)
 
 
 @frappe.whitelist(methods=["POST"])

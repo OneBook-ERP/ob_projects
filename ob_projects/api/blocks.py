@@ -209,6 +209,34 @@ def describe_block(name, title=None, project=None, activity_type=None):
 
 
 @frappe.whitelist()
+def loggable_tasks():
+	"""The open tasks someone is on, to log time against. Not just the ones without
+	a time yet: a task already planned for later still gets worked on today."""
+	assert_internal()
+	names = frappe.get_all(
+		"ToDo",
+		filters={"reference_type": "Task", "allocated_to": frappe.session.user, "status": "Open"},
+		pluck="reference_name",
+	)
+	if not names:
+		return []
+	tasks = frappe.get_all(
+		"Task",
+		filters={"name": ["in", names], "cycle_status": ["!=", "Closed"], "status": ["!=", "Cancelled"], "is_group": 0},
+		fields=["name", "subject", "project", "cycle_status"],
+		order_by="modified desc",
+	)
+	titles = dict(
+		frappe.get_all(
+			"Project", filters={"name": ["in", {task.project for task in tasks if task.project}]}, fields=["name", "project_name"], as_list=True
+		)
+	)
+	for task in tasks:
+		task.project_name = titles.get(task.project)
+	return tasks
+
+
+@frappe.whitelist()
 def get_task_blocks(task_name):
 	"""Every sitting on one task, for the task panel."""
 	assert_internal()

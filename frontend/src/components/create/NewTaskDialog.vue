@@ -9,6 +9,7 @@
 					<Picker v-model="form.priority" label="Priority" :options="meta.priorities" placeholder="Low" />
 					<Picker v-model="form.task_size" label="Size" :options="sizeOptions()" placeholder="Not sized" />
 					<Picker v-model="form.task_type" label="Type" :options="meta.task_types" placeholder="Any type" />
+					<Picker v-model="form.ob_work_nature" label="Nature of work" :options="natureOptions()" placeholder="Not set" />
 					<Picker v-model="form.ob_module" label="Module" :options="moduleOptions()" placeholder="No module" />
 					<Picker
 						v-if="repositories.length > 1"
@@ -59,7 +60,7 @@ import { call } from '@/api'
 import { emitChange } from '@/realtime'
 import { createState } from '@/composables/useCreate'
 import { useTaskDrawer } from '@/composables/useTaskDrawer'
-import { moduleOptions, projectOptions, sizeOptions, useMeta } from '@/stores/meta'
+import { moduleOptions, natureOptions, projectOptions, sizeOptions, useMeta } from '@/stores/meta'
 import { teamOptions, useTeams } from '@/stores/teams'
 
 const state = createState.task
@@ -80,6 +81,7 @@ function blankForm(defaults = {}) {
 		priority: defaults.priority || null,
 		task_size: defaults.task_size || null,
 		task_type: defaults.task_type || null,
+		ob_work_nature: defaults.ob_work_nature || null,
 		ob_module: defaults.ob_module || null,
 		ob_repository: null,
 		ob_team: defaults.ob_team || teams.current || null,
@@ -143,6 +145,7 @@ async function submit() {
 			priority: form.priority,
 			task_size: form.task_size,
 			task_type: form.task_type,
+			ob_work_nature: form.ob_work_nature,
 			ob_module: form.ob_module,
 			ob_repository: form.ob_repository,
 			ob_team: form.ob_team,

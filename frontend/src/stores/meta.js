@@ -11,6 +11,7 @@ export const meta = reactive({
 	task_types: [],
 	task_sizes: [],
 	modules: [],
+	work_natures: [],
 	priorities: [],
 	delivery_stages: [],
 	cycle_statuses: [],
@@ -55,6 +56,10 @@ export function customerOptions() {
 
 export function moduleOptions() {
 	return meta.modules.map((module) => ({ label: module.module_name, value: module.name, description: module.description || undefined }))
+}
+
+export function natureOptions() {
+	return meta.work_natures.map((row) => ({ label: row.nature, value: row.name, description: row.description || undefined }))
 }
 
 export function sizeOptions() {

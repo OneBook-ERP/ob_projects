@@ -151,6 +151,16 @@ def _fields():
 				"in_standard_filter": 1,
 			},
 			{
+				# What kind of ERP work it is — configuration, customisation, integration —
+				# as opposed to task_type, which says why it exists and drives the flow.
+				"fieldname": "ob_work_nature",
+				"label": "Nature of Work",
+				"fieldtype": "Link",
+				"options": "OB Work Nature",
+				"insert_after": "task_type",
+				"in_standard_filter": 1,
+			},
+			{
 				"fieldname": "ob_module",
 				"label": "Module",
 				"fieldtype": "Link",

@@ -36,8 +36,8 @@ from ob_projects.api.github import _commit, _naive, _person, api, is_connected, 
 
 CLOSED = "Closed"
 # What a task says about itself on GitHub, as labels a developer can filter by.
-LABEL_FIELDS = (("task_type", "type"), ("priority", "priority"), ("task_size", "size"), ("ob_module", "module"))
-LABEL_COLOURS = {"type": "1d76db", "priority": "d93f0b", "size": "0e8a16", "module": "5319e7"}
+LABEL_FIELDS = (("task_type", "type"), ("ob_work_nature", "nature"), ("priority", "priority"), ("task_size", "size"), ("ob_module", "module"))
+LABEL_COLOURS = {"type": "1d76db", "nature": "fbca04", "priority": "d93f0b", "size": "0e8a16", "module": "5319e7"}
 # A change to any of these is a change to the issue's title, body or labels.
 ISSUE_FIELDS = ("subject", "description", "exp_end_date") + tuple(field for field, _prefix in LABEL_FIELDS)
 ISSUE_REF = re.compile(r"(?<![\w/])#(\d+)\b")
@@ -213,7 +213,7 @@ def sync_issue(issue):
 
 
 def task_labels(task):
-	"""`type: Bug`, `priority: High`, `size: M`, `module: Integrations`."""
+	"""`type: Bug`, `nature: Integration`, `priority: High`, `size: M`, `module: Integrations`."""
 	return [f"{prefix}: {task.get(field)}" for field, prefix in LABEL_FIELDS if task.get(field)]
 
 

@@ -40,6 +40,7 @@ import TaskSizesSettings from '@/components/Settings/TaskSizesSettings.vue'
 import TaskTypesSettings from '@/components/Settings/TaskTypesSettings.vue'
 import TeamsSettings from '@/components/Settings/TeamsSettings.vue'
 import TimesheetSettings from '@/components/Settings/TimesheetSettings.vue'
+import WorkNatureSettings from '@/components/Settings/WorkNatureSettings.vue'
 import WorkingHoursSettings from '@/components/Settings/WorkingHoursSettings.vue'
 import AsyncState from '@/components/ui/AsyncState.vue'
 import { useQuery } from '@/composables/useQuery'
@@ -55,6 +56,7 @@ const SECTIONS = [
 	{ key: 'milestones', label: 'Streaks and perks', icon: 'lucide-trophy', group: 'Workspace', component: markRaw(MilestonesSettings) },
 	{ key: 'sizes', label: 'Task sizes', icon: 'lucide-ruler', group: 'Workspace', component: markRaw(TaskSizesSettings) },
 	{ key: 'types', label: 'Task types', icon: 'lucide-tag', group: 'Workspace', component: markRaw(TaskTypesSettings) },
+	{ key: 'natures', label: 'Nature of work', icon: 'lucide-wrench', group: 'Workspace', component: markRaw(WorkNatureSettings) },
 	{ key: 'modules', label: 'Modules', icon: 'lucide-layers', group: 'Workspace', component: markRaw(ModulesSettings) },
 	{ key: 'hours', label: 'Working hours', icon: 'lucide-clock', group: 'Workspace', component: markRaw(WorkingHoursSettings) },
 	{ key: 'timesheets', label: 'Timesheets', icon: 'lucide-timer', group: 'Workspace', component: markRaw(TimesheetSettings) },

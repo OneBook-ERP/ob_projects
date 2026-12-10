@@ -19,6 +19,7 @@
 			<Chip v-if="!forClient && priorityOnCard(task.priority)" :tone="priorityMeta(task.priority).tone" icon="lucide-flag" :label="task.priority" />
 			<Chip v-if="task.task_size" icon="lucide-timer" :label="task.task_size" :title="`Size ${sizeLabel(task.task_size)}`" />
 			<Chip v-if="task.task_type" :label="task.task_type" />
+			<Chip v-if="task.ob_work_nature" icon="lucide-wrench" :label="task.ob_work_nature" title="Nature of work" />
 			<Chip v-if="task.ob_module" icon="lucide-layers" :label="task.ob_module" />
 			<Chip v-if="task.parts_total" icon="lucide-split" :label="`${task.parts_done}/${task.parts_total} parts`" title="Split between people" />
 			<Chip v-if="due" :tone="due.tone" icon="lucide-calendar" :label="due.label" :title="due.title" />
@@ -97,6 +98,7 @@ const hasChips = computed(
 	() =>
 		(props.showProject && props.task.project_name) ||
 		props.task.task_type ||
+		props.task.ob_work_nature ||
 		props.task.ob_module ||
 		props.task.parts_total ||
 		props.task.task_size ||
